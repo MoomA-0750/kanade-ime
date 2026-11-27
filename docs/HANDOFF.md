@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-27・Rust 計画フェーズ 1 済み／入力の記録フェーズ4 済み／日英混在の設計済み）
+# 引き継ぎ（今の状態、2026-11-27・Rust 計画フェーズ 2 の手順 0〜4 済み／入力の記録フェーズ4 済み／日英混在の設計済み）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は「入力の記録」（本人用に、どういう入力・変換のやり直し・言語の切り替えがあったかを端末の中だけに軽く集める。パスワード欄は除く）。要望は `docs/INPUT-LOG-REQUEST.md`、設計は `docs/INPUT-LOG.md`（design-planner の案C。Q1〜Q7 は 2026-11-22 に本人が決定）。
@@ -24,7 +24,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は�
 ## 次のセッションが最初にやること
 0. DeX のキー表（docs/DEX-KEYS.md）は本人の環境待ちで保留（今夜取れる見込み。**ファイルには触れない**。届いたら取り込み、キー記録を既定でオフにする）
 1. Rust 計画のフェーズ 0（docs/REWRITE-PLAN.md 5.4）は**ほぼ済み**: 共通試験の形（docs/GOLDEN.md、Fable 審査済み）、記録の道具（desktop/Golden.kt・GoldenSeeds.kt、`dictool golden record <絶対パス>`）、場面 seeds 25＋fuzz 100（testdata/golden/）、GoldenTest、Kotlin 版の基準値（decisions.md 2026-11-23）。残り: 評価セット（eval-*、`dict: system`）の場面、`engine` の層、単体テスト 240 件の場面化の追加、Fold 7・M1 の基準値（実機）、基準値のうちエンジンの既定方式の確認
-2. Rust 計画のフェーズ 1（辞書・ローマ字・ラティス）は**済み**（2026-11-27、`docs/RUST-PHASE1.md`）。`rust/` の workspace（kanade-text・kanade-dict・kanade-convert・kanade-tool）で、辞書だけの N-best が Kotlin 版と 699/699 読み一致。流し方は RUST-PHASE1.md。次はフェーズ 2（エンジンと zenz、関門A）で、作り始める前に Fable 審査点「エンジンの API と状態の型」。Opus 推奨。始めるかは本人に確認
+2. Rust 計画のフェーズ 1（辞書・ローマ字・ラティス）は済み（`docs/RUST-PHASE1.md`）。**フェーズ 2 は手順 0〜4 が済み**（2026-11-27、`docs/RUST-PHASE2.md`）: Kotlin に engine 層の共通試験の記録（EngineHost の記録の口・`GoldenEngine.kt`・`testdata/golden/engine-*.jsonl` 242 場面）を足し、`rust/crates/kanade-engine`（zenz なしのエンジン）と `kanade-tool golden check` で **242/242 場面が Kotlin と一致**（許した違い 0）。次は手順 5（zenz_bridge.cpp の C の口）→ 6（kanade-lm）→ 7（速さ）。Opus 推奨。push はまだ（本人の確認が要る）
 3. 入力の記録のフェーズ5（Qt を podman で組む、エミュレータで Android の画面、実際に打って確かめる、change-reviewer）は前からの残り。順番は本人に確認中
 4. 日英混在の P0・P1（Kotlin）は、MIXED-INPUT の14点の返事を待つ
 
@@ -46,6 +46,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は�
 - 裏で動かしている作業は無い
 
 ## 資料
+- docs/RUST-PHASE2.md（Rust フェーズ 2 の今の状態・一致の数・流し方・次）、docs/RUST-PHASE2-DESIGN.md（設計と Fable 審査の修正）
 - docs/RUST-PHASE1.md（Rust フェーズ 1 の今の状態・流し方・不確かな点）
 - docs/REWRITE-PLAN.md（Rust 書き直しの計画案。要件・資産と負債・仕様の見直し提案・クレート構成・移行の関門・フェーズ）
 - docs/MIXED-INPUT.md（日英混在の設計メモ。実装なし。Meltype の調査・方式比較・フェーズ・評価・決めてほしい14点）

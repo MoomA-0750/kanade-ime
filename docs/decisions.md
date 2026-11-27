@@ -812,3 +812,15 @@ Rust 版が「以上」を目指す物差し（`docs/REWRITE-PLAN.md` 5.3）。�
 - 決めたこと: 偽の辞書の予測（`dict.predict`）の決まりを GOLDEN.md に書いた。「ん」で終われば無し（窓を隠す道）、「う」で終われば読みの分からない組（依頼しない道）、読みそのものの組（ライブ変換を切ったとき `composingText` と同じで外される道）を通るようにした
 - 決めたこと: engine-fuzz は片割れの代用対が出た場面を捨て、同じ乱数の続きで作り直して 100 件にそろえる（絵文字の確定で左文脈の `takeLast(40)` が代用対を割ると、依頼の `left` に片割れが出て JSON に書けないため）
 - host 層の記録（seeds.jsonl・fuzz.jsonl）は変わっていない
+
+## 2026-11-27 Rust フェーズ 2 手順 1〜4: kanade-engine（engine 層 242/242 一致）
+
+- 結果: Rust の `kanade-tool golden check` が engine 層の全場面（seeds 26・fuzz 100・special 16・efuzz 100）で Kotlin と一致した。許した違いは無い（`allowed.json` は読み手だけ作り、ファイルは作っていない）。経過は `docs/RUST-PHASE2.md`
+- 決めたこと: 状態は設計どおり S-c。Kotlin の欄を `Composition` に平らに写し、`Phase` は `Typing`・`Converting`（文節・焦点・文節の依頼）・`Emoji`（入り口・名前・候補・選択）の 3 つ。`bracket_choice` は `Option<usize>`、`prediction_selected` は Kotlin どおり -1 を持つ i32
+- 決めたこと: `Engine::new` の辞書は `Option<Arc<dyn CandidateSource>>`、`CandidateSource: Send + Sync`。偽の辞書の学習は `LearningHistory` の中の錠（`Mutex`）で `&self` のまま学ぶ
+- 決めたこと: Java の `LinkedHashMap`（accessOrder・上限）は `kanade-dict::AccessOrderMap`（indexmap の `move_index`）で写した。`put` で既にある鍵は捨てずに新しい側へ動かし、無かった鍵を足したときだけ一番古いものを捨てる（Java の `afterNodeInsertion` と同じ）。並べ替えの覚え（64）・予測の覚え（64）・学習（5000）で共有
+- 決めたこと: 絵文字の表は `include_str!` で core の tsv を埋め込む（`EmojiShortcodes::default_table()`、`OnceLock`）。表を変えたら Kotlin と Rust の両方の記録を作り直す
+- 決めたこと: `parsePairs` の空白は Kotlin の `Char.isWhitespace()`（Java の `isWhitespace` か `isSpaceChar`）に合わせて手で書いた（Rust の `char::is_whitespace` は U+001C〜001F を含まず U+0085 を含むので違う）
+- 決めたこと: 依存は indexmap と serde_json（どちらも MIT/Apache-2.0。間接の memchr は Unlicense OR MIT、unicode-ident は Unicode-3.0 を含む。`deny.toml` の一覧の中）
+- 試してやめたこと: なし（1 回目の実装で全件一致した）
+- Kotlin の不具合は見つからなかった。目に見える癖（古い答えが絵文字の最中・日本語オフの後に `compose` を出す、古い `SegRerank` で焦点の外の文節が替わる）は写した。関門A の後に Rust を正しい答えにするときに直す候補
