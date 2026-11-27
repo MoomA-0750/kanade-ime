@@ -1,4 +1,5 @@
-# zenz（llama.cpp）を JNI から呼ぶための共有ライブラリ libkanade_zenz.so。
+# zenz（llama.cpp）を JNI と C の口から呼ぶための共有ライブラリ libkanade_zenz.so。
+# 本体 zenz_core.cpp を、JNI（zenz_bridge.cpp、Kotlin）と C の口（zenz_capi.cpp、Rust の kanade-lm）が包む。
 # Android（Gradle の externalNativeBuild）と、手元の評価用のホスト向けビルド（scripts/build-host-zenz.sh）の両方でこれを使う。
 cmake_minimum_required(VERSION 3.22)
 project(kanade_zenz CXX C)
@@ -44,7 +45,7 @@ endif()
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party/llama.cpp llama.cpp EXCLUDE_FROM_ALL)
 
 find_package(JNI QUIET)
-add_library(kanade_zenz SHARED zenz_bridge.cpp)
+add_library(kanade_zenz SHARED zenz_core.cpp zenz_bridge.cpp zenz_capi.cpp)
 if (KANADE_ARM_BASELINE)
     set_target_properties(kanade_zenz PROPERTIES OUTPUT_NAME kanade_zenz_v80)
 endif()
@@ -60,14 +61,14 @@ elseif (JNI_FOUND)
     target_include_directories(kanade_zenz PRIVATE ${JNI_INCLUDE_DIRS})
 endif()
 if (MSVC)
-    # Windows 版（desktop のエンジン）。DLL は書き出した関数しか外へ出さないので、記号を隠す指定は要らない
+    # Windows 版（desktop のエンジン）。DLL は書き出した関数（JNIEXPORT・KZ_API）しか外へ出さないので、記号を隠す指定は要らない
     target_compile_options(kanade_zenz PRIVATE /O2 /utf-8)
 else()
     target_compile_options(kanade_zenz PRIVATE -O3)
     # whisper の .so も ggml を持つので、静的に取り込んだ記号は外へ出さない
     if (APPLE)
-        # macOS の ld には --exclude-libs がないので、JNI の関数だけを外へ出す
-        target_link_options(kanade_zenz PRIVATE "-Wl,-exported_symbol,_Java_*")
+        # macOS の ld には --exclude-libs がないので、JNI の関数と C の口（kz_*）だけを外へ出す
+        target_link_options(kanade_zenz PRIVATE "-Wl,-exported_symbol,_Java_*" "-Wl,-exported_symbol,_kz_*")
     else()
         target_link_options(kanade_zenz PRIVATE "-Wl,--exclude-libs,ALL")
     endif()

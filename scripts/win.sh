@@ -71,7 +71,7 @@ typedef signed char jbyte;
 JNI
     if [ "$LIB" = zenz ]; then
       tar -czf "$TMP/zenz.tgz" --exclude=.git --exclude='third_party/llama.cpp/models' --exclude='third_party/llama.cpp/docs' \
-        native/CMakeLists.txt native/zenz_bridge.cpp native/build-windows.cmd third_party/llama.cpp -C "$TMP/src" jni
+        native/CMakeLists.txt native/zenz_core.h native/zenz_core.cpp native/zenz_bridge.cpp native/zenz_capi.h native/zenz_capi.cpp native/build-windows.cmd third_party/llama.cpp -C "$TMP/src" jni
     else
       tar -czf "$TMP/zenz.tgz" --exclude=.git --exclude='third_party/whisper.cpp/models' --exclude='third_party/whisper.cpp/examples' \
         --exclude='third_party/whisper.cpp/bindings' --exclude='third_party/whisper.cpp/samples' \
