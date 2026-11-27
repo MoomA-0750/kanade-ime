@@ -794,3 +794,11 @@ Rust 版が「以上」を目指す物差し（`docs/REWRITE-PLAN.md` 5.3）。�
 - 決めたこと: 依存は memmap2 と sha2 だけ（どちらも MIT/Apache-2.0）。`rust/deny.toml` に許すライセンスを書いた（cargo-deny はこの PC に入れていないので、`cargo metadata` で確かめた）
 - 写していないもの: `typoCorrections`（Kotlin は HashMap の反復の順に安定な並べ替えをかけるので、同点の順が Java の HashMap の作りに依存する）、`DictionaryCandidateSource` の組み立て、ユーザー辞書の書式・学習・日付・絵文字のショートコード。フェーズ 2 で写す
 - 速さ（この PC、辞書だけの変換 10 件の中央値）: daily で Kotlin 0.41ms・Rust 0.13ms、daily2 で 0.24ms・0.09ms。Kotlin は記録と同じ JVM で温めが少ない値
+
+## 2026-11-27 Rust フェーズ 2 の設計案を Fable が審査（`docs/RUST-PHASE2-DESIGN.md`）
+
+- 方針は採用（S-c の状態の型、`req` を `cmds` に入れる、`now_ms` を引数、`drain_events()`、zenz の C ABI を共通関数から出す）。審査で直すこと 8 点は同書 8 章。主なもの: 絵文字中も Composition は生きる（型では防げない）、中断の旗は仕事の頭で 1 回だけ下ろす（`kz_clear_cancel` を足す）、片割れの代用対は 0x3F（`from_utf16_lossy` を使わない）、`reconvert_original` は Composition、辞書は `Option<Arc<…>>`
+- GOLDEN.md の予約の形を変える: engine 層と答えのステップは `op` で見分ける形に統一。engine 層の記録はまだ無いので `v` は据え置き（本人の確認事項に出したが、戻せるので仮決定して進める）
+- 本人の 4 点は推しで仮決定: Kotlin の癖が不具合なら Kotlin を先に直して録り直す／allowed.json の上限は seeds 0・fuzz と engine 専用で数件／手順 8（入力の記録・DictionaryCandidateSource）は関門の外／関門A の速さは「この PC で Kotlin 以下」
+- REWRITE-PLAN 4.2 の `Command::Log` は採らず、受け箱＋`drain_events()` にする
+- 残り香（Backspace で空にしても reset しないこと等）は Rust でも写す。関門A のあとに Rust を正しい答えにして整える
