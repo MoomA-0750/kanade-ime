@@ -2,61 +2,111 @@
 
 設計は `docs/RUST-PHASE2-DESIGN.md`（8 章「審査での修正」が本文より優先）。判断の理由は `docs/decisions.md` 2026-11-27。この文書は上書きで今の状態だけを書く。
 
-## 今の状態（2026-11-27）: 手順 0〜4 が済んだ。engine 層の全場面が Kotlin と一致
+## 今の状態（2026-11-27）: 手順 0〜7 が済んだ。関門A の 4 行（engine 層・本物の zenz・文脈・速さ）は満たした
+
+### 共通試験 engine 層（手順 0〜4、手順 5〜7 の後も同じ）
 
 | 場面 | 数 | 一致 |
 |---|---|---|
-| `engine-seeds.jsonl`（host の seeds から作った） | 26 | 26 |
-| `engine-fuzz.jsonl`（host の fuzz から作った） | 100 | 100 |
-| `engine-special.jsonl`（engine 専用: 答えの遅れ・入れ替え・古い id・空、3-8 の 64 件と追い出し、文節の並べ替え、ReplaceLast、予測、辞書なし、設計 8 章 1 の 2 つの列、設定・スニペットの差し替え） | 16 | 16 |
-| `engine-efuzz.jsonl`（答えも混ぜたでたらめな op。100 場面×41 op） | 100 | 100 |
-| 計 | 242 | **242**（許した違い 0、`allowed.json` は作っていない） |
+| `engine-seeds.jsonl` | 26 | 26 |
+| `engine-fuzz.jsonl` | 100 | 100 |
+| `engine-special.jsonl` | 16 | 16 |
+| `engine-efuzz.jsonl` | 100 | 100 |
+| 計 | 242 | **242**（許した違い 0） |
 
-- host の層（`seeds.jsonl` 26・`fuzz.jsonl` 100）は Rust では「未対応 126」として数える（フェーズ 3）。飛ばしは 0
-- 比べ方が空振りしていないことは、記録の `consumed`・`anchor` を 1 か所ずつ書き換えて違いが出ることで確かめた
-- Kotlin の `:core:test :desktop:test`、Rust の `cargo test`（辞書あり）・`cargo clippy --all-targets -- -D warnings`・`cargo fmt --check` が通る
+### 段②: ネイティブとの境の再生（手順 6、`kanade-tool lm-check`）
 
-## 作ったもの
+`dictool lm-record` が eval-zenzai の 7 方式・eval-context の 2 方式を流しながら記録した `testdata/lm/*.tsv` を、Rust が文×方式ごとに順に再生する。i 番目の呼び出しの入力（プロンプトと候補の UTF-8 のバイト列・最大のトークン数）が記録と同じで、1 位も同じなら一致。
+
+| 記録 | 列（文×方式） | 一致 |
+|---|---|---|
+| daily（102 文×7＋特別な 2 列） | 716 | 716 |
+| daily2（100 文×7＋2） | 702 | 702 |
+| context（30 文×2） | 60 | 60 |
+| context-right（10 文×2） | 20 | 20 |
+| 計 | 1498 | **1498** |
+
+- 特別な 2 列（`left-rerank10`・`left-correct3`）は、絵文字で終わる 42 単位の左文脈で `takeLast(40)` が先頭の絵文字を割る。JVM の `encodeToByteArray` は片割れを `?`（0x3F）にし（記録のプロンプトが `ee b8 82 3f …`）、Rust の `utf16_to_utf8_java` も同じバイト列を作った
+- `ln(1f + i)`（i=0..10）の f32 のビットは Kotlin と 11 個とも同じ（記録の `ln` の行と、`kanade-lm` の単体試験）
+
+### 本物の zenz（手順 6、`kanade-tool eval-zenzai`・`eval-context`、手元の `.cache/host-zenz/libkanade_zenz.so` を C の口で）
+
+| 物差し | Kotlin（基準値） | Rust | 文ごとの違い |
+|---|---|---|---|
+| daily 辞書だけ | 78 | 78 | — |
+| daily 並べ替え10件 / 直す L=1 / L=3 / L=5 | 97 / 95 / 95 / 95 | 97 / 95 / 95 / 95 | 0 |
+| daily 並べ替え＋直す L=1 / L=3＋辞書3件 / L=1＋辞書3件 | 95 / 97 / 97 | 95 / 97 / 97 | 0 |
+| daily2 辞書だけ | 74 | 74 | — |
+| daily2 並べ替え10件 / 直す L=1 / L=3 / L=5 | 92 / 93 / 94 / 94 | 92 / 93 / 94 / 94 | 0 |
+| daily2 並べ替え＋直す L=1 / L=3＋辞書3件 / L=1＋辞書3件 | 94 / 92 / 91 | 94 / 92 / 91 | 0 |
+| context 辞書だけ・文脈なし・文脈あり | 14・18・24 | 14・18・24 | 0 |
+| context-right 同 | 4・5・9 | 4・5・9 | 0 |
+
+文ごとの違いは、Kotlin の記録の 1 位（`testdata/lm`）と、Rust が本物の zenz で出した 1 位を文×方式ごとに照らした数。全方式で 0 文（同じ .so を同じ順に呼ぶので、KV の使い回しも同じになる）。
+
+### 速さ（手順 7、この PC = x86 Linux。参考の値）
+
+| 物差し | Kotlin | Rust |
+|---|---|---|
+| エンジンの 1 キー（engine 層 242 場面を 6 周、最初の 1 周を除く `handle` 33720 回） | 中央値 3.86 / 4.48µs、平均 17.1 / 21.2µs | 中央値 0.46 / 0.48µs、平均 2.0 / 2.0µs |
+| 直す L=3 の中央値 daily（2 回ずつ） | 73.7 / 76.2ms | 65.5 / 82.5ms |
+| 直す L=3 の中央値 daily2（2 回ずつ） | 74.0 / 64.2ms | 65.5 / 73.5ms |
+| 直す L=3 の中央値の平均（4 つ） | 72.0ms | 71.8ms |
+
+- 測り方: eval-zenzai を Rust → Kotlin → Kotlin → Rust の順に流した（ほかの重い処理は止めた）。Kotlin の 1 キーは `dictool bench-engine`（素の InputEngine に同じ op を流す。GoldenTest 相当）
+- 直す L=3 は時間のほとんどがネイティブ（同じ .so）なので、Rust と Kotlin の差は同じ言語の 2 回の差（±10ms）より小さい。平均では Rust が 0.2ms 短い。関門の「Kotlin 以下」は満たすが、差はばらつきの内
+- M1（`ssh mac`）では測っていない（必須ではない。mac で libkanade_zenz.dylib と kanade-tool を組む手順が要る）
+
+## 作ったもの（手順 5〜7）
 
 | 場所 | 中身 | 行数の目安 |
 |---|---|---|
-| `desktop/.../EngineHost.kt` | 記録の口 `engineTap`（`EngineCall`）。エンジンを呼ぶ所を `handle`・`commitAll`・`resetEngine` に寄せた | 差分 約 40 |
-| `desktop/.../GoldenEngine.kt` | engine 層の op・命令の JSON、host の場面からの変換、engine 専用の場面、efuzz、記録と読み | 約 550 |
-| `desktop/.../Golden.kt`・`GoldenSeeds.kt`・`GoldenTest.kt` | 偽の辞書の予測、tap の受け取り、engine 層を素の InputEngine で流し直す試験 | 差分 約 60 |
-| `rust/crates/kanade-dict` | `AccessOrderMap`（LinkedHashMap の accessOrder）、`LearningHistory`、`parse_pairs`・`UserDictionary`、`Snippets`、`EmojiShortcodes`（core の tsv を埋め込み） | 約 550 |
-| `rust/crates/kanade-engine` | 型（`types.rs`）、`FakeSource`、エンジン（`engine.rs` 入力中・`convert.rs` 変換中・`predict.rs` 予測の窓・`emoji.rs` 絵文字）、単体試験（片割れの代用対の left、8 章 1 の列、FuzzTest の写し 2000 回） | 約 2550（fmt 後） |
-| `rust/crates/kanade-tool` | `golden check`（`golden.rs`）と結合試験 `tests/golden_match.rs`（辞書不要） | 約 460 |
+| `native/zenz_core.{h,cpp}` | 推論の本体（旧 zenz_bridge.cpp の中身）。中断の旗は触らない。0 成功・1 中断・負 失敗 | 330 |
+| `native/zenz_bridge.cpp` | JNI。本体を包むだけ。今どおり呼ぶたびに `abort=false` | 95 |
+| `native/zenz_capi.{h,cpp}` | C の口 `kz_*`（版 1）。`kz_clear_cancel` を仕事の頭で 1 回、`kz_score` などは旗を下ろさない | 170 |
+| `native/CMakeLists.txt`・`scripts/win.sh`・`scripts/build-host-zenz.sh` | 3 つのソース、macOS は `_kz_*` も外へ出す | 差分 約 15 |
+| `zenz/.../ZenzModel.kt` | `nativeTap`（ネイティブとの境の入出力を受け取る口。普段は null） | 差分 約 25 |
+| `dictool/.../LmRecord.kt`・`BenchEngine.kt`・`Main.kt` | `lm-record`、`bench-engine`、eval の 2 関数に記録の口 | 約 150 |
+| `rust/crates/kanade-lm` | trait・プロンプト・Reranker・ReplayModel・ZenzModel（libloading）・UTF の行き来 | 約 1500（試験込み） |
+| `rust/crates/kanade-tool/src/lm.rs`・`main.rs`・`golden.rs`・`tests/lm_match.rs` | `lm-check`・`eval-zenzai`・`eval-context`・`bench-engine`、golden の op を読むのと流すのを分けた | 約 650 |
 
-状態の型は設計どおり S-c: `Session`（入力をまたぐもの）＋`Composition`（入力 1 回分。reset で消す。絵文字の相の間も生きている）＋`Phase{Typing, Converting(Conv), Emoji(EmojiState)}`。`reconvert_original` は Composition、`seg_rerank` は Converting の欄。辞書は `Option<Arc<dyn CandidateSource>>`（`CandidateSource: Send + Sync`、`learn` は `&self`）。時刻は `now_ms: i64` を引数で受け、記録は受け箱（`set_recording`・`drain_events`。出来事を作る処理は手順 8）。
+記録の形（`testdata/lm/*.tsv`）は `dictool/.../LmRecord.kt` の頭に書いた（1 行 1 つ、バイト列は 16 進、score の出力は f32 のビット）。
 
 ## 流し方
 
 ```sh
-# Kotlin の記録を作り直す（エンジンの動きを変えたとき。host 層と engine 層を両方書く）
 export JAVA_HOME=$HOME/.local/opt/jdk-21.0.12.1+1
-./gradlew :dictool:run --args="golden record $PWD/testdata/golden"
-./gradlew :core:test :desktop:test          # GoldenTest が engine 層も素の InputEngine で流し直す
+D=$(mktemp -d); scripts/rust-dict-prepare.sh $D     # 辞書を展開
+bash scripts/build-host-zenz.sh                      # 手元の libkanade_zenz.so（JNI と kz_*）
+G=$PWD/app/build/generated/kanadeAssets/zenz.gguf L=$PWD/.cache/host-zenz/libkanade_zenz.so
+# 段②の記録を作り直す（zenz・プロンプト・Reranker・評価セットを変えたとき）
+./gradlew :dictool:run --args="lm-record $D $PWD/testdata/lm $G $L $PWD/eval/daily.tsv $PWD/eval/daily2.tsv $PWD/eval/context.tsv $PWD/eval/context-right.tsv"
+./gradlew :dictool:run --args="bench-engine $PWD/testdata/golden 6"
 
 cd rust
-cargo run -p kanade-tool -- golden check    # 辞書は要らない
-cargo test                                  # kotlin_match（フェーズ 1）は KANADE_DICT_DIR が要る
+KANADE_DICT_DIR=$D cargo test                                   # lm_match（1498 列）・kotlin_match・golden_match
+KANADE_DICT_DIR=$D cargo run --release -p kanade-tool -- lm-check
+KANADE_DICT_DIR=$D cargo run --release -p kanade-tool -- eval-zenzai ../eval/daily.tsv ../eval/daily2.tsv
+KANADE_DICT_DIR=$D cargo run --release -p kanade-tool -- eval-context ../eval/context.tsv ../eval/context-right.tsv
+cargo run --release -p kanade-tool -- bench-engine 6
 ```
 
-## 入れていないもの（設計 2 章の「外す」）
+zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられる（既定は上の 2 つ）。
 
-- 再変換・`readingOf`（`remember` で表は作っている）、typoCorrections、日付の候補、`DictionaryCandidateSource`（手順 8）、入力の記録の出来事（受け箱の口だけ。手順 8）、タップ補正・グライド、音声・host・スレッド（フェーズ 3）
-- 偽の辞書では `isLearned`・`corrected`・`convertWithPrefix`・`reverseReading` がいつも偽・空なので、これらの道は共通試験で通っていない（本物の辞書の場面は手順 8）
+## 入れていないもの
+
+- 設計 2 章の「外す」（再変換・readingOf、typoCorrections、日付、`DictionaryCandidateSource`、入力の記録の出来事、タップ補正・グライド、音声・host・スレッド）は手順 0〜4 のまま
+- 新しい依頼が古い依頼を止める仕組み・並べ替えのスレッドはフェーズ 3（kanade-host）。Rust は同期の口と `CancelHandle` だけ
+- `rank_predictions`（予測の並べ替え）と `generate`（並べ替え＋生成）は単体試験だけで、段②の記録には入っていない（eval-zenzai の方式が使わない）
 
 ## 不確かな点・分かったこと
 
-- Kotlin の不具合は見つからなかった。癖は設計 8 章どおり全部写した。記録で目に見える癖: (1) `a`→`{BS}`→`:r` の最中に古い答えが届くと `compose(":r")` を出し直す、(2) 日本語を切った後に古い答えが届くと `compose("")` を出す、(3) 並べ替え済みの文節へ戻ると古い `SegRerank` が残り、焦点の外の文節の答えが入って未確定の文字が変わる（候補の窓は焦点の文節のまま）、(4) 言語モデルが候補に無い文字を返すと、それが 1 位・文節の候補に入る（`X{あい}`）
-- `KeyInput::Text(u16)` に片割れの代用対を渡す道は共通試験の外。左文脈の `takeLast(40)` が絵文字を割ると、依頼の `left` に片割れが残ることは Rust の単体試験で押さえた（UTF-8 にするときの 0x3F は kanade-lm の仕事）
-- engine-fuzz は片割れの代用対が出た場面を捨てて作り直している（今の種では作り直しは起きていないかもしれない。数は数えていない）
-- 速さはまだ測っていない（手順 7）
+- Kotlin の不具合は見つからなかった。癖: JNI は中断と失敗をどちらも null で返すので Kotlin では区別できない（C の口は 1 と負で分けた。JNI の動きは変えていない）
+- 速さの「直す L=3」は同じネイティブを呼ぶので、差は測るたびのばらつき（±10ms）に埋もれる。関門の判断で「Kotlin 以下」を厳しく見るなら、ネイティブの外の時間（辞書の探し直し・プロンプトの組み立て）だけを分けて測る道がある（辞書だけの変換はフェーズ 1 で Rust が約 3 倍速い）
+- M1・Fold 7 では測っていない
 
 ## 次にやること
 
-1. 手順 5: `native/zenz_bridge.cpp` の本体を共通の関数に括り出し、C の口（`kz_*`、`kz_clear_cancel` を含む。設計 3 章と 8 章 2・8）を足す。Kotlin の eval-zenzai が基準値（daily L=3 95・daily2 94）と同じか、Android の組み立て（arm64・x86_64）が通るかで確かめる
-2. 手順 6: `rust/crates/kanade-lm`（trait・prompt・Reranker・ReplayModel・ZenzModel を libloading で）、dictool に `lm-record`、kanade-tool に `lm-check`・`eval-zenzai`・`eval-context`。段②はネイティブとの境の記録を文×方式ごとに順に読む。片割れは 0x3F。`ln(1+i)` の 11 個を Kotlin のビットで照らす
-3. 手順 7: `kanade-tool bench-engine`（engine の fuzz を流して 1 キーの時間、本物の zenz で直す L=3 の時間。Kotlin と同じ PC で）
-4. 手順 8（関門の外）: 入力の記録の出来事、`DictionaryCandidateSource`、`dict: system` の engine 場面
+1. 関門A の判断（本人）。越えたら Rust を本命にする（REWRITE-PLAN 5.5 の 3）
+2. 手順 8（関門の外）: 入力の記録の出来事、`DictionaryCandidateSource`、`dict: system` の engine 場面
+3. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）

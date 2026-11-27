@@ -824,3 +824,18 @@ Rust 版が「以上」を目指す物差し（`docs/REWRITE-PLAN.md` 5.3）。�
 - 決めたこと: 依存は indexmap と serde_json（どちらも MIT/Apache-2.0。間接の memchr は Unlicense OR MIT、unicode-ident は Unicode-3.0 を含む。`deny.toml` の一覧の中）
 - 試してやめたこと: なし（1 回目の実装で全件一致した）
 - Kotlin の不具合は見つからなかった。目に見える癖（古い答えが絵文字の最中・日本語オフの後に `compose` を出す、古い `SegRerank` で焦点の外の文節が替わる）は写した。関門A の後に Rust を正しい答えにするときに直す候補
+
+## 2026-11-27 Rust フェーズ 2 手順 5〜7: zenz の C の口・kanade-lm・速さ（関門A の 4 行を満たした）
+
+- 結果: 段②（ネイティブとの境の再生）1498/1498 列一致、本物の zenz で daily・daily2・context・context-right の数が全方式で Kotlin と同じ（文ごとの違い 0）、engine 層 242/242 は保った。速さはエンジンの 1 キーが中央値 0.46µs（Kotlin 3.86〜4.48µs）、直す L=3 の中央値は 4 回の平均で Rust 71.8ms・Kotlin 72.0ms（差はばらつきの内）。経過と表は `docs/RUST-PHASE2.md`
+- 決めたこと: native は `zenz_core`（本体）・`zenz_bridge.cpp`（JNI。名前は据え置き）・`zenz_capi`（C の口）の 3 つに分けた。JNI のファイル名を変えないのは、docs と to-fu の手順に名前が多く出ているため
+- 決めたこと: 本体の戻り値は 0 成功・1 中断・負 失敗。llama_decode の 2（abort_callback）を中断、ほかの失敗とプロンプトが空・長すぎるを負にした。JNI は今どおりどちらも null
+- 決めたこと: C の口の版は `kz_abi_version() = 1`。Rust は開くときに確かめ、違えば開かない。出力のバイト列は malloc で確保し `kz_bytes_free(kz_bytes)` で返す。長さ 0 は ptr が NULL
+- 決めたこと: Rust は `LanguageModel`（文字列の口）と `NativeLm`（バイト列の口）を分け、`Zenz<N: NativeLm>` がプロンプトを組む。本物（`NativeZenz`、libloading）と再生（`ReplayModel`）を同じ組み立てに通すので、段②でプロンプトの組み立ても確かめられる
+- 決めたこと: libloading の `Library` は `Box::leak` して閉じない。別のパスを 2 回目に開こうとしたら誤り。`CancelHandle` は `Arc<Mutex<Option<ハンドル>>>`（Drop で None にしてから free）
+- 決めたこと: 段②の記録は Kotlin の `ZenzModel.nativeTap`（普段は null）で取る。`ZenzNative` は internal のままにした。記録は 16 進のテキスト（4 ファイルで約 750KB）
+- 決めたこと: Rust の eval は評価セットごとに zenz を開き直す（dictool と同じ。KV の使い回しを評価セットの間で持ち越すと、呼ぶ順が Kotlin と変わる）
+- 決めたこと: 速さの 1 キーは engine 層の場面（偽の辞書）で、op を読むのと流すのを分けて `handle` だけを測る（Kotlin は `dictool bench-engine`、最初の 1 周は JIT の温めとして除く）
+- 試してやめたこと: Rust の `ln_rank` の照らし合わせに、記憶の値を仮に置いた（最後の 1 つが違った）。Kotlin の記録の `ln` の行の値に置き換えた
+- Kotlin の不具合は見つからなかった。癖: JNI は中断と失敗を区別しない（C の口では分けた）
+- M1 では測っていない（任意）。Fold 7 も未測定

@@ -24,7 +24,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は�
 ## 次のセッションが最初にやること
 0. DeX のキー表（docs/DEX-KEYS.md）は本人の環境待ちで保留（今夜取れる見込み。**ファイルには触れない**。届いたら取り込み、キー記録を既定でオフにする）
 1. Rust 計画のフェーズ 0（docs/REWRITE-PLAN.md 5.4）は**ほぼ済み**: 共通試験の形（docs/GOLDEN.md、Fable 審査済み）、記録の道具（desktop/Golden.kt・GoldenSeeds.kt、`dictool golden record <絶対パス>`）、場面 seeds 25＋fuzz 100（testdata/golden/）、GoldenTest、Kotlin 版の基準値（decisions.md 2026-11-23）。残り: 評価セット（eval-*、`dict: system`）の場面、`engine` の層、単体テスト 240 件の場面化の追加、Fold 7・M1 の基準値（実機）、基準値のうちエンジンの既定方式の確認
-2. Rust 計画のフェーズ 1（辞書・ローマ字・ラティス）は済み（`docs/RUST-PHASE1.md`）。**フェーズ 2 は手順 0〜4 が済み**（2026-11-27、`docs/RUST-PHASE2.md`）: Kotlin に engine 層の共通試験の記録（EngineHost の記録の口・`GoldenEngine.kt`・`testdata/golden/engine-*.jsonl` 242 場面）を足し、`rust/crates/kanade-engine`（zenz なしのエンジン）と `kanade-tool golden check` で **242/242 場面が Kotlin と一致**（許した違い 0）。次は手順 5（zenz_bridge.cpp の C の口）→ 6（kanade-lm）→ 7（速さ）。Opus 推奨。push はまだ（本人の確認が要る）
+2. Rust 計画のフェーズ 1（辞書・ローマ字・ラティス）は済み（`docs/RUST-PHASE1.md`）。**フェーズ 2 は手順 0〜7 が済み**（2026-11-27、`docs/RUST-PHASE2.md`）: engine 層 242/242 一致、zenz の C の口（`native/zenz_capi.*`、`kz_*`）と `rust/crates/kanade-lm`、段②のネイティブとの境の再生 1498/1498 列一致、本物の zenz で daily・daily2・context・context-right の数が全方式で Kotlin と同じ（文ごとの違い 0）、速さはエンジンの 1 キーが約 8 倍速く、直す L=3 は同じ（ネイティブが同じ）。**関門A の判断は本人待ち**。次は手順 8（関門の外）かフェーズ 3。push はまだ（本人の確認が要る）
 3. 入力の記録のフェーズ5（Qt を podman で組む、エミュレータで Android の画面、実際に打って確かめる、change-reviewer）は前からの残り。順番は本人に確認中
 4. 日英混在の P0・P1（Kotlin）は、MIXED-INPUT の14点の返事を待つ
 

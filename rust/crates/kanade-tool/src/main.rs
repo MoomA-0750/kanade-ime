@@ -132,8 +132,9 @@ fn lm_check(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
 
 fn eval_lm(root: &std::path::Path, args: &[String], context: bool) -> Result<bool, String> {
     let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
-    let mut m = lm::open_zenz(root)?;
     for tsv in args {
+        // dictool と同じく評価セットごとに開き直す（KV の使い回しを評価セットの間で持ち越さない）
+        let mut m = lm::open_zenz(root)?;
         let tsv = PathBuf::from(tsv);
         let name = tsv.file_stem().unwrap().to_string_lossy().to_string();
         if context {
