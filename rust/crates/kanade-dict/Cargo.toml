@@ -10,3 +10,4 @@ rust-version.workspace = true
 [dependencies]
 kanade-text.workspace = true
 memmap2.workspace = true
+indexmap.workspace = true

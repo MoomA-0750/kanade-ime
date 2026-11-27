@@ -15,6 +15,7 @@ kanade-text = { path = "crates/kanade-text" }
 kanade-dict = { path = "crates/kanade-dict" }
 kanade-convert = { path = "crates/kanade-convert" }
 memmap2 = "0.9"
+indexmap = "2"
 sha2 = { version = "0.10", default-features = false }
 
 [profile.release]
