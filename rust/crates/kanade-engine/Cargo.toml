@@ -1,0 +1,13 @@
+[package]
+name = "kanade-engine"
+description = "入力エンジン（Kotlin の InputEngine）。キーの入力から IME の命令を作る。言語モデルは持たず、依頼を命令で出して答えを受ける"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kanade-text.workspace = true
+kanade-dict.workspace = true
+indexmap.workspace = true

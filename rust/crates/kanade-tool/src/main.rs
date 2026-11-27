@@ -4,6 +4,7 @@
 //! kanade-tool check                 N-best・逆引き・表・ローマ字を全部比べる（辞書は KANADE_DICT_DIR）
 //! kanade-tool nbest-check [ファイル…] testdata/nbest の N-best を比べる
 //! kanade-tool romaji-check          testdata/romaji を比べる（辞書は要らない）
+//! kanade-tool golden check [ファイル…] 共通試験の engine の層を Rust のエンジンで流して比べる（辞書は要らない）
 //! kanade-tool convert <かな…>        辞書だけの N-best を出す
 //! kanade-tool bench                 評価セットの読みで辞書だけの変換の時間を測る
 //! ```
@@ -71,6 +72,33 @@ fn romaji(root: &std::path::Path) -> Result<bool, String> {
     Ok(ok && !files.is_empty())
 }
 
+/// 共通試験の engine の層を流す（host の層は未対応として数える）
+fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
+    let files: Vec<PathBuf> = if files.is_empty() {
+        golden::golden_files(root)
+    } else {
+        files.iter().map(PathBuf::from).collect()
+    };
+    let allowed = golden::Allowed::load(root)?;
+    let (mut scenes, mut matched, mut unsupported, mut skipped, mut allowed_n) = (0, 0, 0, 0, 0);
+    let mut ok = true;
+    for f in &files {
+        let rep = golden::check_golden_file(f, &allowed)?;
+        println!("{}", rep.summary());
+        for d in &rep.diffs {
+            println!("  {d}");
+        }
+        scenes += rep.scenes;
+        matched += rep.matched;
+        unsupported += rep.unsupported;
+        skipped += rep.skipped;
+        allowed_n += rep.allowed;
+        ok &= rep.ok();
+    }
+    println!("計: engine の層 {matched}/{scenes} 場面一致（許した違い {allowed_n}）。未対応 {unsupported}（host の層など。合格に含めない）、飛ばし {skipped}");
+    Ok(ok && scenes > 0)
+}
+
 fn run() -> Result<bool, String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = repo_root();
@@ -86,6 +114,7 @@ fn run() -> Result<bool, String> {
             nbest(files)
         }
         Some("romaji-check") => romaji(&root),
+        Some("golden") if args.get(1).map(|s| s.as_str()) == Some("check") => golden(&root, &args[2..]),
         Some("convert") => {
             let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
             for input in &args[1..] {
@@ -111,7 +140,7 @@ fn run() -> Result<bool, String> {
             }
             Ok(true)
         }
-        _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | convert <かな…> | bench".into()),
+        _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | golden check [ファイル…] | convert <かな…> | bench".into()),
     }
 }
 
