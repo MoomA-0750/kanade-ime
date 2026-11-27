@@ -1,12 +1,12 @@
 # 共通試験（golden）の形
 
 Rust 書き直しの計画（`docs/REWRITE-PLAN.md` 5.2・5.3）の「物差し」。Kotlin のエンジンに**実際に送った行**を流し、返ってきた行を記録する。Rust 版は同じ行を流して、同じ行が返るかを見る。
-Kotlin 版は記録と今の出力を比べる試験（`GoldenTest`）を持ち、Rust 版は `kanade-tool golden check`（まだ無い）で同じファイルを読む。
+Kotlin 版は記録と今の出力を比べる試験（`GoldenTest`）を持ち、Rust 版は `kanade-tool golden check` で同じファイルを読む（今は engine の層だけ）。
 フェーズ 0 の成果物。形は Fable の審査（2026-11-23）を受けて決めた（`docs/decisions.md` の同日の項）。
 
 ## 原則
 
-- **規範は `send`（送る行）と `out`（返った行）と `req`（エンジンが出した言語モデルの依頼）。** `in`・`view` は人が読むための参考で、契約ではない。Rust は KeyScript も FakeDll も写さずに、`send` をそのまま流して `out`・`req` を比べるだけでよい
+- **host の層の規範は `send`（送る行）と `out`（返った行）と `req`（エンジンが出した言語モデルの依頼）。engine の層は下の `op` と `cmds`・`consumed`。** `in`・`view` は人が読むための参考で、契約ではない。Rust は KeyScript も FakeDll も写さずに、`send` をそのまま流して `out`・`req` を比べるだけでよい
 - 場面は独立。場面ごとに新しいエンジン・新しい相手・空の学習・空のキャッシュで始める。前置きの行（`hello`・`focus`・`field`・`ctx`）も隠さず最初のステップの `send` に書く
 - 既定値に頼らない。記録するときは `settings`・`host` の全欄を書き出す（Kotlin の既定値が契約にならないように）
 - 数は **UTF-16 の単位**（`compose` のカーソル・文節の長さ、`ctx` の切り詰め、`replace` など、プロトコルの数はすべて今の Kotlin と同じ）。記録の中に片割れの代用対が入ったら記録は失敗にする。絵文字を含む場面を必ず入れる
@@ -65,11 +65,40 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 
 ### `engine` の層
 
-エンジンの `KeyInput` の列と `ImeCommand` の列を、INPUT-LOG の keys の書き方（`{SP}{BS}{ENT}…`、足りない印は `docs/INPUT-LOG.md` に合わせて足す）の文字列で記録する。キーの道では出せない入力（`ReplaceLast`・`reconvert`・予測の選択・フリックやグライドの確定）も書ける。ステップは `{"keys":"…","cmds":[…],"req":[…]}`。フェーズ 0 では形だけ決め、記録は `host` の層を先に作る（`engine` の層はフェーズ 2 の前に足す）。
+キーの写し（`WinKeyMapper`）の後の、エンジン単体の呼び出しの列。Rust のフェーズ 2（関門A）の物差し。形は Fable の審査（docs/RUST-PHASE2-DESIGN.md 8 章 6）で決めた。
 
-### 予約（今は書かない。足すとき形を変えない。`engine` の層と答えのステップは `op` で見分ける形に更新した。docs/RUST-PHASE2-DESIGN.md 8 章 6）
+- 場面の欄は `host` の層と同じ（`v`・`id`・`spec`・`note`・`layer:"engine"`・`dict`・`settings`・`snippets`・`userDict`・`steps`）。`host` は書かない。host の場面から作ったものは `from`（`ファイル:id`）を持つ
+- `dict`: `{"kind":"none"}`（辞書なし。`candidateSource == null`）／`{"kind":"fake","predict":false}`（上の偽の辞書）。`predict` が true なら偽の辞書は予測も出す: 読みが「ん」で終われば無し。ほかは `読み＋か`・`読み＋さ`・`読み＋た` の組（表記は `《読みか》` など）と、読みそのもの（表記も読み）の 4 組を先頭から n 件。読みが「う」で終わるときは、組の読みを全部空にする（並べ替えを頼まない）
+- 1 ステップ = エンジンの呼び出し 1 回。`op` で見分ける。知らない `op` の場面は「未対応」に数える
 
-- `{"rerank":{"id":3,"ranked":["…"]}}`・`{"predRank":{…}}`: 言語モデルの答えを返すステップ。答えを返す時機を場面に書くので、スレッドの順は紛れ込まない（再生には同期で返す口をエンジンの側に足す）
+| `op` | 欄 | エンジンの呼び出し |
+|---|---|---|
+| `key` | `k`: 1 文字（`KeyInput.Text`。`{` もそのまま 1 文字）か印 `{BS}` `{ENT}` `{SP}` `{SSP}` `{ESC}` `{TAB}` `{U}` `{D}` `{L}` `{R}` `{HOME}` `{END}` `{DEL}` `{SL}` `{SR}` `{F6}`〜`{F10}` `{OTH}` | `handle` |
+| `select` | `index`（負も来る） | `handle(SelectCandidate)` |
+| `mode` / `toggle` | `on` / なし | `handle(SetJapanese)` / `handle(ToggleJapanese)` |
+| `replaceLast` | `text`・`count` | `handle(ReplaceLast)` |
+| `commitAll` | `how`（`focus`・`other` など） | `commitAll` |
+| `reset` / `ctx` | なし / `left`・`right`（入れる値そのもの。host は切り詰めてから入れる） | `reset` / `leftContext`・`rightContext` を入れる |
+| `rerank` / `predRank` | `id`・`ranked`（答え） | `onReranked` / `onPredictionsRanked` |
+| `settings` / `clearRerankCache` / `snippets` | `settings`（全欄） / なし / `snippets`（行の配列） | 設定の差し替え（並べ替えの覚えも捨てる） / 覚えを捨てる / スニペットの差し替え |
+
+- 各ステップの `cmds` はそのとき出た命令の全部（言語モデルへの依頼も命令の 1 つとして順に入る。`req` は無い）。`handle` の op だけ `consumed` を持つ。命令は全欄を既定値なしで書く:
+  - `{"c":"compose","text","segs":[…],"focus","cursor"}`（-1 もそのまま）、`{"c":"commit","text"}`、`{"c":"mode","on"}`、`{"c":"hidecands"}`
+  - `{"c":"cands","candidates":[…],"selected","anchor","labels":[…],"prediction"}`（`labels` は空の配列と、`null` を含む配列を区別する）
+  - `{"c":"replace","expected","typed","replacement"}`
+  - `{"c":"rerank","id","left","reading","candidates":[…],"right","sentence"}`、`{"c":"predRank","id","left","items":[[読み,表記],…]}`
+- `t`（時刻）は予約のまま。書かないときは 0。入力の記録の出来事（`log`）を比べる場面は `t` を正の値で書く（Kotlin は `logStart > 0` を「未設定」の印にしているため）
+- 記録の作り方は 2 通り:
+  1. host の場面（seeds・fuzz）を流し、`EngineHost` がエンジンを呼んだ順を記録の口（`engineTap`）で拾う（`engine-seeds.jsonl`・`engine-fuzz.jsonl`）。拾うのは `key`・`commitall`・`ctx`（入力中でなく実際に入れたときだけ、切り詰めた後の値）・`reset`・`focus` の始めのモード・`mode`・`select`・別の入力欄へ移ったときの `reset`・切断（`bye`）の `reset`。音声（VoiceSession）からの呼び出しは拾わない
+  2. engine 専用の場面（`engine-special.jsonl`）と、答えも混ぜたでたらめな列（`engine-efuzz.jsonl`、種 20261127、100 場面×40 op。最新の id・古い id・どの依頼でもない id・空・候補に無い文字・前後が合わない文節の答え・重ねた答え、`commitAll`・`reset`・`ctx`・設定と覚えの差し替えを混ぜる。片割れの代用対が出た場面は捨てて、同じ乱数の続きで作り直す）。場面の定義は `desktop/GoldenEngine.kt`
+- 流し直しは、Kotlin も Rust も `EngineHost` を通さず、素のエンジンに op を順に流す（記録の口の漏れは Kotlin の `GoldenTest` で先に落ちる）
+
+### 答えのステップ（host の層。フェーズ 3 で足す）
+
+- host の層の答えのステップも engine の層と同じ `op` の形（`{"op":"rerank","id":3,"ranked":[…]}`・`{"op":"predRank",…}`）で書く。答えを返す時機を場面に書くので、スレッドの順は紛れ込まない
+
+### 予約（今は書かない。足すとき形を変えない）
+
 - `t`: ステップの仮の時刻（ミリ秒）。音声（押し分け）・入力の記録（`fix` の秒数）を足すとき、時計を入力と一緒に渡す
 - `log`: 出てきた入力の記録の出来事（時刻と通し番号を除く）
 - `settings` の新しい欄（日英混在 `mixed_input` など）は、足すだけで形を変えない
@@ -92,10 +121,11 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 1. `seed-*`: 今の単体テスト（`InputEngineTest`・`EngineHostTest` など）の動きを、読みやすい名前の場面に直したもの（SPEC の番号を付ける）。絵文字を含む場面を必ず入れる
 2. `fuzz-*`: 固定した種の乱数で作ったでたらめなキー列。100 場面×30 キー（`FuzzTest` の 3000 回をそのまま記録しない）。乱数は記録を作る Kotlin の側だけで使い、記録には打ったキー（`send`）だけを書く
 3. `eval-*`: 評価セット（`eval/daily*.tsv`）の読みをローマ字にして打ったもの（`dict: system`）。辞書が無いときは飛ばし、飛ばした数を出す
-4. （後のフェーズ）`voice-*`・`lm` つき・`log` つき・`engine` の層
+4. `engine` の層（フェーズ 2）: host の seeds・fuzz から作ったもの、engine 専用（`lm-*` など）、答えを混ぜたでたらめな列（`efuzz-*`）
+5. （後のフェーズ）`voice-*`・`log` つき
 
 ## 作り方と流し方
 
-- 記録: `./gradlew :dictool:run --args="golden record testdata/golden"`（`desktop` の `GoldenRunner` が `FakeDll.inProcess` で流して書く。場面の定義は `GoldenSeeds.kt`）
-- 確かめ: `./gradlew :desktop:test`（`GoldenTest` が `testdata/golden/*.jsonl` を読み、今のエンジンの出力と記録を比べる）。記録を作り直すのは、動きを変える commit のなかで、SPEC を直すのと同じ commit で行う
+- 記録: `./gradlew :dictool:run --args="golden record <絶対パス>/testdata/golden"`（`:dictool:run` の作業フォルダーは dictool/ なので絶対パス。host の層は `desktop` の `Golden` が `FakeDll.inProcess` で流して書く。場面の定義は `GoldenSeeds.kt`。engine の層は `GoldenEngine.kt`）
+- 確かめ: `./gradlew :desktop:test`（`GoldenTest` が `testdata/golden/*.jsonl` を読み、今のエンジンの出力と記録を比べる）。Rust は `cargo run -p kanade-tool -- golden check`（engine の層を流し、host の層は「未対応」として数える）。記録を作り直すのは、動きを変える commit のなかで、SPEC を直すのと同じ commit で行う
 - 本人の実際の入力（入力の記録）から作った場面は、リポジトリの外に置く（`docs/MIXED-INPUT.md` 決定 13）

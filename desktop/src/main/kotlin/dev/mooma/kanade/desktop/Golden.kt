@@ -19,7 +19,7 @@ object Golden {
     const val VERSION = 1
 
     /** 偽の辞書（docs/GOLDEN.md の決まり）。Rust でも同じものを実装する */
-    class FakeSource : dev.mooma.kanade.core.CandidateSource {
+    class FakeSource(private val predict: Boolean = false) : dev.mooma.kanade.core.CandidateSource {
         private val learned = LearningHistory()
         override fun convert(reading: String, n: Int): List<Conversion> = listOf(
             Conversion(reading.chunked(2).map { Segment(it, "{$it}") }),
@@ -31,6 +31,16 @@ object Golden {
             learned.learn(reading, surface)
         }
         override fun labelFor(reading: String, candidate: String) = if (candidate == reading) "ひらがな" else null
+
+        /**
+         * 予測（`dict` の `predict` が true のときだけ）。読みが「ん」で終われば無し、「う」で終われば読みの分からない組、
+         * ほかは「読み＋か・さ・た」の《》の表記と、読みそのもの（ひらがなの表記）。先頭から [n] 件
+         */
+        override fun predictWithReadings(reading: String, n: Int): List<Pair<String, String>> {
+            if (!predict || reading.endsWith("ん")) return emptyList()
+            val list = listOf("か", "さ", "た").map { "$reading$it" to "《$reading$it》" } + (reading to reading)
+            return (if (reading.endsWith("う")) list.map { "" to it.second } else list).take(n)
+        }
     }
 
     /** 1つのステップ。`input`（KeyScript）か `send`（生の行）のどちらかで作る */
@@ -66,8 +76,12 @@ object Golden {
         val clients = HashMap<Int, Pair<Client, FakeDll>>()
         val sent = mutableListOf<String>()
 
+        /** EngineHost がエンジンを呼んだ順（engine 層の記録の元） */
+        val calls = mutableListOf<EngineCall>()
+
         init {
             require(scene.dict == "fake") { "辞書 ${scene.dict} はまだ流せない" }
+            host.engineTap = { calls += it }
             host.requestListener = { c ->
                 requests += when (c) {
                     is ImeCommand.RequestRerank -> JSONObject().put("kind", "rerank").put("id", c.id).put("left", c.leftContext)
@@ -109,9 +123,12 @@ object Golden {
     }
 
     /** 場面を流して結果を返す。`input` の手順は FakeDll で送る行にし、`send` の手順は行をそのまま送る */
-    fun run(scene: Scene): List<StepResult> {
+    fun run(scene: Scene): List<StepResult> = runWithCalls(scene).first
+
+    /** 場面を流して、結果と、EngineHost がエンジンを呼んだ順を返す（engine 層の記録を作る） */
+    internal fun runWithCalls(scene: Scene): Pair<List<StepResult>, List<EngineCall>> {
         val r = Run(scene)
-        return try { scene.steps.map { r.step(it) } } finally { r.host.close() }
+        return try { scene.steps.map { r.step(it) } to r.calls.toList() } finally { r.host.close() }
     }
 
     /** 記録した場面の `send` だけをそのまま流して、`out` と `req` を返す（Rust 版が行うのと同じ流し方） */
@@ -122,12 +139,12 @@ object Golden {
 
     // ---- JSON ----
 
-    private fun settingsJson(s: EngineSettings) = JSONObject().put("fullWidthSymbols", s.fullWidthSymbols).put("liveConversion", s.liveConversion)
+    internal fun settingsJson(s: EngineSettings) = JSONObject().put("fullWidthSymbols", s.fullWidthSymbols).put("liveConversion", s.liveConversion)
         .put("candidateCount", s.candidateCount).put("punctuation", s.punctuation).put("pairBrackets", s.pairBrackets)
         .put("prediction", s.prediction).put("predictionCount", s.predictionCount).put("emojiShortcodes", s.emojiShortcodes)
         .put("emojiPrefix", s.emojiPrefix.toString()).put("emojiPrefixTwice", s.emojiPrefixTwice)
 
-    private fun settingsOf(j: JSONObject) = EngineSettings(
+    internal fun settingsOf(j: JSONObject) = EngineSettings(
         fullWidthSymbols = j.getBoolean("fullWidthSymbols"), liveConversion = j.getBoolean("liveConversion"),
         candidateCount = j.getInt("candidateCount"), punctuation = j.getString("punctuation"), pairBrackets = j.getBoolean("pairBrackets"),
         prediction = j.getBoolean("prediction"), predictionCount = j.getInt("predictionCount"), emojiShortcodes = j.getBoolean("emojiShortcodes"),

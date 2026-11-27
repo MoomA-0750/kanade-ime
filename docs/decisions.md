@@ -802,3 +802,13 @@ Rust 版が「以上」を目指す物差し（`docs/REWRITE-PLAN.md` 5.3）。�
 - 本人の 4 点は推しで仮決定: Kotlin の癖が不具合なら Kotlin を先に直して録り直す／allowed.json の上限は seeds 0・fuzz と engine 専用で数件／手順 8（入力の記録・DictionaryCandidateSource）は関門の外／関門A の速さは「この PC で Kotlin 以下」
 - REWRITE-PLAN 4.2 の `Command::Log` は採らず、受け箱＋`drain_events()` にする
 - 残り香（Backspace で空にしても reset しないこと等）は Rust でも写す。関門A のあとに Rust を正しい答えにして整える
+
+## 2026-11-27 Rust フェーズ 2 手順 0: engine 層の共通試験の記録（Kotlin）
+
+- `EngineHost` に記録の口 `engineTap`（`EngineCall`）を付けた。拾う所は設計 8 章 6 のとおり（key・commitall・ctx（入れたときだけ、切り詰めた後）・reset・focus の始めのモード・mode・select・別の入力欄へ移ったときの reset・切断の reset）に、音声中の Esc の `handle` と、並べ替えの答え（`onReranked`・`onPredictionsRanked`）を足した。VoiceSession からの呼び出しは拾わない（音声は共通試験の外）
+- 記録の作り方・形は `docs/GOLDEN.md` の「engine の層」。`desktop/GoldenEngine.kt` に op・命令の JSON・engine 専用の場面・答えを混ぜたでたらめな列を置いた。ファイルは `engine-seeds.jsonl`（26）・`engine-fuzz.jsonl`（100）・`engine-special.jsonl`（16）・`engine-efuzz.jsonl`（100）
+- Kotlin の `GoldenTest` は engine 層を `EngineHost` を通さず素の `InputEngine` で流し直して比べる。最初の記録で 242 場面すべて一致した（漏れた tap は無かった）
+- 決めたこと: SelectCandidate は印にせず `{"op":"select","index":…}` にした（数を持つため。設計 8 章 6 の「単純な約 20 種だけ印」に合わせた）。`key` の `k` は 1 文字ならその文字（`{` もそのまま）、2 文字以上なら印なので、逃がしは要らない
+- 決めたこと: 偽の辞書の予測（`dict.predict`）の決まりを GOLDEN.md に書いた。「ん」で終われば無し（窓を隠す道）、「う」で終われば読みの分からない組（依頼しない道）、読みそのものの組（ライブ変換を切ったとき `composingText` と同じで外される道）を通るようにした
+- 決めたこと: engine-fuzz は片割れの代用対が出た場面を捨て、同じ乱数の続きで作り直して 100 件にそろえる（絵文字の確定で左文脈の `takeLast(40)` が代用対を割ると、依頼の `left` に片割れが出て JSON に書けないため）
+- host 層の記録（seeds.jsonl・fuzz.jsonl）は変わっていない

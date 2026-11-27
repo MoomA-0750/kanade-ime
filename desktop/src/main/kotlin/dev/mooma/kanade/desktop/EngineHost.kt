@@ -1,6 +1,7 @@
 package dev.mooma.kanade.desktop
 
 import dev.mooma.kanade.core.voice.VoiceEarcon
+import dev.mooma.kanade.core.EngineResult
 import dev.mooma.kanade.core.ImeCommand
 import dev.mooma.kanade.core.InputEngine
 import dev.mooma.kanade.core.KeyInput
@@ -57,6 +58,12 @@ class EngineHost(
 
     /** エンジンが出した言語モデルへの依頼を、同じスレッドですぐ知らせる（共通試験用。docs/GOLDEN.md） */
     @Volatile internal var requestListener: ((ImeCommand) -> Unit)? = null
+
+    /**
+     * エンジンを呼んだこと（状態を変える呼び出し）を、同じスレッドですぐ知らせる（共通試験の engine 層の記録。docs/GOLDEN.md）。
+     * ここに漏れた呼び出しがあると、engine 層の記録を素の [InputEngine] で流し直したときに一致しなくなる
+     */
+    @Volatile internal var engineTap: ((EngineCall) -> Unit)? = null
 
     /** 鳴らした効果音を知らせる（試験用） */
     @Volatile var earconListener: ((VoiceEarcon.Kind) -> Unit)? = null
@@ -115,16 +122,17 @@ class EngineHost(
                 val key = parseKey(f, 2)
                 client.send(synchronized(lock) { key(client, f[1].toInt(), key) })
             }
-            "commitall" -> client.send(synchronized(lock) { activate(client); reply(f[1].toInt(), engine.commitAll() + voicePending(client), true) })
+            "commitall" -> client.send(synchronized(lock) { activate(client); reply(f[1].toInt(), commitAll() + voicePending(client), true) })
             "ctx" -> synchronized(lock) {
                 if (!engine.isComposing) {
                     engine.leftContext = f.getOrElse(1) { "" }.takeLast(InputEngine.MAX_CONTEXT)
                     engine.rightContext = f.getOrElse(2) { "" }.take(InputEngine.MAX_CONTEXT)
+                    engineTap?.invoke(EngineCall.Context(engine.leftContext, engine.rightContext))
                 }
             }
             "reset" -> synchronized(lock) {
                 if (active === client) {
-                    engine.reset()
+                    resetEngine()
                     // 打っている途中だったので待たせていた音声の文を入れる
                     voicePending(client).takeIf { it.isNotEmpty() }?.let { client.send(reply(0, it, false)) }
                 }
@@ -148,7 +156,7 @@ class EngineHost(
                     val want = when (startMode) { "JAPANESE" -> true; "ENGLISH" -> false; else -> null }
                     if (want != null && engine.japanese != want) {
                         engine.logBy = "focus"
-                        val switched = try { engine.handle(KeyInput.SetJapanese(want)).commands } finally { engine.logBy = "key" }
+                        val switched = try { handle(KeyInput.SetJapanese(want)).commands } finally { engine.logBy = "key" }
                         client.send(reply(0, run(switched), false))
                     } else {
                         client.send(reply(0, listOf(ImeCommand.ModeChanged(engine.japanese)), false))
@@ -159,13 +167,13 @@ class EngineHost(
             "select" -> synchronized(lock) {
                 val index = f.getOrNull(1)?.toIntOrNull() ?: return@synchronized
                 if (active !== client || !engine.isConverting) return@synchronized
-                val commands = run(engine.handle(KeyInput.SelectCandidate(index)).commands) + voicePending(client)
+                val commands = run(handle(KeyInput.SelectCandidate(index)).commands) + voicePending(client)
                 if (commands.isNotEmpty()) client.send(reply(0, commands, false))
             }
             "mode" -> synchronized(lock) {
                 activate(client)
                 val on = f.getOrNull(1) == "1"
-                if (engine.japanese != on) client.send(reply(0, run(engine.handle(KeyInput.SetJapanese(on)).commands) + voicePending(client), false))
+                if (engine.japanese != on) client.send(reply(0, run(handle(KeyInput.SetJapanese(on)).commands) + voicePending(client), false))
             }
             // 入力方式に関わらない音声入力（fcitx5 のアドオン・macOS の入力方式が、どの入力方式でも録音キーを見て送る）。
             // voice down <ja|en>・voice up・voice toggle <ja|en>・voice cancel・voice blur。結果はこのつなぎへ自分から送る
@@ -182,7 +190,7 @@ class EngineHost(
                     "blur" -> session.blur()
                     "cancel" -> if (!session.cancel(quiet = f.getOrNull(2) == "quiet") && engine.isComposing && active === client) {
                         // 聞き続けるモードで打っている途中の Esc: 入力中の文字のための Esc として扱う
-                        client.send(reply(0, run(engine.handle(KeyInput.Escape).commands) + voicePending(client), false))
+                        client.send(reply(0, run(handle(KeyInput.Escape).commands) + voicePending(client), false))
                     }
                     // 古いフロント: voice start <ja|en> [hold|tap|none]・voice cue <tap|hold>・voice stop（押し方はフロントが決める）
                     "start" -> client.send(reply(0, session.legacyStart(client, english, f.getOrNull(3) ?: "hold"), false))
@@ -209,14 +217,25 @@ class EngineHost(
         fields.remove(client)
         voiceSession?.disconnected(client)
         if (active === client) {
-            engine.reset()
+            resetEngine()
             active = null
         }
     }
 
+    // ---- エンジンの状態を変える呼び出し（[engineTap] に知らせる） ----
+
+    private fun handle(input: KeyInput): EngineResult = engine.handle(input).also { engineTap?.invoke(EngineCall.Handle(input, it)) }
+
+    private fun commitAll(): List<ImeCommand> = engine.commitAll().also { engineTap?.invoke(EngineCall.CommitAll("focus", it)) }
+
+    private fun resetEngine() {
+        engine.reset()
+        engineTap?.invoke(EngineCall.Reset)
+    }
+
     private fun activate(client: Client) {
         if (active !== client) {
-            if (engine.isComposing) engine.reset()
+            if (engine.isComposing) resetEngine()
             active = client
             engine.logField = fields[client] ?: LogField()
         }
@@ -273,7 +292,7 @@ class EngineHost(
         val input = if (key.down) mapper.onKeyDown(key) else mapper.onKeyUp(key)
         if (input == null) return reply(id, emptyList(), false)
         activate(client)
-        val result = engine.handle(input)
+        val result = handle(input)
         return reply(id, run(result.commands) + voicePending(client), result.consumed)
     }
 
@@ -385,7 +404,7 @@ class EngineHost(
             val ranked = runCatching { service.rerank(request) }.getOrNull() ?: return@execute
             synchronized(lock) {
                 val target = active ?: return@execute
-                val commands = run(engine.onReranked(request.id, ranked))
+                val commands = run(engine.onReranked(request.id, ranked).also { engineTap?.invoke(EngineCall.Reranked(request.id, ranked, it)) })
                 if (commands.isNotEmpty()) target.send(reply(0, commands, false))
             }
         }
@@ -397,7 +416,7 @@ class EngineHost(
             val ranked = runCatching { service.rankPredictions(request) }.getOrNull() ?: return@execute
             synchronized(lock) {
                 val target = active ?: return@execute
-                val commands = run(engine.onPredictionsRanked(request.id, ranked))
+                val commands = run(engine.onPredictionsRanked(request.id, ranked).also { engineTap?.invoke(EngineCall.PredictionsRanked(request.id, ranked, it)) })
                 if (commands.isNotEmpty()) target.send(reply(0, commands, false))
             }
         }
@@ -423,6 +442,20 @@ class EngineHost(
     fun close() {
         rerankExecutor.shutdownNow()
     }
+}
+
+/**
+ * [EngineHost] がエンジンを呼んだこと（共通試験の engine 層の記録。docs/GOLDEN.md）。音声（VoiceSession）からの呼び出しは含めない
+ */
+internal sealed interface EngineCall {
+    data class Handle(val input: KeyInput, val result: EngineResult) : EngineCall
+    data class CommitAll(val how: String, val commands: List<ImeCommand>) : EngineCall
+
+    /** 入れた文脈（切り詰めた後の値。入力中で入れなかったときは知らせない） */
+    data class Context(val left: String, val right: String) : EngineCall
+    data object Reset : EngineCall
+    data class Reranked(val id: Long, val ranked: List<String>, val commands: List<ImeCommand>) : EngineCall
+    data class PredictionsRanked(val id: Long, val ranked: List<String>, val commands: List<ImeCommand>) : EngineCall
 }
 
 /** [ms] 後に [block] を動かす（録音キーの長押しの音） */
