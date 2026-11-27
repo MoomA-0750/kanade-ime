@@ -1,0 +1,13 @@
+[package]
+name = "kanade-lm"
+description = "言語モデル（zenz）の口・プロンプトの組み立て・並べ替えと確かめて直す処理（Kotlin の zenz/ZenzModel・core/convert/Reranker）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kanade-text.workspace = true
+kanade-dict.workspace = true
+libloading.workspace = true

@@ -14,3 +14,4 @@ kanade-convert.workspace = true
 sha2.workspace = true
 kanade-engine.workspace = true
 serde_json.workspace = true
+kanade-lm.workspace = true

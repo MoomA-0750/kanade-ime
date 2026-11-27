@@ -7,6 +7,10 @@
 //! kanade-tool golden check [ファイル…] 共通試験の engine の層を Rust のエンジンで流して比べる（辞書は要らない）
 //! kanade-tool convert <かな…>        辞書だけの N-best を出す
 //! kanade-tool bench                 評価セットの読みで辞書だけの変換の時間を測る
+//! kanade-tool lm-check [ファイル…]    testdata/lm の zenz のネイティブとの境の記録を再生して比べる（辞書は KANADE_DICT_DIR）
+//! kanade-tool eval-zenzai <tsv…>      本物の zenz で dictool eval-zenzai と同じ方式を数える（KANADE_ZENZ_LIB・KANADE_ZENZ_MODEL）
+//! kanade-tool eval-context <tsv…>     本物の zenz で dictool eval-context と同じものを数える
+//! kanade-tool bench-engine [周]       engine 層の場面で 1 キーの時間を測る（辞書は要らない）。zenz の時間は eval-zenzai の表
 //! ```
 
 use kanade_dict::{ReverseDictionary, SystemDictionary};
@@ -99,6 +103,81 @@ fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
     Ok(ok && scenes > 0)
 }
 
+fn lm_check(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
+    let files: Vec<PathBuf> = if files.is_empty() {
+        lm::lm_files(root)
+    } else {
+        files.iter().map(PathBuf::from).collect()
+    };
+    let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
+    let (mut total, mut matched, mut clean) = (0, 0, true);
+    for f in &files {
+        let (n, m, diffs) = lm::lm_check(&d.converter, f)?;
+        clean &= diffs.is_empty();
+        println!(
+            "{}: {m}/{n} 列が一致",
+            f.file_name().unwrap().to_string_lossy()
+        );
+        for x in diffs.iter().take(30) {
+            println!("  違い: {x}");
+        }
+        total += n;
+        matched += m;
+    }
+    println!(
+        "lm の計: {matched}/{total} 列が一致（文×方式。入力のバイト列を順に照らし、1位を比べた）"
+    );
+    Ok(total > 0 && matched == total && clean)
+}
+
+fn eval_lm(root: &std::path::Path, args: &[String], context: bool) -> Result<bool, String> {
+    let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
+    let mut m = lm::open_zenz(root)?;
+    for tsv in args {
+        let tsv = PathBuf::from(tsv);
+        let name = tsv.file_stem().unwrap().to_string_lossy().to_string();
+        if context {
+            let (n, dict, no, with, differ) = lm::eval_context(root, &mut m, &d.converter, &tsv)?;
+            println!("{name}: 件数 {n}: 辞書だけ {dict}、zenz 文脈なし {no}、zenz 文脈あり {with}");
+            for x in &differ {
+                println!("  Kotlin と1位が違う: {x}");
+            }
+        } else {
+            let (n, dict, res) = lm::eval_zenzai(root, &mut m, &d.converter, &tsv)?;
+            lm::print_zenzai(&name, n, dict, &res);
+        }
+    }
+    Ok(true)
+}
+
+fn bench_engine(root: &std::path::Path, rounds: usize) -> Result<bool, String> {
+    let files: Vec<PathBuf> = golden::golden_files(root)
+        .into_iter()
+        .filter(|f| {
+            f.file_name()
+                .is_some_and(|n| n.to_string_lossy().starts_with("engine-"))
+        })
+        .collect();
+    let b = golden::bench_engine(&files, rounds)?;
+    let mut t = b.handle_ns.clone();
+    t.sort_unstable();
+    let us = |ns: u64| format!("{:.2}", ns as f64 / 1000.0);
+    println!(
+        "engine 層 {} 場面、{rounds} 周（最初の 1 周は温め）",
+        b.scenes
+    );
+    println!(
+        "handle {} 回: 中央値 {}µs、95% {}µs、99% {}µs、平均 {}µs、1 周 {:.1}ms",
+        t.len(),
+        us(t[t.len() / 2]),
+        us(t[t.len() * 95 / 100]),
+        us(t[t.len() * 99 / 100]),
+        us(t.iter().sum::<u64>() / t.len() as u64),
+        b.round_ms
+    );
+    Ok(true)
+}
+
 fn run() -> Result<bool, String> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = repo_root();
@@ -140,7 +219,11 @@ fn run() -> Result<bool, String> {
             }
             Ok(true)
         }
-        _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | golden check [ファイル…] | convert <かな…> | bench".into()),
+        Some("lm-check") => lm_check(&root, &args[1..]),
+        Some("eval-zenzai") => eval_lm(&root, &args[1..], false),
+        Some("eval-context") => eval_lm(&root, &args[1..], true),
+        Some("bench-engine") => bench_engine(&root, args.get(1).and_then(|s| s.parse().ok()).unwrap_or(6)),
+        _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | golden check [ファイル…] | convert <かな…> | bench | lm-check [ファイル…] | eval-zenzai <tsv…> | eval-context <tsv…> | bench-engine [周]".into()),
     }
 }
 

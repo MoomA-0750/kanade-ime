@@ -294,62 +294,144 @@ fn new_engine(j: &Value) -> Result<Engine, Outcome> {
     Ok(e)
 }
 
+/// エンジンの呼び出し 1 回（記録のステップを読んだもの）
+#[derive(Clone)]
+enum Op {
+    Handle(KeyInput),
+    CommitAll(String),
+    Reset,
+    Ctx(U16String, U16String),
+    Rerank(i64, Vec<U16String>),
+    PredRank(i64, Vec<U16String>),
+    Settings(EngineSettings),
+    ClearRerankCache,
+    Snippets(Snippets),
+}
+
+/// ステップ 1 つを読む。知らない op は Err
+fn parse_op(s: &Value) -> Result<Op, String> {
+    Ok(match s["op"].as_str().unwrap_or("") {
+        "key" => {
+            let k = s["k"].as_str().ok_or("k が無い")?;
+            Op::Handle(key_of(k).ok_or_else(|| format!("知らない印 {k}"))?)
+        }
+        "select" => Op::Handle(KeyInput::SelectCandidate(int(&s["index"])? as i32)),
+        "mode" => Op::Handle(KeyInput::SetJapanese(b(&s["on"])?)),
+        "toggle" => Op::Handle(KeyInput::ToggleJapanese),
+        "replaceLast" => Op::Handle(KeyInput::ReplaceLast {
+            text: s16(&s["text"])?,
+            count: int(&s["count"])? as i32,
+        }),
+        "commitAll" => Op::CommitAll(s["how"].as_str().ok_or("how が無い")?.to_string()),
+        "reset" => Op::Reset,
+        "ctx" => Op::Ctx(s16(&s["left"])?, s16(&s["right"])?),
+        "rerank" => Op::Rerank(int(&s["id"])?, strings(&s["ranked"])?),
+        "predRank" => Op::PredRank(int(&s["id"])?, strings(&s["ranked"])?),
+        "settings" => Op::Settings(settings_of(&s["settings"])?),
+        "clearRerankCache" => Op::ClearRerankCache,
+        "snippets" => Op::Snippets(snippets_of(&s["snippets"])?),
+        op => return Err(format!("知らない op {op}")),
+    })
+}
+
+/// 1 つの op を流して、(cmds, consumed) を返す
+fn exec(e: &mut Engine, op: Op, t: i64) -> (Vec<ImeCommand>, Option<bool>) {
+    match op {
+        Op::Handle(k) => {
+            let r = e.handle(k, t);
+            (r.commands, Some(r.consumed))
+        }
+        Op::CommitAll(how) => (e.commit_all(&how, t), None),
+        Op::Reset => {
+            e.reset(t);
+            (Vec::new(), None)
+        }
+        Op::Ctx(l, r) => {
+            e.set_context(l, r);
+            (Vec::new(), None)
+        }
+        Op::Rerank(id, ranked) => (e.on_reranked(id, ranked, t), None),
+        Op::PredRank(id, ranked) => (e.on_predictions_ranked(id, ranked, t), None),
+        Op::Settings(st) => {
+            e.set_settings(st);
+            (Vec::new(), None)
+        }
+        Op::ClearRerankCache => {
+            e.clear_rerank_cache();
+            (Vec::new(), None)
+        }
+        Op::Snippets(sn) => {
+            e.set_snippets(sn);
+            (Vec::new(), None)
+        }
+    }
+}
+
 /// ステップ 1 つを流して、(cmds, consumed) を返す。知らない op は Err
 fn apply(e: &mut Engine, s: &Value) -> Result<(Vec<ImeCommand>, Option<bool>), String> {
     let t = s["t"].as_i64().unwrap_or(0);
-    let handle = |e: &mut Engine, k: KeyInput| {
-        let r = e.handle(k, t);
-        Ok((r.commands, Some(r.consumed)))
-    };
-    match s["op"].as_str().unwrap_or("") {
-        "key" => {
-            let k = s["k"].as_str().ok_or("k が無い")?;
-            handle(e, key_of(k).ok_or_else(|| format!("知らない印 {k}"))?)
-        }
-        "select" => handle(e, KeyInput::SelectCandidate(int(&s["index"])? as i32)),
-        "mode" => handle(e, KeyInput::SetJapanese(b(&s["on"])?)),
-        "toggle" => handle(e, KeyInput::ToggleJapanese),
-        "replaceLast" => handle(
-            e,
-            KeyInput::ReplaceLast {
-                text: s16(&s["text"])?,
-                count: int(&s["count"])? as i32,
-            },
-        ),
-        "commitAll" => Ok((
-            e.commit_all(s["how"].as_str().ok_or("how が無い")?, t),
-            None,
-        )),
-        "reset" => {
-            e.reset(t);
-            Ok((Vec::new(), None))
-        }
-        "ctx" => {
-            e.set_context(s16(&s["left"])?, s16(&s["right"])?);
-            Ok((Vec::new(), None))
-        }
-        "rerank" => Ok((
-            e.on_reranked(int(&s["id"])?, strings(&s["ranked"])?, t),
-            None,
-        )),
-        "predRank" => Ok((
-            e.on_predictions_ranked(int(&s["id"])?, strings(&s["ranked"])?, t),
-            None,
-        )),
-        "settings" => {
-            e.set_settings(settings_of(&s["settings"])?);
-            Ok((Vec::new(), None))
-        }
-        "clearRerankCache" => {
-            e.clear_rerank_cache();
-            Ok((Vec::new(), None))
-        }
-        "snippets" => {
-            e.set_snippets(snippets_of(&s["snippets"])?);
-            Ok((Vec::new(), None))
-        }
-        op => Err(format!("知らない op {op}")),
+    Ok(exec(e, parse_op(s)?, t))
+}
+
+/// 速さの物差し（手順 7）の結果
+pub struct EngineBench {
+    pub scenes: usize,
+    /// `handle` 1 回ごとの時間（ナノ秒。温めの 1 周を除く）
+    pub handle_ns: Vec<u64>,
+    /// 1 周の時間の平均（ミリ秒。温めの 1 周を除く）
+    pub round_ms: f64,
+}
+
+/// engine 層の場面を `rounds` 周流し、`handle` 1 回ごとの時間を測る（dictool の bench-engine と同じ数え方。最初の 1 周は温め）
+pub fn bench_engine(files: &[PathBuf], rounds: usize) -> Result<EngineBench, String> {
+    struct Scene {
+        json: Value,
+        steps: Vec<(Op, i64)>,
     }
+    let mut scenes = Vec::new();
+    for f in files {
+        let text = std::fs::read_to_string(f).map_err(|e| format!("{}: {e}", f.display()))?;
+        for line in text.lines().filter(|l| !l.trim().is_empty()) {
+            let j: Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+            if j["layer"] != "engine" {
+                continue;
+            }
+            let steps = j["steps"]
+                .as_array()
+                .ok_or("steps が無い")?
+                .iter()
+                .map(|s| parse_op(s).map(|o| (o, s["t"].as_i64().unwrap_or(0))))
+                .collect::<Result<Vec<_>, _>>()?;
+            scenes.push(Scene { json: j, steps });
+        }
+    }
+    let mut handle_ns = Vec::new();
+    let mut total = 0f64;
+    for r in 0..rounds {
+        let start = std::time::Instant::now();
+        for sc in &scenes {
+            let mut e = new_engine(&sc.json).map_err(|_| "場面のエンジンを作れない".to_string())?;
+            for (op, t) in &sc.steps {
+                let op = op.clone();
+                let is_handle = matches!(op, Op::Handle(_));
+                let t0 = std::time::Instant::now();
+                let out = exec(&mut e, op, *t);
+                let d = t0.elapsed().as_nanos() as u64;
+                std::hint::black_box(out);
+                if r > 0 && is_handle {
+                    handle_ns.push(d);
+                }
+            }
+        }
+        if r > 0 {
+            total += start.elapsed().as_secs_f64() * 1000.0;
+        }
+    }
+    Ok(EngineBench {
+        scenes: scenes.len(),
+        handle_ns,
+        round_ms: total / (rounds.max(2) - 1) as f64,
+    })
 }
 
 fn short(v: &Value) -> String {

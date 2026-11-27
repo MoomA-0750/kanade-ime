@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 pub mod golden;
+pub mod lm;
 
 /// リポジトリの根（rust/crates/kanade-tool から3つ上）
 pub fn repo_root() -> PathBuf {
