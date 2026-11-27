@@ -22,13 +22,14 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は�
 5. 組んで確かめ（Kotlin の試験、podman で fcitx5、ssh mac で swiftc、to-fu で DLL）、引き継ぎ
 
 ## 次のセッションが最初にやること
-0. DeX のキー表（docs/DEX-KEYS.md）は本人の環境待ちで保留（今夜取れる見込み。**ファイルには触れない**。届いたら取り込み、キー記録を既定でオフにする）
-1. Rust 計画のフェーズ 0（docs/REWRITE-PLAN.md 5.4）は**ほぼ済み**: 共通試験の形（docs/GOLDEN.md、Fable 審査済み）、記録の道具（desktop/Golden.kt・GoldenSeeds.kt、`dictool golden record <絶対パス>`）、場面 seeds 25＋fuzz 100（testdata/golden/）、GoldenTest、Kotlin 版の基準値（decisions.md 2026-11-23）。残り: 評価セット（eval-*、`dict: system`）の場面、`engine` の層、単体テスト 240 件の場面化の追加、Fold 7・M1 の基準値（実機）、基準値のうちエンジンの既定方式の確認
-2. Rust 計画のフェーズ 1（辞書・ローマ字・ラティス）は済み（`docs/RUST-PHASE1.md`）。**フェーズ 2 は手順 0〜7 が済み**（2026-11-27、`docs/RUST-PHASE2.md`）: engine 層 242/242 一致、zenz の C の口（`native/zenz_capi.*`、`kz_*`）と `rust/crates/kanade-lm`、段②のネイティブとの境の再生 1498/1498 列一致、本物の zenz で daily・daily2・context・context-right の数が全方式で Kotlin と同じ（文ごとの違い 0）、速さはエンジンの 1 キーが約 8 倍速く、直す L=3 は同じ（ネイティブが同じ）。**関門A の判断は本人待ち**。次は手順 8（関門の外）かフェーズ 3。push はまだ（本人の確認が要る）
-3. 入力の記録のフェーズ5（Qt を podman で組む、エミュレータで Android の画面、実際に打って確かめる、change-reviewer）は前からの残り。順番は本人に確認中
-4. 日英混在の P0・P1（Kotlin）は、MIXED-INPUT の14点の返事を待つ
+0. DeX のキー表（docs/DEX-KEYS.md）は本人の環境待ちで保留（**ファイルには触れない**。届いたら取り込み、キー記録を既定でオフにする）
+1. Rust 計画は**フェーズ 2 まで済み、関門A は「条件つきで越えた」**（decisions.md 2026-11-27 の最後の項）。engine 層 242/242・段② 1498/1498・本物の zenz の正解数は Kotlin と同じ・速さは同等。成果は docs/RUST-PHASE1.md・RUST-PHASE2.md、rust/（kanade-text・dict・convert・engine・lm・tool）
+2. **次はフェーズ 3 の入口の宿題**（decisions.md の同じ項の (1)〜(6)。順は 手順 8 → 段②の拡張 → 未移植領域の Kotlin 記録 → 速さの物差し → mac のマイク許可と sherpa の小さな試験 → 中断の試験）。その後フェーズ 3（デスクトップのエンジン置き換え）。REWRITE-PLAN 5.5 の 3・5（Kotlin 固定・Rust だけに機能）は宿題が済むまで発効させない
+3. Kotlin に新機能を足すときは、SPEC と共通試験を先に（5.5 の 1）。日英混在 P0・P1 は Kotlin で（14点の返事待ち）
+4. 入力の記録のフェーズ5（Qt を podman で組む、エミュレータで Android の画面、実際に打って確かめる、change-reviewer）は前からの残り
 
 ## 本人の判断待ち
+- 関門A の仮決定の追認（条件つきで越えた。5.5 の 3・5 を宿題完了まで発効させない。手順 8 は関門の外、速さはこの PC）、フェーズ 3 に進んでよいか、push（未 push の commit が多数）
 - （決定済み 2026-11-23）Rust コアの書き直しの 6 章の12点は全部推奨どおりで確定（decisions.md 2026-11-23）。Rust は実験→関門A のあと本命、Meltype はクリーンルーム・MIT のまま（ソースは読まない）。実装はまだしていない
 - 日英の切り替え不要（Meltype 型）の設計（docs/MIXED-INPUT.md、2026-11-23）の 14 点。実装はまだしていない
 - 前からのもの: 聞き続けるモードの仮決定5つ・レビューの判断4つ・cramshell で pkg 2026.11.21.0101 を試した結果・push・Release・tap を出してよいか（前の引き継ぎの全文は git の 8fb2b4b の docs/HANDOFF.md。to-fu・cramshell での試し方もそこにある）
