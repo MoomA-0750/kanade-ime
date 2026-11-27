@@ -13,6 +13,9 @@ import java.io.Closeable
 class ZenzModel private constructor(private var handle: Long) : LanguageModel, Closeable {
     private val lock = Any()
 
+    /** ネイティブとの境の入出力を受け取る口（Rust との比較の記録 `dictool lm-record` 用。普段は null） */
+    @Volatile var nativeTap: NativeTap? = null
+
     /** 変換のプロフィール（「プログラマ。技術の話が多い」など。v3 から。空なら付けない）。プロンプトの先頭に置く */
     @Volatile var profile: String = ""
 
@@ -24,14 +27,15 @@ class ZenzModel private constructor(private var handle: Long) : LanguageModel, C
     override fun score(leftContext: String, reading: String, candidates: List<String>, rightContext: String): FloatArray? = synchronized(lock) {
         if (handle == 0L) return null
         val prompt = prompt(leftContext, reading, rightContext, profile).encodeToByteArray()
-        return ZenzNative.score(handle, prompt, candidates.map { normalize(it).encodeToByteArray() }.toTypedArray())
+        return nativeScore(prompt, candidates.map { normalize(it).encodeToByteArray() }.toTypedArray())
     }
 
     override fun generate(leftContext: String, reading: String, rightContext: String): String? = synchronized(lock) {
         if (handle == 0L) return null
         val prompt = prompt(leftContext, reading, rightContext, profile).encodeToByteArray()
         // 出力はおおむね読みより短い。ずれても打ち切れるよう読みの長さ＋余裕を上限にする
-        val bytes = ZenzNative.greedy(handle, prompt, reading.length + 8) ?: return null
+        val maxTokens = reading.length + 8
+        val bytes = ZenzNative.greedy(handle, prompt, maxTokens).also { nativeTap?.greedy(prompt, maxTokens, it) } ?: return null
         return bytes.decodeToString().takeIf { it.isNotEmpty() && '�' !in it }
     }
 
@@ -40,8 +44,8 @@ class ZenzModel private constructor(private var handle: Long) : LanguageModel, C
         // プロンプトは左文脈と読みの始まりの印まで。読み・変換の始まりの印・変換を候補として続ける
         val left = normalize(leftContext).takeLast(MAX_LEFT_CONTEXT)
         val prompt = (profilePart(profile) + (if (left.isEmpty()) "" else "\uEE02$left") + "\uEE00").encodeToByteArray()
-        return ZenzNative.score(
-            handle, prompt,
+        return nativeScore(
+            prompt,
             items.map { (reading, output) -> (CharWidth.toKatakana(normalize(reading)) + "\uEE01" + normalize(output)).encodeToByteArray() }.toTypedArray(),
         )
     }
@@ -49,10 +53,21 @@ class ZenzModel private constructor(private var handle: Long) : LanguageModel, C
     override fun verify(leftContext: String, reading: String, candidate: String, rightContext: String): String? = synchronized(lock) {
         if (handle == 0L) return null
         val prompt = prompt(leftContext, reading, rightContext, profile).encodeToByteArray()
-        val bytes = ZenzNative.verify(handle, prompt, normalize(candidate).encodeToByteArray()) ?: return null
+        val cand = normalize(candidate).encodeToByteArray()
+        val bytes = ZenzNative.verify(handle, prompt, cand).also { nativeTap?.verify(prompt, cand, it) } ?: return null
         if (bytes.isEmpty() || bytes[0].toInt() == 0) return ""
         // トークンがバイトの途中で切れていたら（UTF-8 として読めなければ）、直す手がかりにしない
         return bytes.copyOfRange(1, bytes.size).decodeToString().takeIf { '\uFFFD' !in it } ?: ""
+    }
+
+    private fun nativeScore(prompt: ByteArray, candidates: Array<ByteArray>): FloatArray? =
+        ZenzNative.score(handle, prompt, candidates).also { nativeTap?.score(prompt, candidates, it) }
+
+    /** ネイティブ（ZenzNative）の呼び出しごとに、入力のバイト列と出力（中断・失敗は null）を受け取る */
+    interface NativeTap {
+        fun score(prompt: ByteArray, candidates: Array<ByteArray>, out: FloatArray?)
+        fun verify(prompt: ByteArray, candidate: ByteArray, out: ByteArray?)
+        fun greedy(prompt: ByteArray, maxTokens: Int, out: ByteArray?)
     }
 
     override fun cancel() {

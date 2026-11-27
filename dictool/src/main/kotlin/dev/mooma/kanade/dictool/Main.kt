@@ -94,6 +94,9 @@ fun main(args: Array<String>) {
         "eval-tap" -> evaluateTap(File(args[1]), args.getOrNull(2)?.toFloat() ?: 0.3f)
         "eval-glide-zenz" -> evaluateGlideZenz(File(args[1]), File(args[2]), File(args[3]), File(args[4]), args.getOrNull(5)?.toFloat() ?: 0.25f)
         "eval-zenzai" -> evaluateZenzai(File(args[1]), File(args[2]), File(args[3]), File(args[4]))
+        // Rust 書き直しのフェーズ 2 の段②（LmRecord.kt、docs/RUST-PHASE2.md）
+        "lm-record" -> lmRecord(File(args[1]), File(args[2]), File(args[3]), File(args[4]), args.drop(5).map(::File))
+        "bench-engine" -> benchEngine(File(args[1]), args.getOrNull(2)?.toInt() ?: 6)
         "eval-zenz" -> evaluateZenz(File(args[1]), File(args[2]), File(args[3]), File(args[4]), args.getOrNull(5)?.toInt() ?: 10, args.getOrNull(6)?.toFloat() ?: 1.0f)
         else -> {
             System.err.println(
@@ -107,6 +110,8 @@ fun main(args: Array<String>) {
                   convert <outDir> <かな...>     変換を試す
                   nbest-dump <辞書> <出力> <tsv:列|lines:ファイル|random:種:数> [名前]  辞書だけの N-best を記録する（Rust との比較用）
                   reverse-dump・ksym-dump・romaji-dump・romaji-table-dump・width-dump  同じく Rust との比較用（scripts/rust-phase1-dump.sh）
+                  lm-record <辞書> <出力フォルダー> <gguf> <libkanade_zenz.so> <評価セット.tsv>…  zenz のネイティブとの境を記録する（Rust の lm-check 用）
+                  bench-engine <testdata/golden> [周]  engine 層の場面で 1 キーの時間を測る（Rust の bench-engine と比べる）
                   eval-glide <assetsDir> [ずれ]  グライドの読み取りを、人の指に近い軌跡で測る（ずれは狙いのずれ。キーの幅に対する割合）
                   tune-glide <assetsDir> [ずれ]  グライドの重みを探す
                   eval-tap <assetsDir> [ずれ]      タップの補いで、打ち間違えの文字がどれだけ減るかを測る（ずれはキーの大きさに対する割合）
@@ -579,23 +584,29 @@ fun evaluateZenz(outDir: File, tsv: File, model: File, lib: File, topK: Int, bet
  * Zenzai の方式（1位を確かめ、ずれたらモデルが選んだ接頭辞で辞書を探し直す）を、並べ替えと比べる。
  * 「辞書の1位から直す」と「並べ替えの1位から直す」を、確かめる回数の上限ごとに測る
  */
-fun evaluateZenzai(outDir: File, tsv: File, model: File, lib: File) {
+/** eval-zenzai の方式の記録での名前（LmRecord.kt。Rust の kanade-tool の方式の名前と同じ） */
+val ZENZAI_MODE_CODES = listOf("rerank10", "correct1", "correct3", "correct5", "rerank+correct1", "correct3+rerank", "correct1+rerank")
+
+fun evaluateZenzai(outDir: File, tsv: File, model: File, lib: File, rec: LmRecorder? = null) {
     val converter = loadConverter(outDir)
     val cases = loadCases(tsv)
     openZenz(model, lib).use { zenz ->
+        zenz.nativeTap = rec
         val reranker = Reranker(zenz)
         val modes = listOf("並べ替え10件", "直す L=1", "直す L=3", "直す L=5", "並べ替え＋直す L=1", "直す L=3＋辞書3件と試した文を並べ替え", "直す L=1＋辞書3件と試した文を並べ替え")
         val pass = IntArray(modes.size)
         val times = List(modes.size) { ArrayList<Double>() }
         val diffs = ArrayList<String>()
-        for (c in cases) {
+        for ((ci, c) in cases.withIndex()) {
             val dict = converter.convert(c.input, 10).map { it.text }
             val constrained = { prefix: String -> converter.convertWithPrefix(c.input, prefix)?.text }
             val tops = ArrayList<String?>()
             fun timed(i: Int, f: () -> String?) {
+                rec?.begin(ci, ZENZAI_MODE_CODES[i], c.input, "", "")
                 val t = System.nanoTime()
                 val top = f()
                 times[i] += (System.nanoTime() - t) / 1e6
+                rec?.top(top)
                 tops += top
                 if (c.passes(listOfNotNull(top))) pass[i]++
             }
@@ -610,6 +621,15 @@ fun evaluateZenzai(outDir: File, tsv: File, model: File, lib: File) {
                 reranker.rerank("", c.input, (dict.take(3) + tried).distinct())!!.candidates.firstOrNull()
             }
             if (tops.distinct().size > 1) diffs += "${c.input}\t正解 ${c.value}\t" + modes.indices.joinToString(" / ") { "${modes[it]}:${tops[it]}" }
+        }
+        if (rec != null && cases.isNotEmpty()) {
+            // 段②の特別な列: 左文脈の takeLast(40) が絵文字を割る（JVM の encodeToByteArray が片割れを ? にするかを記録に残す）
+            val c = cases.first()
+            val dict = converter.convert(c.input, 10).map { it.text }
+            rec.begin(-1, "left-rerank10", c.input, SPLIT_EMOJI_LEFT, "")
+            rec.top(reranker.rerank(SPLIT_EMOJI_LEFT, c.input, dict)!!.candidates.firstOrNull())
+            rec.begin(-1, "left-correct3", c.input, SPLIT_EMOJI_LEFT, "")
+            rec.top(reranker.correct(SPLIT_EMOJI_LEFT, c.input, dict.first(), 3) { prefix -> converter.convertWithPrefix(c.input, prefix)?.text })
         }
         fun med(l: List<Double>) = l.sorted().let { "中央値 ${"%.1f".format(it[it.size / 2])}ms、95% ${"%.1f".format(it[it.size * 95 / 100])}ms" }
         println("件数 ${cases.size}、モデル ${model.name}")
@@ -687,22 +707,27 @@ fun whisperTry(model: File, lib: File, wavs: List<File>) {
 }
 
 /** 左の文脈で正解が変わる文（eval/context.tsv）で、zenz に文脈を渡したときと渡さないときを比べる */
-fun evaluateContext(outDir: File, tsv: File, model: File, lib: File) {
+fun evaluateContext(outDir: File, tsv: File, model: File, lib: File, rec: LmRecorder? = null) {
     val converter = loadConverter(outDir)
     val cases = tsv.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
     openZenz(model, lib).use { zenz ->
+        zenz.nativeTap = rec
         val reranker = Reranker(zenz)
         var dictHit = 0
         var noCtx = 0
         var withCtx = 0
-        for (f in cases) {
+        for ((ci, f) in cases.withIndex()) {
             val (context, reading, answer) = f
             // 4列目があれば右の文脈（カーソルの後ろの文）。比べるのは「文脈なし」と「左右の文脈あり」
             val right = f.getOrElse(3) { "" }
             val answers = answer.split('|')
             val dict = converter.convert(reading, 100).map { it.text }
+            rec?.begin(ci, "ctx-none", reading, "", "")
             val a = reranker.rerank("", reading, dict)!!.candidates.firstOrNull()
+            rec?.top(a)
+            rec?.begin(ci, "ctx", reading, context, right)
             val b = reranker.rerank(context, reading, dict, rightContext = right)!!.candidates.firstOrNull()
+            rec?.top(b)
             if (dict.firstOrNull() in answers) dictHit++
             if (a in answers) noCtx++
             if (b in answers) withCtx++

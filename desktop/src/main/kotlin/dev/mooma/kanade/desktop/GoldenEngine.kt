@@ -504,6 +504,9 @@ object GoldenEngine {
         else -> error("知らない op: $op")
     }
 
+    /** 記録の 1 行の場面だけ（dictool の bench-engine 用。org.json の型を外へ出さない） */
+    fun parseScene(line: String): Scene = parse(line).first
+
     /** 記録の 1 行を、場面と、記録したステップ（`cmds` は JSON のまま）に分ける */
     fun parse(line: String): Pair<Scene, List<Pair<List<JSONObject>, Boolean?>>> {
         val j = JSONObject(line)
