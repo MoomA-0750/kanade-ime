@@ -28,6 +28,11 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は�
 3. Kotlin に新機能を足すときは、SPEC と共通試験を先に（5.5 の 1）。日英混在 P0・P1 は Kotlin で（14点の返事待ち）
 4. 入力の記録のフェーズ5（Qt を podman で組む、エミュレータで Android の画面、実際に打って確かめる、change-reviewer）は前からの残り
 
+## 2026-11-28 実機（Fold 7 に adb 無線接続）でやったこと
+- Rust 版を arm64 Android で流した（`scripts/rust-android.sh`）: engine 層 242/242・N-best 699/699 が PC と同じ。速さ・メモリは docs/RUST-PHASE2.md 末尾。zenz の実機試験と Kotlin 側の同じ端末での測定はまだ
+- DeX のキー表の準備: `docs/DEX-KEYS-PROCEDURE.md`（押すキーの案内）、`scripts/dex-keys.sh mark|collect`（adb で keylog.txt を回収し下書き表を出す。回収の経路は確認済み）。**DEX-KEYS.md には触れていない**。本人が DeX を用意したら案内どおりに押してもらい、collect → 転記 → キー記録を既定オフ
+- adb は `flock /tmp/galaxy-adb.lock adb …` で直列（端末は他のセッションと共有）。端末の設定・アプリのデータには触れていない
+
 ## 本人の判断待ち
 - 関門A の仮決定の追認（条件つきで越えた。5.5 の 3・5 を宿題完了まで発効させない。手順 8 は関門の外、速さはこの PC）、フェーズ 3 に進んでよいか、push（未 push の commit が多数）
 - （決定済み 2026-11-23）Rust コアの書き直しの 6 章の12点は全部推奨どおりで確定（decisions.md 2026-11-23）。Rust は実験→関門A のあと本命、Meltype はクリーンルーム・MIT のまま（ソースは読まない）。実装はまだしていない

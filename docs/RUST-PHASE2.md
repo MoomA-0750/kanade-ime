@@ -110,3 +110,20 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 1. 関門A の判断（本人）。越えたら Rust を本命にする（REWRITE-PLAN 5.5 の 3）
 2. 手順 8（関門の外）: 入力の記録の出来事、`DictionaryCandidateSource`、`dict: system` の engine 場面
 3. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
+
+## 実機（Fold 7、arm64 Android）での確かめ（2026-11-28）
+
+`scripts/rust-android.sh`（`aarch64-linux-android` 向けに kanade-tool を組み、adb で `/data/local/tmp/kanade-rust` へ送って流す。`KANADE_REPO_ROOT` で記録の置き場を指す）。
+
+| 項目 | 結果 |
+|---|---|
+| engine 層の共通試験 | 242/242 場面一致（許した違い 0、未対応 126 は host 層） |
+| 辞書の N-best・逆引き・表・ローマ字 | 699/699 読み、表は全部一致（PC と同じ） |
+| 辞書だけの変換（10 件）の中央値 | 0.012〜0.049ms、95% 0.027〜0.102ms |
+| エンジンの 1 キー（`handle` 33720 回） | 中央値 0.36µs、95% 2.71µs、99% 7.29µs、平均 1.09µs |
+| 起動して「きょうはいいてんきです」を変換して終わるまで | 14ms（辞書は mmap） |
+| 辞書を開いて bench を流す間の常駐メモリの最大 | 約 51MB（Kotlin の JVM デスクトップは約 123MB だが、物差しが違う。M1 の比較が関門B の基準） |
+
+- 一致の数は PC（x86）と同じ。アーキテクチャの違い（浮動小数・整列・エンディアン）で外れる所は無かった
+- zenz（本物の LM）は実機では流していない（Android 用の libkanade_zenz.so と gguf の送り込みが要る）。宿題 4 の「ネイティブを除いた比較」は別
+- 速さは Kotlin の Android 実機の値を取っていないので、関門B の比較にはまだ使えない（Kotlin 側を同じ端末で測る手順が要る）

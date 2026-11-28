@@ -14,8 +14,11 @@ use std::time::Instant;
 pub mod golden;
 pub mod lm;
 
-/// リポジトリの根（rust/crates/kanade-tool から3つ上）
+/// リポジトリの根（rust/crates/kanade-tool から3つ上）。実機など別の場所で流すときは KANADE_REPO_ROOT で指す
 pub fn repo_root() -> PathBuf {
+    if let Some(r) = std::env::var_os("KANADE_REPO_ROOT") {
+        return PathBuf::from(r);
+    }
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../..")
         .canonicalize()
