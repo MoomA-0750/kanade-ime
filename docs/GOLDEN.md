@@ -68,7 +68,7 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 キーの写し（`WinKeyMapper`）の後の、エンジン単体の呼び出しの列。Rust のフェーズ 2（関門A）の物差し。形は Fable の審査（docs/RUST-PHASE2-DESIGN.md 8 章 6）で決めた。
 
 - 場面の欄は `host` の層と同じ（`v`・`id`・`spec`・`note`・`layer:"engine"`・`dict`・`settings`・`snippets`・`userDict`・`steps`）。`host` は書かない。host の場面から作ったものは `from`（`ファイル:id`）を持つ
-- `dict`: `{"kind":"none"}`（辞書なし。`candidateSource == null`）／`{"kind":"fake","predict":false}`（上の偽の辞書）。`predict` が true なら偽の辞書は予測も出す: 読みが「ん」で終われば無し。ほかは `読み＋か`・`読み＋さ`・`読み＋た` の組（表記は `《読みか》` など）と、読みそのもの（表記も読み）の 4 組を先頭から n 件。読みが「う」で終わるときは、組の読みを全部空にする（並べ替えを頼まない）
+- `dict`: `{"kind":"none"}`（辞書なし。`candidateSource == null`）／`{"kind":"system","sha256":{ファイル:値},"now":"2026-11-30T09:05","userDict":[行…]}`（本物の辞書。下）／`{"kind":"fake","predict":false}`（上の偽の辞書）。`predict` が true なら偽の辞書は予測も出す: 読みが「ん」で終われば無し。ほかは `読み＋か`・`読み＋さ`・`読み＋た` の組（表記は `《読みか》` など）と、読みそのもの（表記も読み）の 4 組を先頭から n 件。読みが「う」で終わるときは、組の読みを全部空にする（並べ替えを頼まない）
 - 1 ステップ = エンジンの呼び出し 1 回。`op` で見分ける。知らない `op` の場面は「未対応」に数える
 
 | `op` | 欄 | エンジンの呼び出し |
@@ -82,6 +82,7 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 | `rerank` / `predRank` | `id`・`ranked`（答え） | `onReranked` / `onPredictionsRanked` |
 | `settings` / `clearRerankCache` / `snippets` | `settings`（全欄） / なし / `snippets`（行の配列） | 設定の差し替え（並べ替えの覚えも捨てる） / 覚えを捨てる / スニペットの差し替え |
 
+- 本物の辞書（`dict: system`、`engine-system.jsonl`。作るのは `desktop/GoldenSystem.kt`）: `KANADE_DICT_DIR`（`scripts/rust-dict-prepare.sh` で展開したもの）の `system.kdic`・`connection.kcon`・`pos.kpos`・`symbol.ksym`・`emoji.ksym`・`english.ksym` で、デスクトップ版と同じ `DictionaryCandidateSource` を組む。`sha256` が今の辞書と違えば失敗。`now` は日付の候補の時刻（固定）、`userDict` はユーザー辞書の行、学習は空から場面の中だけ。打ち間違いの直しと逆引きは入れない。辞書が無いとき、Kotlin は飛ばして数を出し（`./gradlew :desktop:test` を辞書なしで流せるように）、Rust は飛ばしに数えて失敗にする。記録の作り直し（`golden record`）は辞書があるときだけこのファイルを書き直す
 - 各ステップの `cmds` はそのとき出た命令の全部（言語モデルへの依頼も命令の 1 つとして順に入る。`req` は無い）。`handle` の op だけ `consumed` を持つ。命令は全欄を既定値なしで書く:
   - `{"c":"compose","text","segs":[…],"focus","cursor"}`（-1 もそのまま）、`{"c":"commit","text"}`、`{"c":"mode","on"}`、`{"c":"hidecands"}`
   - `{"c":"cands","candidates":[…],"selected","anchor","labels":[…],"prediction"}`（`labels` は空の配列と、`null` を含む配列を区別する）

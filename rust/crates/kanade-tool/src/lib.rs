@@ -90,7 +90,7 @@ impl Report {
     }
 }
 
-fn sha256_hex(path: &Path) -> std::io::Result<String> {
+pub fn sha256_hex(path: &Path) -> std::io::Result<String> {
     let mut h = Sha256::new();
     h.update(fs::read(path)?);
     Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())

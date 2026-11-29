@@ -6,6 +6,7 @@
 //! - 文字列は UTF-16 の単位
 
 mod convert;
+pub mod dict_source;
 mod emoji;
 pub mod engine;
 pub mod fake;
@@ -13,5 +14,6 @@ mod predict;
 pub mod types;
 
 pub use engine::{Engine, Source, MAX_CONTEXT};
+pub use dict_source::{DateCandidates, DateTime, DictSource, EnglishSpelling};
 pub use fake::FakeSource;
 pub use types::*;

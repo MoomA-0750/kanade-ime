@@ -31,8 +31,17 @@ object GoldenEngine {
         data class SetSnippets(val lines: List<String>) : Op
     }
 
-    /** `dict`: `none`（辞書なし）か `fake`（[Golden.FakeSource]。`predict` で予測も出す） */
-    data class Dict(val kind: String, val predict: Boolean = false)
+    /**
+     * `dict`: `none`（辞書なし）か `fake`（[Golden.FakeSource]。`predict` で予測も出す）か `system`（本物の辞書。[GoldenSystem]。
+     * `sha256` は辞書のファイルのハッシュ、`now` は日付の候補の時刻、`userDict` はユーザー辞書の行）
+     */
+    data class Dict(
+        val kind: String,
+        val predict: Boolean = false,
+        val sha256: Map<String, String> = emptyMap(),
+        val now: String = "",
+        val userDict: List<String> = emptyList(),
+    )
 
     class Scene(
         val id: String,
@@ -53,6 +62,7 @@ object GoldenEngine {
         val source = when (dict.kind) {
             "none" -> null
             "fake" -> Golden.FakeSource(dict.predict)
+            "system" -> GoldenSystem.source(dict)
             else -> error("辞書 ${dict.kind} はまだ流せない")
         }
         return InputEngine(settings, source).apply { if (snippets.isNotEmpty()) this.snippets = Snippets.parse(snippets.joinToString("\n")) }
@@ -133,9 +143,9 @@ object GoldenEngine {
         fun answerReversed() = rerank(lastRerank.id, lastRerank.candidates.reversed())
     }
 
-    private fun scene(id: String, spec: String, note: String, b: Builder) = Scene(id, spec, note, b.dict, b.settings, b.snippets, b.ops.toList())
+    internal fun scene(id: String, spec: String, note: String, b: Builder) = Scene(id, spec, note, b.dict, b.settings, b.snippets, b.ops.toList())
 
-    private fun build(dict: Dict = Dict("fake"), settings: EngineSettings = EngineSettings(), snippets: List<String> = emptyList(), block: Builder.() -> Unit) =
+    internal fun build(dict: Dict = Dict("fake"), settings: EngineSettings = EngineSettings(), snippets: List<String> = emptyList(), block: Builder.() -> Unit) =
         Builder(dict, settings, snippets).apply { input(KeyInput.SetJapanese(true)) }.apply(block)
 
     /** かなの読み（2 文字）を作る綴り。並べ替えの覚え（64 件）を溢れさせるのに使う */
@@ -352,8 +362,8 @@ object GoldenEngine {
         else -> cands + cands.reversed()
     }
 
-    private fun fuzzScene(n: Int, rnd: Random, ops: Int): Scene {
-        val dict = if (n % 10 == 9) Dict("none") else Dict("fake", predict = n % 4 == 0)
+    internal fun fuzzScene(n: Int, rnd: Random, ops: Int, idPrefix: String = "efuzz", dictOf: (Int) -> Dict = ::fuzzDict): Scene {
+        val dict = dictOf(n)
         val settings = EngineSettings(
             liveConversion = n % 3 != 0, prediction = n % 4 == 0 || n % 10 == 9, emojiPrefixTwice = n % 9 == 8,
             predictionCount = if (n % 8 == 0) 2 else 5,
@@ -385,8 +395,10 @@ object GoldenEngine {
                 else -> b.op(Op.Settings(b.engine.settings.copy(liveConversion = !b.engine.settings.liveConversion)))
             }
         }
-        return Scene("efuzz-%03d".format(n), "", "でたらめな op（答えも混ぜる）", b.dict, b.settings, b.snippets, b.ops.toList())
+        return Scene("$idPrefix-%03d".format(n), "", "でたらめな op（答えも混ぜる）", b.dict, b.settings, b.snippets, b.ops.toList())
     }
+
+    private fun fuzzDict(n: Int) = if (n % 10 == 9) Dict("none") else Dict("fake", predict = n % 4 == 0)
 
     /** でたらめな列。片割れの代用対が出た場面は捨てて、同じ乱数の続きで作り直す（件数は [count] にそろえる） */
     fun fuzz(count: Int = 100, ops: Int = 40, seed: Int = 20261127): List<Scene> {
@@ -478,11 +490,22 @@ object GoldenEngine {
     fun toJson(scene: Scene, steps: List<Step>): String {
         val dict = JSONObject().put("kind", scene.dict.kind)
         if (scene.dict.kind == "fake") dict.put("predict", scene.dict.predict)
+        if (scene.dict.kind == "system") {
+            dict.put("sha256", JSONObject(scene.dict.sha256.toSortedMap())).put("now", scene.dict.now).put("userDict", JSONArray(scene.dict.userDict))
+        }
         val o = JSONObject().put("v", Golden.VERSION).put("id", scene.id).put("spec", scene.spec).put("note", scene.note).put("layer", "engine")
             .put("dict", dict).put("settings", Golden.settingsJson(scene.settings)).put("snippets", JSONArray(scene.snippets))
             .put("userDict", JSONArray()).put("steps", JSONArray(steps.map { stepJson(it) }))
         if (scene.from.isNotEmpty()) o.put("from", scene.from)
         return o.toString()
+    }
+
+    private fun dictOf(d: JSONObject): Dict {
+        val sha = d.optJSONObject("sha256")
+        return Dict(
+            d.getString("kind"), d.optBoolean("predict", false), sha?.keySet()?.associateWith { sha.getString(it) }.orEmpty(),
+            d.optString("now"), d.optJSONArray("userDict")?.strings().orEmpty(),
+        )
     }
 
     private fun JSONArray.strings() = (0 until length()).map { getString(it) }
@@ -523,7 +546,7 @@ object GoldenEngine {
             recorded += (0 until cmds.length()).map { cmds.getJSONObject(it) } to (if (s.has("consumed")) s.getBoolean("consumed") else null)
         }
         val scene = Scene(
-            j.getString("id"), j.optString("spec"), j.optString("note"), Dict(d.getString("kind"), d.optBoolean("predict", false)),
+            j.getString("id"), j.optString("spec"), j.optString("note"), dictOf(d),
             Golden.settingsOf(j.getJSONObject("settings")), j.getJSONArray("snippets").strings(), ops, j.optString("from"),
         )
         return scene to recorded
@@ -531,7 +554,7 @@ object GoldenEngine {
 
     // ---- 記録 ----
 
-    private fun check(id: String, json: String): String {
+    internal fun check(id: String, json: String): String {
         require(!Golden.hasBrokenSurrogate(json)) { "$id: 片割れの代用対が入った" }
         return json
     }
@@ -548,6 +571,8 @@ object GoldenEngine {
         write("engine-fuzz.jsonl", recordFromHost("fuzz.jsonl", GoldenSeeds.fuzz()))
         write("engine-special.jsonl", recordScenes(specials()))
         write("engine-efuzz.jsonl", recordScenes(fuzz()))
+        // 本物の辞書の場面は、辞書があるとき（KANADE_DICT_DIR）だけ作り直す。無ければ前の記録を残す
+        if (GoldenSystem.available()) write("engine-system.jsonl", recordScenes(GoldenSystem.scenes()))
     }
 
     /** 記録を作り直したときの行（毎回同じになるかを確かめる） */

@@ -1,4 +1,4 @@
-//! 共通試験（docs/GOLDEN.md）の engine の層が Kotlin の記録と全件一致すること。辞書は要らない
+//! 共通試験（docs/GOLDEN.md）の engine の層が Kotlin の記録と全件一致すること。本物の辞書の場面に KANADE_DICT_DIR が要る（無ければ飛ばしで失敗）
 
 use kanade_tool::golden::*;
 use kanade_tool::repo_root;
@@ -18,7 +18,7 @@ fn engine_layer_matches_kotlin() {
         assert_eq!(rep.skipped, 0, "{}", rep.summary());
         diffs.extend(rep.diffs.iter().map(|d| format!("{}\n{d}", rep.summary())));
     }
-    assert!(scenes >= 242, "engine の層の場面が少ない: {scenes}");
+    assert!(scenes >= 296, "engine の層の場面が少ない: {scenes}");
     assert_eq!(
         matched,
         scenes,

@@ -1,5 +1,6 @@
 //! 共通試験（docs/GOLDEN.md）の engine の層を Rust のエンジンで流し、記録と比べる（`kanade-tool golden check`）。
-//! host の層はフェーズ 3 まで流せないので「未対応」として数える（飛ばしとは分ける。合格にも含めない）
+//! host の層はフェーズ 3 まで流せないので「未対応」として数える（飛ばしとは分ける。合格にも含めない）。
+//! 本物の辞書の場面（`dict: system`）は KANADE_DICT_DIR の辞書で流す。辞書が無ければ「飛ばし」に数える（試験は失敗にする）
 
 use kanade_dict::{EmojiShortcodes, Snippets};
 use kanade_engine::{
@@ -91,6 +92,7 @@ enum Outcome {
     Match { steps: usize, allowed: bool },
     Differ { steps: usize, diff: String },
     Unsupported(String),
+    Skipped(String),
 }
 
 pub fn check_golden_file(path: &Path, allowed: &Allowed) -> Result<GoldenReport, String> {
@@ -122,6 +124,13 @@ pub fn check_golden_file(path: &Path, allowed: &Allowed) -> Result<GoldenReport,
                 rep.steps += steps;
                 if rep.diffs.len() < 20 {
                     rep.diffs.push(diff);
+                }
+            }
+            Outcome::Skipped(why) => {
+                rep.scenes -= 1;
+                rep.skipped += 1;
+                if rep.diffs.len() < 20 {
+                    rep.diffs.push(format!("飛ばし {}: {why}", j["id"]));
                 }
             }
             Outcome::Unsupported(why) => {
@@ -286,12 +295,75 @@ fn new_engine(j: &Value) -> Result<Engine, Outcome> {
         Some("fake") => Some(Arc::new(FakeSource::new(
             j["dict"]["predict"].as_bool().unwrap_or(false),
         ))),
+        Some("system") => Some(system_source(&j["dict"])?),
         other => return Err(bad(format!("辞書 {other:?}"))),
     };
     let settings = settings_of(&j["settings"]).map_err(bad)?;
     let mut e = Engine::new(settings, source, EmojiShortcodes::default_table());
     e.set_snippets(snippets_of(&j["snippets"]).map_err(bad)?);
     Ok(e)
+}
+
+/// 本物の辞書の場面で使うファイル（記録の `sha256` と比べる）
+const SYSTEM_FILES: [&str; 6] = ["system.kdic", "connection.kcon", "pos.kpos", "symbol.ksym", "emoji.ksym", "english.ksym"];
+
+/// 辞書のフォルダから一度だけ読むもの（場面ごとに変換器と学習は作り直す）
+struct SystemParts {
+    dir: PathBuf,
+    sha: std::collections::BTreeMap<String, String>,
+    symbols: Arc<kanade_dict::SymbolTable>,
+    emoji: Arc<kanade_dict::SymbolTable>,
+    english: Arc<kanade_dict::SymbolTable>,
+}
+
+fn system_parts() -> Result<&'static SystemParts, String> {
+    static PARTS: std::sync::OnceLock<Result<SystemParts, String>> = std::sync::OnceLock::new();
+    PARTS
+        .get_or_init(|| {
+            let dir = crate::dict_dir()?;
+            let mut sha = std::collections::BTreeMap::new();
+            for f in SYSTEM_FILES {
+                sha.insert(f.to_string(), crate::sha256_hex(&dir.join(f)).map_err(|e| format!("{f}: {e}"))?);
+            }
+            let table = |f: &str| -> Result<Arc<kanade_dict::SymbolTable>, String> {
+                let t = std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}: {e}"))?;
+                Ok(Arc::new(kanade_dict::SymbolTable::parse(&t)))
+            };
+            Ok(SystemParts { symbols: table("symbol.ksym")?, emoji: table("emoji.ksym")?, english: table("english.ksym")?, sha, dir })
+        })
+        .as_ref()
+        .map_err(|e| e.clone())
+}
+
+fn system_source(d: &Value) -> Result<Arc<dyn CandidateSource>, Outcome> {
+    let p = system_parts().map_err(Outcome::Skipped)?;
+    let want: std::collections::BTreeMap<String, String> = d["sha256"]
+        .as_object()
+        .map(|o| o.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
+        .unwrap_or_default();
+    if want != p.sha {
+        return Err(Outcome::Differ { steps: 0, diff: format!("辞書が記録と違う: 記録 {want:?}、今 {:?}", p.sha) });
+    }
+    let io = |e: std::io::Error| Outcome::Skipped(e.to_string());
+    let converter = kanade_convert::KanaKanjiConverter::new(
+        kanade_dict::SystemDictionary::open(p.dir.join("system.kdic")).map_err(io)?,
+        kanade_dict::ConnectionMatrix::open(p.dir.join("connection.kcon")).map_err(io)?,
+    );
+    let pos = kanade_dict::PosTable::read(&std::fs::read(p.dir.join("pos.kpos")).map_err(io)?)
+        .map_err(|e| Outcome::Skipped(format!("pos.kpos: {e:?}")))?;
+    let now = d["now"].as_str().and_then(kanade_engine::DateTime::parse);
+    let mut s = kanade_engine::DictSource::new(
+        converter,
+        kanade_convert::Segmenter::new(pos),
+        p.symbols.clone(),
+        p.emoji.clone(),
+        kanade_engine::DateCandidates::new(now),
+        p.english.clone(),
+    );
+    let user = d["userDict"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join("\n"));
+    s.set_user_dictionary(kanade_dict::UserDictionary::parse(&user.unwrap_or_default()));
+    s.set_learning(Some(kanade_dict::LearningHistory::default()));
+    Ok(Arc::new(s))
 }
 
 /// エンジンの呼び出し 1 回（記録のステップを読んだもの）

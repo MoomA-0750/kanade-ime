@@ -105,10 +105,16 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 - 速さの「直す L=3」は同じネイティブを呼ぶので、差は測るたびのばらつき（±10ms）に埋もれる。関門の判断で「Kotlin 以下」を厳しく見るなら、ネイティブの外の時間（辞書の探し直し・プロンプトの組み立て）だけを分けて測る道がある（辞書だけの変換はフェーズ 1 で Rust が約 3 倍速い）
 - M1・Fold 7 では測っていない
 
+## フェーズ 3 の入口の宿題 (1) の前半（2026-11-30）: 本物の辞書の候補
+
+- `rust/crates/kanade-engine/src/dict_source.rs`: `DictSource`（Kotlin の `DictionaryCandidateSource`）、`DateCandidates`（時刻は外から渡す）、`EnglishSpelling`。学習・ユーザー辞書・予測・英語の表記・記号・絵文字・括弧・日付・全角半角の組・語＋助詞の言い換え・ラベル。写していないのは打ち間違いの直し（フリック専用）と音声の文へのユーザー辞書の当てはめ（3b）
+- 共通試験 `testdata/golden/engine-system.jsonl`（`desktop/GoldenSystem.kt`）: 手で書いた 24 場面（文 15・学習・ユーザー辞書・予測・英語・記号・日付・幅・語＋助詞・並べ替えの答え）とでたらめな列 30 場面（種 20261130）。**Rust で 54/54 一致（ステップ 2112、許した違い 0）**。engine 層の計は 296/296
+- 流し方: `KANADE_DICT_DIR=$D cargo run --release -p kanade-tool -- golden check`。記録の作り直しは `KANADE_DICT_DIR=$D ./gradlew :dictool:run --args="golden record $PWD/testdata/golden"`
+
 ## 次にやること
 
-1. 関門A の判断（本人）。越えたら Rust を本命にする（REWRITE-PLAN 5.5 の 3）
-2. 手順 8（関門の外）: 入力の記録の出来事、`DictionaryCandidateSource`、`dict: system` の engine 場面
+1. 宿題 (1) の後半: 入力の記録の出来事（`t` が正の場面と `log` の欄、Rust に kanade-log 相当）
+2. 宿題 (2)〜(4)（decisions.md 2026-11-27 関門A の判断）
 3. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
 
 ## 実機（Fold 7、arm64 Android）での確かめ（2026-11-28）

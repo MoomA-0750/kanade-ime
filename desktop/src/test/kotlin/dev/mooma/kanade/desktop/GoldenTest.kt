@@ -48,8 +48,14 @@ class GoldenTest {
     @Test
     fun engineLayerReplaysOnBareEngine() {
         var scenes = 0
+        var skipped = 0
         for (line in lines("engine")) {
             val (scene, recorded) = GoldenEngine.parse(line)
+            // 本物の辞書の場面は辞書（KANADE_DICT_DIR）があるときだけ流す。飛ばした数は出す
+            if (scene.dict.kind == "system" && !GoldenSystem.available()) {
+                skipped++
+                continue
+            }
             val now = GoldenEngine.run(scene)
             assertEquals(recorded.size, now.size, scene.id)
             for ((i, pair) in recorded.zip(now).withIndex()) {
@@ -58,15 +64,18 @@ class GoldenTest {
             }
             scenes++
         }
+        if (skipped > 0) println("engine 層: 本物の辞書の場面 $skipped を飛ばした（KANADE_DICT_DIR が無い）")
         assertTrue(scenes >= 240, "engine 層の場面が少ない: $scenes")
     }
 
     @Test
     fun recordingIsStable() {
         // 記録を作り直しても同じ行になる（スレッド・時刻に左右されない）
-        val again = GoldenSeeds.recordLines(GoldenSeeds.seeds()) + GoldenSeeds.recordLines(GoldenSeeds.fuzz()) + GoldenEngine.recordAll()
+        val system = GoldenSystem.available()
+        val again = GoldenSeeds.recordLines(GoldenSeeds.seeds()) + GoldenSeeds.recordLines(GoldenSeeds.fuzz()) + GoldenEngine.recordAll() +
+            (if (system) GoldenEngine.recordScenes(GoldenSystem.scenes()) else emptyList())
         fun byId(ls: List<String>) = ls.map { JSONObject(it) }.associate { (it.getString("layer") + ":" + it.getString("id")) to it.toString() }
-        val recorded = byId(allLines())
+        val recorded = byId(allLines().filter { system || JSONObject(it).getJSONObject("dict").getString("kind") != "system" })
         val now = byId(again)
         assertEquals(recorded.keys, now.keys)
         for ((id, json) in recorded) assertEquals(json, now[id], "記録が毎回同じにならない: $id")
