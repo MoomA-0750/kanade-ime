@@ -903,3 +903,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - `menu`・`admin` は別のスレッドで返事が来て順が決まらないので場面に入れない
 - `log-json.txt` は手順 3（kanade-log）でバイト一致を取る元。数は整数だけ（Rust の書き手は i64 だけ）
 - 戻し方: `git revert`（Kotlin の足しと記録の追加だけ）
+
+## 2026-11-30 フェーズ 3a 手順 1（kanade-host の土台と host 層の golden）
+- 新 `kanade-host`: エンジンを呼ぶのは `state.rs` の関数だけ（`engine` の欄を子モジュールに閉じ込めた）。錠は 1 つで再入しない。`Client` は `id()` で同一視。受け箱 `Jobs` は積むだけ（作業のスレッド・中断は手順 2）
+- `Host::deliver_reranked`・`deliver_predictions` は設計の `pub(crate)` でなく `pub`（kanade-tool の golden が別のクレートのため）
+- 数に直せない欄を持つ行は黙って無視（Kotlin は例外）。壊れた行は DLL が送らないので golden に出ない。戻し方は HANDOFF の「手順 1 の仮決定」
+- host の層 207/207・engine 層 373/373（再変換の 24 は未対応のまま）

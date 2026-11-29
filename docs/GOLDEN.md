@@ -1,7 +1,7 @@
 # 共通試験（golden）の形
 
 Rust 書き直しの計画（`docs/REWRITE-PLAN.md` 5.2・5.3）の「物差し」。Kotlin のエンジンに**実際に送った行**を流し、返ってきた行を記録する。Rust 版は同じ行を流して、同じ行が返るかを見る。
-Kotlin 版は記録と今の出力を比べる試験（`GoldenTest`）を持ち、Rust 版は `kanade-tool golden check` で同じファイルを読む（今は engine の層だけ）。
+Kotlin 版は記録と今の出力を比べる試験（`GoldenTest`）を持ち、Rust 版は `kanade-tool golden check` で同じファイルを読む（engine の層と host の層。再変換の 24 場面だけ未対応）。
 フェーズ 0 の成果物。形は Fable の審査（2026-11-23）を受けて決めた（`docs/decisions.md` の同日の項）。
 
 ## 原則
@@ -141,5 +141,5 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 ## 作り方と流し方
 
 - 記録: `./gradlew :dictool:run --args="golden record <絶対パス>/testdata/golden"`（`:dictool:run` の作業フォルダーは dictool/ なので絶対パス。host の層は `desktop` の `Golden` が `FakeDll.inProcess` で流して書く。場面の定義は `GoldenSeeds.kt`。engine の層は `GoldenEngine.kt`）
-- 確かめ: `./gradlew :desktop:test`（`GoldenTest` が `testdata/golden/*.jsonl` を読み、今のエンジンの出力と記録を比べる）。Rust は `cargo run -p kanade-tool -- golden check`（engine の層を流し、host の層は「未対応」として数える）。記録を作り直すのは、動きを変える commit のなかで、SPEC を直すのと同じ commit で行う
+- 確かめ: `./gradlew :desktop:test`（`GoldenTest` が `testdata/golden/*.jsonl` を読み、今のエンジンの出力と記録を比べる）。Rust は `cargo run -p kanade-tool -- golden check`（engine の層と host の層を流す。host の層は kanade-host の `Host::on_line` に `send` を流して `out`・`req`・`log` を比べ、答えのステップは `deliver_*` を直に呼ぶ）。記録を作り直すのは、動きを変える commit のなかで、SPEC を直すのと同じ commit で行う
 - 本人の実際の入力（入力の記録）から作った場面は、リポジトリの外に置く（`docs/MIXED-INPUT.md` 決定 13）
