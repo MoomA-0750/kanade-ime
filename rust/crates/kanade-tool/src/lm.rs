@@ -356,6 +356,8 @@ pub struct ModeResult {
     pub name: &'static str,
     pub pass: usize,
     pub times: Vec<f64>,
+    /// 全体からネイティブの呼び出しの時間を引いた残り（ms。文ごと。辞書の探し直し・プロンプトの組み立てなど）
+    pub outside: Vec<f64>,
     /// Kotlin の記録と1位が違った文
     pub differ: Vec<String>,
     /// Kotlin の記録と照らした文の数
@@ -384,6 +386,7 @@ pub fn eval_zenzai(
             name,
             pass: 0,
             times: Vec::new(),
+            outside: Vec::new(),
             differ: Vec::new(),
             compared: 0,
             missing: 0,
@@ -392,10 +395,14 @@ pub fn eval_zenzai(
     for (ci, c) in cases.iter().enumerate() {
         for mr in res.iter_mut() {
             m.clear_cancel();
+            let n0 = m.native.native_ns;
             let t = Instant::now();
             let top = run_mode(m, &r, conv, mr.code, &c.input, &[], &[])
                 .map_err(|e| format!("{} {}: {e}", lossy(&c.input), mr.code))?;
-            mr.times.push(t.elapsed().as_secs_f64() * 1000.0);
+            let total = t.elapsed().as_nanos() as f64;
+            mr.times.push(total / 1e6);
+            mr.outside
+                .push((total - (m.native.native_ns - n0) as f64) / 1e6);
             if c.passes(&top.iter().cloned().collect::<Vec<_>>()) {
                 mr.pass += 1;
             }
@@ -451,6 +458,16 @@ pub fn print_zenzai(name: &str, n: usize, dict_only: usize, res: &[ModeResult]) 
             mr.compared,
             n,
             mr.missing
+        );
+    }
+    for mr in res {
+        let mut o = mr.outside.clone();
+        o.sort_by(f64::total_cmp);
+        println!(
+            "ネイティブの外 {}  中央値 {:.3}ms、95% {:.3}ms",
+            mr.name,
+            o[o.len() / 2],
+            o[o.len() * 95 / 100]
         );
     }
     for mr in res {

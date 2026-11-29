@@ -53,6 +53,7 @@
 | 直す L=3 の中央値 daily（2 回ずつ） | 73.7 / 76.2ms | 65.5 / 82.5ms |
 | 直す L=3 の中央値 daily2（2 回ずつ） | 74.0 / 64.2ms | 65.5 / 73.5ms |
 | 直す L=3 の中央値の平均（4 つ） | 72.0ms | 71.8ms |
+| ネイティブの外の時間の中央値の平均（宿題 (4)。14 の物差し） | 0.495ms | 0.224ms |
 
 - 測り方: eval-zenzai を Rust → Kotlin → Kotlin → Rust の順に流した（ほかの重い処理は止めた）。Kotlin の 1 キーは `dictool bench-engine`（素の InputEngine に同じ op を流す。GoldenTest 相当）
 - 直す L=3 は時間のほとんどがネイティブ（同じ .so）なので、Rust と Kotlin の差は同じ言語の 2 回の差（±10ms）より小さい。平均では Rust が 0.2ms 短い。関門の「Kotlin 以下」は満たすが、差はばらつきの内
@@ -135,9 +136,16 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 - 日付は (1) の前半で済み。Rust はこれらを「未対応 150」に数える（host の 126＋新しい 24。合格に含めない）。engine 層 373/373 は変わらず、既存の記録は 1 行も変わらない
 - host の層の答えのステップは、フェーズ 3a で kanade-host を作るときに足す（engine の層には `rerank`・`predRank` の答えが既にある）。記録の口は GOLDEN.md「答えのステップ」
 
+## フェーズ 3 の入口の宿題 (4)（2026-11-30）: 速さの本来の物差し（全体 − ネイティブ）
+
+- 測り方: 文ごとに「全体の時間 − ネイティブ（kz_score・kz_verify・kz_greedy / JNI の同名）の呼び出しの時間の合計」を出し、方式ごとの中央値を比べる。Kotlin は `ZenzModel.nativeNanos`、Rust は `NativeZenz::native_ns`。`eval-zenzai` が「ネイティブの外 <方式>」の行を出す。辞書の最初の探索（10 件）は Rust が方式ごとに計測の中で行うので、Kotlin も文ごとにその時間を足してそろえた（最初の測定は Kotlin が辞書の探索を計測の外に置いていて不公平だった。直した）。順は Rust → Kotlin → Kotlin → Rust、この PC（x86 Linux）、daily 102 文・daily2 100 文、7 方式
+- 結果（中央値、ms。2 回の値）: 7 方式×2 評価セットの 14 の物差しすべてで Rust が Kotlin より短い。Rust 0.19〜0.27（平均 0.224）、Kotlin 0.41〜0.61（平均 0.495）。**ネイティブの外の時間は Rust が約 2.2 倍速い**（辞書だけの変換の約 3 倍より小さいのは、Kotlin の「ネイティブ」の窓に JNI の配列の受け渡しが入って外から引かれるため。Rust の窓は FFI の呼び出しだけ）
+- 全体の時間は同じ .so が支配するので差が見えない（前の表。直す L=3 で 72ms 対 72ms）。実際の IME が体感する「Rust にしたことで増減する時間」は上のネイティブの外のほう（約 0.27ms 短くなる）で、1 変換 30〜250ms の 1% 未満
+- 不確かな点: Kotlin の JIT の温まり（最初の数文を含む。中央値なので影響は小さい）、Kotlin の窓に JNI の受け渡しが入ること、この PC だけ（M1・Fold 7 は未）
+
 ## 次にやること
 
-1. 宿題 (4)（decisions.md 2026-11-27 関門A の判断）
+1. フェーズ 3a（kanade-host）（decisions.md 2026-11-27 関門A の判断）
 2. フェーズ 3（kanade-host。Rust への再変換・typo の移植を含む）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
 
 ## 実機（Fold 7、arm64 Android）での確かめ（2026-11-28）

@@ -116,6 +116,8 @@ pub struct NativeZenz {
     handle: Handle,
     alive: Arc<Mutex<Option<CancelTarget>>>,
     cancel: CancelHandle,
+    /// ネイティブの呼び出し（kz_score・kz_verify・kz_greedy）に使った時間の合計（ナノ秒）。速さの物差し「全体 − ネイティブ」用
+    pub native_ns: u64,
 }
 
 // SAFETY: ハンドルは &mut self からしか使わない（同時に呼ばない）。中断だけは CancelHandle から（どのスレッドからでもよい）
@@ -141,6 +143,7 @@ impl NativeZenz {
             cancel: api.cancel,
         });
         Ok(NativeZenz {
+            native_ns: 0,
             api,
             handle,
             alive,
@@ -184,6 +187,7 @@ impl NativeLm for NativeZenz {
         let ptrs: Vec<*const u8> = candidates.iter().map(|c| c.as_ptr()).collect();
         let lens: Vec<usize> = candidates.iter().map(|c| c.len()).collect();
         let mut out = vec![0f32; candidates.len()];
+        let t0 = std::time::Instant::now();
         // SAFETY: 各候補の (ptr, len) と out は呼び出しの間生きている。空の候補は len 0 で渡す（中身を読まれない）
         let rc = unsafe {
             (self.api.score)(
@@ -196,6 +200,7 @@ impl NativeLm for NativeZenz {
                 out.as_mut_ptr(),
             )
         };
+        self.native_ns += t0.elapsed().as_nanos() as u64;
         status(rc)?;
         Ok(out)
     }
@@ -205,6 +210,7 @@ impl NativeLm for NativeZenz {
             ptr: std::ptr::null_mut(),
             len: 0,
         };
+        let t0 = std::time::Instant::now();
         // SAFETY: 入力は呼び出しの間生きている。出力は take_bytes で返す
         let rc = unsafe {
             (self.api.verify)(
@@ -216,6 +222,7 @@ impl NativeLm for NativeZenz {
                 &mut b,
             )
         };
+        self.native_ns += t0.elapsed().as_nanos() as u64;
         let v = self.take_bytes(b);
         status(rc)?;
         Ok(v)
@@ -226,6 +233,7 @@ impl NativeLm for NativeZenz {
             ptr: std::ptr::null_mut(),
             len: 0,
         };
+        let t0 = std::time::Instant::now();
         // SAFETY: 同上
         let rc = unsafe {
             (self.api.greedy)(
@@ -236,6 +244,7 @@ impl NativeLm for NativeZenz {
                 &mut b,
             )
         };
+        self.native_ns += t0.elapsed().as_nanos() as u64;
         let v = self.take_bytes(b);
         status(rc)?;
         Ok(v)

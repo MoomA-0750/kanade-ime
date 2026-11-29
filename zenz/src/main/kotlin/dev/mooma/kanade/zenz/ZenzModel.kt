@@ -16,6 +16,18 @@ class ZenzModel private constructor(private var handle: Long) : LanguageModel, C
     /** ネイティブとの境の入出力を受け取る口（Rust との比較の記録 `dictool lm-record` 用。普段は null） */
     @Volatile var nativeTap: NativeTap? = null
 
+    /** ネイティブ（ZenzNative）の呼び出しに使った時間の合計（ナノ秒）。速さの物差し「全体 − ネイティブ」用（dictool の eval-zenzai）。錠の中でだけ足す */
+    @Volatile var nativeNanos: Long = 0L
+
+    private inline fun <T> native(f: () -> T): T {
+        val t = System.nanoTime()
+        try {
+            return f()
+        } finally {
+            nativeNanos += System.nanoTime() - t
+        }
+    }
+
     /** 変換のプロフィール（「プログラマ。技術の話が多い」など。v3 から。空なら付けない）。プロンプトの先頭に置く */
     @Volatile var profile: String = ""
 
@@ -35,7 +47,7 @@ class ZenzModel private constructor(private var handle: Long) : LanguageModel, C
         val prompt = prompt(leftContext, reading, rightContext, profile).encodeToByteArray()
         // 出力はおおむね読みより短い。ずれても打ち切れるよう読みの長さ＋余裕を上限にする
         val maxTokens = reading.length + 8
-        val bytes = ZenzNative.greedy(handle, prompt, maxTokens).also { nativeTap?.greedy(prompt, maxTokens, it) } ?: return null
+        val bytes = native { ZenzNative.greedy(handle, prompt, maxTokens) }.also { nativeTap?.greedy(prompt, maxTokens, it) } ?: return null
         return bytes.decodeToString().takeIf { it.isNotEmpty() && '�' !in it }
     }
 
@@ -54,14 +66,14 @@ class ZenzModel private constructor(private var handle: Long) : LanguageModel, C
         if (handle == 0L) return null
         val prompt = prompt(leftContext, reading, rightContext, profile).encodeToByteArray()
         val cand = normalize(candidate).encodeToByteArray()
-        val bytes = ZenzNative.verify(handle, prompt, cand).also { nativeTap?.verify(prompt, cand, it) } ?: return null
+        val bytes = native { ZenzNative.verify(handle, prompt, cand) }.also { nativeTap?.verify(prompt, cand, it) } ?: return null
         if (bytes.isEmpty() || bytes[0].toInt() == 0) return ""
         // トークンがバイトの途中で切れていたら（UTF-8 として読めなければ）、直す手がかりにしない
         return bytes.copyOfRange(1, bytes.size).decodeToString().takeIf { '\uFFFD' !in it } ?: ""
     }
 
     private fun nativeScore(prompt: ByteArray, candidates: Array<ByteArray>): FloatArray? =
-        ZenzNative.score(handle, prompt, candidates).also { nativeTap?.score(prompt, candidates, it) }
+        native { ZenzNative.score(handle, prompt, candidates) }.also { nativeTap?.score(prompt, candidates, it) }
 
     /** ネイティブ（ZenzNative）の呼び出しごとに、入力のバイト列と出力（中断・失敗は null）を受け取る */
     interface NativeTap {

@@ -597,16 +597,24 @@ fun evaluateZenzai(outDir: File, tsv: File, model: File, lib: File, rec: LmRecor
         val modes = listOf("並べ替え10件", "直す L=1", "直す L=3", "直す L=5", "並べ替え＋直す L=1", "直す L=3＋辞書3件と試した文を並べ替え", "直す L=1＋辞書3件と試した文を並べ替え")
         val pass = IntArray(modes.size)
         val times = List(modes.size) { ArrayList<Double>() }
+        // 全体からネイティブの呼び出しの時間を引いた残り（ネイティブの外の時間。辞書の探し直し・プロンプトの組み立てなど）
+        val outside = List(modes.size) { ArrayList<Double>() }
         val diffs = ArrayList<String>()
         for ((ci, c) in cases.withIndex()) {
+            val dictStart = System.nanoTime()
             val dict = converter.convert(c.input, 10).map { it.text }
+            // 辞書の最初の探索（10 件）の時間は、方式ごとに足す（Rust は方式ごとに探し直すので、同じ条件にそろえる）
+            val dictNs = System.nanoTime() - dictStart
             val constrained = { prefix: String -> converter.convertWithPrefix(c.input, prefix)?.text }
             val tops = ArrayList<String?>()
             fun timed(i: Int, f: () -> String?) {
                 rec?.begin(ci, ZENZAI_MODE_CODES[i], c.input, "", "")
+                val n0 = zenz.nativeNanos
                 val t = System.nanoTime()
                 val top = f()
-                times[i] += (System.nanoTime() - t) / 1e6
+                val total = System.nanoTime() - t
+                times[i] += total / 1e6
+                outside[i] += (total - (zenz.nativeNanos - n0) + dictNs) / 1e6
                 rec?.top(top)
                 tops += top
                 if (c.passes(listOfNotNull(top))) pass[i]++
@@ -636,6 +644,7 @@ fun evaluateZenzai(outDir: File, tsv: File, model: File, lib: File, rec: LmRecor
         println("件数 ${cases.size}、モデル ${model.name}")
         println("辞書だけ  ${cases.count { c -> c.passes(converter.convert(c.input, 1).map { it.text }) }}")
         for (i in modes.indices) println("${modes[i]}  ${pass[i]}  ${med(times[i])}")
+        for (i in modes.indices) println("ネイティブの外 ${modes[i]}  ${outside[i].sorted().let { "中央値 ${"%.3f".format(it[it.size / 2])}ms、95% ${"%.3f".format(it[it.size * 95 / 100])}ms" }}")
         println("方式で1位が分かれた文: ${diffs.size}")
         diffs.forEach { println("  $it") }
     }

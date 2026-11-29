@@ -888,3 +888,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - `readingOf` の答えは step の `ret`（null は読めない）。`reconvert` は `consumed` で null かどうかを表す
 - typo の同点の順は Kotlin の HashMap 依存なので、辞書の層の記録（typo-*.tsv）も作った。Rust に写すときの正本
 - host の層の答えのステップは 3a で足す（kanade-host の時機・スレッドの順が先に要る）。戻し方: `git revert`
+
+## 2026-11-30 速さの物差し「全体 − ネイティブ」の結果（宿題 (4)）
+
+- Rust のネイティブの外の時間は Kotlin の約 45%（中央値の平均 0.224ms 対 0.495ms、14 の物差しすべてで Rust が短い）。全体は同等（同じ .so が支配）。関門B の速さの基準（M1 の CPU 時間など）には、この PC の値は数えない
+- 最初の測定は Kotlin の辞書の探索が計測の外だった（Rust は中）ので、Kotlin に辞書の探索の時間を足して測り直した。「公平に比べる」には両言語で同じ範囲を測る必要がある、という教訓
+- 戻し方: `ZenzModel.nativeNanos`・`NativeZenz::native_ns` は計測用の足しだけ（消してよい）
