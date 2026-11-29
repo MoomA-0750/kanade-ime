@@ -109,10 +109,12 @@ fn lm_check(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
     } else {
         files.iter().map(PathBuf::from).collect()
     };
-    let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
+    let dir = dict_dir()?;
+    let d = Dict::open(&dir).map_err(|e| e.to_string())?;
+    let env = lm::env_meta(root, &dir);
     let (mut total, mut matched, mut clean) = (0, 0, true);
     for f in &files {
-        let (n, m, diffs) = lm::lm_check(&d.converter, f)?;
+        let (n, m, diffs) = lm::lm_check(&d.converter, f, &env)?;
         clean &= diffs.is_empty();
         println!(
             "{}: {m}/{n} 列が一致",
@@ -132,23 +134,29 @@ fn lm_check(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
 
 fn eval_lm(root: &std::path::Path, args: &[String], context: bool) -> Result<bool, String> {
     let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
+    let mut ok = !args.is_empty();
     for tsv in args {
         // dictool と同じく評価セットごとに開き直す（KV の使い回しを評価セットの間で持ち越さない）
         let mut m = lm::open_zenz(root)?;
         let tsv = PathBuf::from(tsv);
         let name = tsv.file_stem().unwrap().to_string_lossy().to_string();
         if context {
-            let (n, dict, no, with, differ) = lm::eval_context(root, &mut m, &d.converter, &tsv)?;
-            println!("{name}: 件数 {n}: 辞書だけ {dict}、zenz 文脈なし {no}、zenz 文脈あり {with}");
-            for x in &differ {
+            let r = lm::eval_context(root, &mut m, &d.converter, &tsv)?;
+            println!(
+                "{name}: 件数 {}: 辞書だけ {}、zenz 文脈なし {}、zenz 文脈あり {}（Kotlin と照らした文×方式 {}/{}、引けない {}）",
+                r.n, r.dict_hit, r.no_ctx, r.with_ctx, r.compared, 2 * r.n, r.missing
+            );
+            for x in &r.differ {
                 println!("  Kotlin と1位が違う: {x}");
             }
+            ok &= r.ok();
         } else {
             let (n, dict, res) = lm::eval_zenzai(root, &mut m, &d.converter, &tsv)?;
             lm::print_zenzai(&name, n, dict, &res);
+            ok &= lm::zenzai_ok(n, &res);
         }
     }
-    Ok(true)
+    Ok(ok)
 }
 
 fn bench_engine(root: &std::path::Path, rounds: usize) -> Result<bool, String> {

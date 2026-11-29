@@ -87,6 +87,9 @@ pub trait LanguageModel {
 
     /// 中断の旗を下ろす。仕事（1回の並べ替え・直す）の頭で1回だけ呼ぶ
     fn clear_cancel(&mut self) {}
+
+    /// 変換のプロフィールを替える（空なら付けない）。対応しないモデルは何もしない
+    fn set_profile(&mut self, _profile: &[u16]) {}
 }
 
 /// ネイティブとの境（C の口 `kz_score`・`kz_verify`・`kz_greedy`）。入力はプロンプトを組んで UTF-8 にした後のバイト列

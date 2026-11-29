@@ -24,7 +24,8 @@
 | daily2（100 文×7＋2） | 702 | 702 |
 | context（30 文×2） | 60 | 60 |
 | context-right（10 文×2） | 20 | 20 |
-| 計 | 1498 | **1498** |
+| extra（daily2 の先頭 30 文×5 方式。並べ替え＋生成・予測・プロフィール） | 150 | 150 |
+| 計 | 1648 | **1648** |
 
 - 特別な 2 列（`left-rerank10`・`left-correct3`）は、絵文字で終わる 42 単位の左文脈で `takeLast(40)` が先頭の絵文字を割る。JVM の `encodeToByteArray` は片割れを `?`（0x3F）にし（記録のプロンプトが `ee b8 82 3f …`）、Rust の `utf16_to_utf8_java` も同じバイト列を作った
 - `ln(1f + i)`（i=0..10）の f32 のビットは Kotlin と 11 個とも同じ（記録の `ln` の行と、`kanade-lm` の単体試験）
@@ -118,9 +119,18 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 - 既知の違い（記録に出ない）: 直接入力の語の区切りに使う `isLetterOrDigit` は、ASCII の外を Rust の `is_alphanumeric` で近似している（Java は L*・Nd、Rust は Nl・No・一部の結合文字も英数字に数える。例: ①・Ⅳ）。直接入力はほぼ ASCII なので後回し。場面には入れていない
 - JSON Lines に書き出す部分（Kotlin の `InputLogWriter`・欄の順の `toJson`）は host の側なのでフェーズ 3
 
+## フェーズ 3 の入口の宿題 (2)（2026-11-30）: 段②の拡張と件数の等号
+
+- 記録の頭に `meta` 行（辞書 system・connection の sha256、gguf の sha256、llama.cpp の commit）。`lm-check` はいまの環境の同じものと比べ、記録に無い・環境で引けない・違うは失敗にする（`kanade-tool` の `env_meta`・`check_meta`。gguf は `KANADE_ZENZ_MODEL`、llama.cpp は `third_party/llama.cpp` の `git rev-parse HEAD`）
+- 新しい記録 `testdata/lm/extra.tsv`（daily2 の先頭 30 文×5 方式＝150 列）: `gen-rerank10`（並べ替え＋生成 = `use_generation`）、`predict`（予測の並べ替え。左文脈「今日は」、組は辞書の 10 件）、`profile-rerank10`・`profile-correct3`（空白つきの短いプロフィール）、`profile-long-rerank10`（25 字を超える長いプロフィール＝切り詰め）。`LanguageModel` に `set_profile` を足した（Zenz が実装）。Rust で **150/150 一致**。既存の 4 記録は `meta` 行が増えただけで列は同じ（Kotlin が決定的な確認）
+- **lm の計 1648/1648**（1498＋150）。`lm_match` は 5 ファイル・計 1648 の等号
+- 本物の zenz の比較（`eval-zenzai`・`eval-context`）は「Kotlin の記録と照らした文の数」を出し、引けない・1位が違う・数が文の数と合わないと失敗（終了コード 1）にした。daily 102/102・daily2 100/100（7 方式とも）、context 60/60・context-right 20/20（文×方式）で全部照らせて違い 0
+- engine 層の未対応 0 は、host の層を流せるようになってから（今は host の 126 が未対応のまま。フェーズ 3a の出口）
+- 記録の作り直し: 上の「流し方」の `lm-record`（`daily2.tsv` を渡すと extra も書く）
+
 ## 次にやること
 
-1. 宿題 (2)〜(4)（decisions.md 2026-11-27 関門A の判断）
+1. 宿題 (3)〜(4)（decisions.md 2026-11-27 関門A の判断）
 2. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
 
 ## 実機（Fold 7、arm64 Android）での確かめ（2026-11-28）

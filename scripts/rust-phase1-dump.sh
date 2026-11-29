@@ -22,6 +22,9 @@ tool="$root/dictool/build/install/dictool/bin/dictool"
 "$tool" nbest-dump "$dict" "$nb/random.tsv" "random:20261127:400"
 "$tool" reverse-dump "$dict" "$nb/reverse-daily.tsv" "$root/eval/daily.tsv:1" eval/daily.tsv:1
 "$tool" reverse-dump "$dict" "$nb/reverse-daily2.tsv" "$root/eval/daily2.tsv:1" eval/daily2.tsv:1
+"$tool" typo-dump "$dict" "$nb/typo-daily.tsv" "$root/eval/daily.tsv:0" eval/daily.tsv:0
+"$tool" typo-dump "$dict" "$nb/typo-tests.tsv" "lines:$nb/readings-tests.txt" lines:testdata/nbest/readings-tests.txt
+"$tool" typo-dump "$dict" "$nb/typo-random.tsv" "random:20261130:300"
 "$tool" ksym-dump "$dict" "$nb/tables.tsv"
 "$tool" romaji-dump "$ro/tests.tsv" "lines:$ro/inputs-tests.txt" lines:testdata/romaji/inputs-tests.txt
 "$tool" romaji-dump "$ro/random.tsv" "random:20261127:2000"

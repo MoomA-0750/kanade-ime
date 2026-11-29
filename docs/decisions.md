@@ -874,3 +874,10 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 記録の op は `field`・`flush`・`source`・`by`・`voice`・`voiceCmd`・`resetDirect`（Kotlin の公開の口に 1 つずつ）。`log` の違いは `allowed.json` で許さない
 - REWRITE-PLAN 4.2 の `Command::Log` は使わず、受け箱と `drain_events()`（RUST-PHASE2-DESIGN 8 章 7 のとおり）
 - 試してやめたこと: なし。Rust は最初の流しで 77/77 一致した（`log` を崩すと落ちることは確かめた）
+
+## 2026-11-30 段②の拡張の形（宿題 (2)）
+
+- 並べ替え＋生成・予測の並べ替え・プロフィールは、別の記録 `extra.tsv`（daily2 の先頭 30 文）にした。既存の 7 方式・2 方式の記録と eval の表示は変えない。理由: 既存の記録の列が変わると差分が読めなくなり、eval-zenzai の物差し（基準値）も変わるため。5 方式×30 文なら 1 回の記録で数分
+- 版（辞書・gguf・llama.cpp）は記録の頭の `meta` 行。違えば失敗にする（古い gguf・辞書で比べた合格を防ぐ）。引けない環境（gguf が無いなど）も失敗にする
+- eval の件数は「照らした文の数 = 文の数」を合格の条件にした（Kotlin の記録に無い方式・文があれば失敗。以前は黙って飛ばしていた）
+- 戻し方: `git revert` で extra・meta・`set_profile` が消える

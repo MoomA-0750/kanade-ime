@@ -50,6 +50,8 @@ pub struct Record {
     pub kind: String,
     /// Kotlin の `ln(1f + i)`（i = 0..10）の f32 のビット
     pub ln_bits: Vec<u32>,
+    /// 辞書・gguf・llama.cpp の版（`meta` 行。キーと値の並び）
+    pub meta: Vec<(String, String)>,
     pub sequences: Vec<Sequence>,
 }
 
@@ -109,6 +111,7 @@ impl Record {
             name: head[2].into(),
             kind: head[3].into(),
             ln_bits: Vec::new(),
+            meta: Vec::new(),
             sequences: Vec::new(),
         };
         for (n, line) in lines.enumerate() {
@@ -121,6 +124,7 @@ impl Record {
                         .map(|b| u32::from_str_radix(b, 16).map_err(|e| err(e.to_string())))
                         .collect::<Result<_, _>>()?
                 }
+                "meta" if f.len() == 3 => rec.meta.push((f[1].into(), f[2].into())),
                 "case" if f.len() == 6 => rec.sequences.push(Sequence {
                     case: f[1].parse().map_err(|e| err(format!("{e}")))?,
                     mode: f[2].into(),

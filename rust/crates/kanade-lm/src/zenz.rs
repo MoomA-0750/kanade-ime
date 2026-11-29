@@ -350,4 +350,8 @@ impl<N: NativeLm> LanguageModel for Zenz<N> {
     fn clear_cancel(&mut self) {
         self.native.clear_cancel()
     }
+
+    fn set_profile(&mut self, profile: &[u16]) {
+        self.profile = profile.to_vec();
+    }
 }

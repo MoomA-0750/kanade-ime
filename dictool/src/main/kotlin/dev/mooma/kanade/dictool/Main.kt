@@ -75,6 +75,7 @@ fun main(args: Array<String>) {
         "golden" -> goldenCommand(args.drop(1))
         // Rust 書き直しのフェーズ 1 の物差し（RustCompare.kt、docs/RUST-PHASE1.md）
         "nbest-dump" -> nbestDump(File(args[1]), File(args[2]), args[3], args.getOrNull(4))
+        "typo-dump" -> typoDump(File(args[1]), File(args[2]), args[3], args.getOrNull(4))
         "reverse-dump" -> reverseDump(File(args[1]), File(args[2]), args[3], args.getOrNull(4))
         "ksym-dump" -> ksymDump(File(args[1]), File(args[2]))
         "romaji-dump" -> romajiDump(File(args[1]), args[2], args.getOrNull(3))
@@ -109,7 +110,7 @@ fun main(args: Array<String>) {
                   eval <outDir> <evaluation.tsv> Mozc の評価セットで1位一致率などを測る
                   convert <outDir> <かな...>     変換を試す
                   nbest-dump <辞書> <出力> <tsv:列|lines:ファイル|random:種:数> [名前]  辞書だけの N-best を記録する（Rust との比較用）
-                  reverse-dump・ksym-dump・romaji-dump・romaji-table-dump・width-dump  同じく Rust との比較用（scripts/rust-phase1-dump.sh）
+                  reverse-dump・typo-dump・ksym-dump・romaji-dump・romaji-table-dump・width-dump  同じく Rust との比較用（scripts/rust-phase1-dump.sh）
                   lm-record <辞書> <出力フォルダー> <gguf> <libkanade_zenz.so> <評価セット.tsv>…  zenz のネイティブとの境を記録する（Rust の lm-check 用）
                   bench-engine <testdata/golden> [周]  engine 層の場面で 1 キーの時間を測る（Rust の bench-engine と比べる）
                   eval-glide <assetsDir> [ずれ]  グライドの読み取りを、人の指に近い軌跡で測る（ずれは狙いのずれ。キーの幅に対する割合）

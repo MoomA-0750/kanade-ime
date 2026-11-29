@@ -159,6 +159,27 @@ fun reverseDump(dictDir: File, out: File, source: String, name: String?) {
     println("${out.name}: ${texts.size} 文")
 }
 
+/**
+ * `typo-dump <辞書フォルダ> <出力> <出どころ>`。フリックの打ち間違いの直し（`typoCorrections`）の結果。`T 読み 件数`、続けて `Y コスト 表記` を順に。
+ * Kotlin は HashMap の反復の順で同点の順が決まる。この記録がその順の正本（Rust に写すときは Java の HashMap の順を再現する）
+ */
+fun typoDump(dictDir: File, out: File, source: String, name: String?) {
+    val converter = KanaKanjiConverter(SystemDictionary(mapFile(File(dictDir, "system.kdic"))), ConnectionMatrix(mapFile(File(dictDir, "connection.kcon"))))
+    val readings = readingsOf(source)
+    val sb = StringBuilder("# kanade typo v1\n# source ${name ?: source}\n")
+    for (f in listOf("system.kdic", "connection.kcon")) sb.append("# sha256 $f ${rcSha256(File(dictDir, f))}\n")
+    var withResult = 0
+    for (r in readings) {
+        val typos = converter.typoCorrections(r)
+        if (typos.isNotEmpty()) withResult++
+        sb.append("T\t").append(rcEsc(r)).append('\t').append(typos.size).append('\n')
+        for (c in typos) sb.append("Y\t").append(c.cost).append('\t').append(rcEsc(c.text)).append('\n')
+    }
+    out.parentFile?.mkdirs()
+    out.writeText(sb.toString())
+    println("${out.name}: ${readings.size} 読み、直しの候補が出たのは $withResult")
+}
+
 /** `ksym-dump <辞書フォルダ> <出力>`。記号・絵文字・英語の表と品詞の表の大きさと、全部の読みの引いた結果のハッシュ */
 fun ksymDump(dictDir: File, out: File) {
     val sb = StringBuilder("# kanade ksym v1\n")

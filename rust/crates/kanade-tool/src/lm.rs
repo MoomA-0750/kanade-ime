@@ -23,6 +23,23 @@ pub const ZENZAI_MODES: [(&str, &str); 7] = [
     ("correct1+rerank", "直す L=1＋辞書3件と試した文を並べ替え"),
 ];
 
+/// extra の方式（Kotlin の `EXTRA_MODE_CODES`）。eval-zenzai の方式が使わない口: 並べ替え＋生成・予測の並べ替え・プロフィール
+pub const EXTRA_MODES: [&str; 5] = [
+    "gen-rerank10",
+    "predict",
+    "profile-rerank10",
+    "profile-correct3",
+    "profile-long-rerank10",
+];
+/// extra のプロフィール（Kotlin の `EXTRA_PROFILE`。前後の空白は切られる）
+pub const EXTRA_PROFILE: &str = "  東京在住の会社員、30代  ";
+/// 25 字を超える長いプロフィール（Kotlin の `EXTRA_PROFILE_LONG`）
+pub const EXTRA_PROFILE_LONG: &str = "関西出身で京都在住の研究者です。関西出身で京都在住の研究者です。関西出身で京都在住の研究者です。関西出身で京都在住の研究者です。";
+/// extra の予測の並べ替えの左文脈
+pub const EXTRA_PREDICT_LEFT: &str = "今日は";
+/// extra に使う文の数（評価セットの先頭から）
+pub const EXTRA_CASES: usize = 30;
+
 /// 評価セットの1文（Kotlin の `EvalCase`）
 #[derive(Debug, Clone)]
 pub struct EvalCase {
@@ -137,7 +154,29 @@ pub fn run_mode(
     let n = if base.starts_with("ctx") { 100 } else { 10 };
     let dict: Vec<U16String> = conv.convert(reading, n).iter().map(|c| c.text()).collect();
     let first = |d: &[U16String]| d.first().cloned().ok_or(LmError::Failed(-200));
+    if let Some(profile) = match base {
+        "profile-rerank10" | "profile-correct3" => Some(EXTRA_PROFILE),
+        "profile-long-rerank10" => Some(EXTRA_PROFILE_LONG),
+        _ => None,
+    } {
+        m.set_profile(&u16s(profile));
+        let inner = base.replacen("profile-long-", "", 1).replacen("profile-", "", 1);
+        let top = run_mode(m, r, conv, &inner, reading, left, right);
+        m.set_profile(&[]);
+        return top;
+    }
     Ok(match base {
+        "gen-rerank10" => r
+            .rerank(m, left, reading, &dict, true, right)?
+            .candidates
+            .first()
+            .cloned(),
+        "predict" => {
+            let items: Vec<(U16String, U16String)> =
+                dict.iter().map(|d| (reading.to_vec(), d.clone())).collect();
+            r.rank_predictions(m, left, &items)?
+                .and_then(|v| v.first().cloned())
+        }
         "rerank10" | "ctx-none" | "ctx" => r
             .rerank(m, left, reading, &dict, false, right)?
             .candidates
@@ -181,15 +220,58 @@ pub fn lm_files(root: &Path) -> Vec<PathBuf> {
     v
 }
 
+/// いまの環境の版（記録の `meta` と同じキー）。引けないものは `None`
+pub fn env_meta(root: &Path, dict: &Path) -> Vec<(&'static str, Option<String>)> {
+    let model = std::env::var_os("KANADE_ZENZ_MODEL").map_or_else(
+        || root.join("app/build/generated/kanadeAssets/zenz.gguf"),
+        PathBuf::from,
+    );
+    let llama = std::process::Command::new("git")
+        .arg("-C")
+        .arg(root.join("third_party/llama.cpp"))
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
+    vec![
+        ("dict-system", crate::sha256_hex(&dict.join("system.kdic")).ok()),
+        (
+            "dict-connection",
+            crate::sha256_hex(&dict.join("connection.kcon")).ok(),
+        ),
+        ("gguf", crate::sha256_hex(&model).ok()),
+        ("llama", llama),
+    ]
+}
+
+/// 記録の頭の版と、いまの環境の版を比べる。記録に無い・環境で引けない・違うものは違いとして返す
+pub fn check_meta(rec: &Record, env: &[(&'static str, Option<String>)]) -> Vec<String> {
+    let mut diffs = Vec::new();
+    for (key, now) in env {
+        let rec_v = rec.meta.iter().find(|(k, _)| k == key).map(|(_, v)| v);
+        match (rec_v, now) {
+            (None, _) => diffs.push(format!("{}: 記録の頭に版 {key} が無い", rec.name)),
+            (_, None) => diffs.push(format!("{}: 版 {key} をいまの環境で引けない", rec.name)),
+            (Some(a), Some(b)) if a != b => {
+                diffs.push(format!("{}: 版 {key} が違う: 記録 {a} / 環境 {b}", rec.name))
+            }
+            _ => {}
+        }
+    }
+    diffs
+}
+
 /// 段②: 記録を再生して比べる。戻り値は (列の数, 一致した数, 違いの説明)
 pub fn lm_check(
     conv: &KanaKanjiConverter,
     path: &Path,
+    env: &[(&'static str, Option<String>)],
 ) -> Result<(usize, usize, Vec<String>), String> {
     let text =
         std::fs::read_to_string(path).map_err(|e| format!("{} を読めない: {e}", path.display()))?;
     let rec = Record::parse(&text)?;
-    let mut diffs = Vec::new();
+    let mut diffs = check_meta(&rec, env);
     for (i, &bits) in rec.ln_bits.iter().enumerate() {
         if ln_rank(i).to_bits() != bits {
             diffs.push(format!(
@@ -276,6 +358,10 @@ pub struct ModeResult {
     pub times: Vec<f64>,
     /// Kotlin の記録と1位が違った文
     pub differ: Vec<String>,
+    /// Kotlin の記録と照らした文の数
+    pub compared: usize,
+    /// Kotlin の記録で引けなかった文の数（0 でなければ失敗）
+    pub missing: usize,
 }
 
 /// 本物の zenz で eval-zenzai（dictool と同じ順に呼ぶ）。戻り値は (文の数, 辞書だけ, 方式ごと)
@@ -299,6 +385,8 @@ pub fn eval_zenzai(
             pass: 0,
             times: Vec::new(),
             differ: Vec::new(),
+            compared: 0,
+            missing: 0,
         })
         .collect();
     for (ci, c) in cases.iter().enumerate() {
@@ -311,18 +399,22 @@ pub fn eval_zenzai(
             if c.passes(&top.iter().cloned().collect::<Vec<_>>()) {
                 mr.pass += 1;
             }
-            if let Some(k) = kotlin
+            match kotlin
                 .as_ref()
                 .and_then(|k| k.get(&(ci as i64, mr.code.to_string())))
             {
-                if *k != top {
-                    mr.differ.push(format!(
-                        "文 {ci}（{}）: Kotlin {} / Rust {}",
-                        lossy(&c.input),
-                        top_str(k),
-                        top_str(&top)
-                    ));
+                Some(k) => {
+                    mr.compared += 1;
+                    if *k != top {
+                        mr.differ.push(format!(
+                            "文 {ci}（{}）: Kotlin {} / Rust {}",
+                            lossy(&c.input),
+                            top_str(k),
+                            top_str(&top)
+                        ));
+                    }
                 }
+                None => mr.missing += 1,
             }
         }
     }
@@ -341,12 +433,25 @@ pub fn eval_zenzai(
     Ok((cases.len(), dict_only, res))
 }
 
+/// eval-zenzai の結果が合格か（照らした文の数が文の数と等しく、1位が全部同じ）
+pub fn zenzai_ok(n: usize, res: &[ModeResult]) -> bool {
+    n > 0 && res.iter().all(|m| m.compared == n && m.missing == 0 && m.differ.is_empty())
+}
+
 /// eval-zenzai の表を出す
 pub fn print_zenzai(name: &str, n: usize, dict_only: usize, res: &[ModeResult]) {
     println!("{name}: 件数 {n}");
     println!("辞書だけ  {dict_only}");
     for mr in res {
-        println!("{}  {}  {}", mr.name, mr.pass, median_line(&mr.times));
+        println!(
+            "{}  {}  {}  （Kotlin と照らした文 {}/{}、引けない {}）",
+            mr.name,
+            mr.pass,
+            median_line(&mr.times),
+            mr.compared,
+            n,
+            mr.missing
+        );
     }
     for mr in res {
         for d in &mr.differ {
@@ -355,13 +460,34 @@ pub fn print_zenzai(name: &str, n: usize, dict_only: usize, res: &[ModeResult]) 
     }
 }
 
-/// 本物の zenz で eval-context（dictool と同じ順に呼ぶ）。戻り値は (件数, 辞書だけ, 文脈なし, 文脈あり, Kotlin と違った文)
+/// eval-context の結果
+pub struct ContextResult {
+    pub n: usize,
+    pub dict_hit: usize,
+    pub no_ctx: usize,
+    pub with_ctx: usize,
+    /// Kotlin の記録と1位が違った文
+    pub differ: Vec<String>,
+    /// Kotlin の記録と照らした（文×方式の）数
+    pub compared: usize,
+    /// Kotlin の記録で引けなかった数（0 でなければ失敗）
+    pub missing: usize,
+}
+
+impl ContextResult {
+    /// 文×2 方式を全部照らし、1位が全部同じ
+    pub fn ok(&self) -> bool {
+        self.n > 0 && self.compared == 2 * self.n && self.missing == 0 && self.differ.is_empty()
+    }
+}
+
+/// 本物の zenz で eval-context（dictool と同じ順に呼ぶ）
 pub fn eval_context(
     root: &Path,
     m: &mut ZenzModel,
     conv: &KanaKanjiConverter,
     tsv: &Path,
-) -> Result<(usize, usize, usize, usize, Vec<String>), String> {
+) -> Result<ContextResult, String> {
     let text =
         std::fs::read_to_string(tsv).map_err(|e| format!("{} を読めない: {e}", tsv.display()))?;
     let name = tsv.file_stem().unwrap().to_string_lossy().to_string();
@@ -369,6 +495,7 @@ pub fn eval_context(
     let r = Reranker::default();
     let (mut n, mut dict_hit, mut no_ctx, mut with_ctx) = (0, 0, 0, 0);
     let mut differ = Vec::new();
+    let (mut compared, mut missing) = (0, 0);
     // Kotlin: readLines().filter { isNotBlank() && !startsWith("#") }.map { split('\t') }
     let lines = read_lines(&text)
         .into_iter()
@@ -385,18 +512,22 @@ pub fn eval_context(
                 m.clear_cancel();
                 let top = run_mode(m, &r, conv, mode, &reading, left, right)
                     .map_err(|e| format!("{} {mode}: {e}", lossy(&reading)))?;
-                if let Some(k) = kotlin
+                match kotlin
                     .as_ref()
                     .and_then(|k| k.get(&(ci as i64, mode.to_string())))
                 {
-                    if *k != top {
-                        differ.push(format!(
-                            "文 {ci}（{}）{mode}: Kotlin {} / Rust {}",
-                            lossy(&reading),
-                            top_str(k),
-                            top_str(&top)
-                        ));
+                    Some(k) => {
+                        compared += 1;
+                        if *k != top {
+                            differ.push(format!(
+                                "文 {ci}（{}）{mode}: Kotlin {} / Rust {}",
+                                lossy(&reading),
+                                top_str(k),
+                                top_str(&top)
+                            ));
+                        }
                     }
+                    None => missing += 1,
                 }
                 Ok(top)
             };
@@ -413,7 +544,15 @@ pub fn eval_context(
             with_ctx += 1;
         }
     }
-    Ok((n, dict_hit, no_ctx, with_ctx, differ))
+    Ok(ContextResult {
+        n,
+        dict_hit,
+        no_ctx,
+        with_ctx,
+        differ,
+        compared,
+        missing,
+    })
 }
 
 #[cfg(test)]
