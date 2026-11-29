@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30・Rust フェーズ 3 の入口の宿題 (1)〜(4) が済んだ。次はフェーズ 3a）
+# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の設計ができた（docs/RUST-PHASE3A-DESIGN.md）。次は手順 0）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -13,16 +13,16 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 ## できたこと
 - 宿題 (1)（前のセッション）: 本物の辞書の候補（`DictSource`）と入力の記録を Rust に。engine 層 373/373（engine-system 54・engine-log 77 を含む）
 - 宿題 (2)（b943233）: 段②に `testdata/lm/extra.tsv`（並べ替え＋生成・予測の並べ替え・プロフィール 3 種、150 列）と記録の頭の `meta` 行（辞書・gguf・llama.cpp の版。違えば失敗）。lm の計 **1648/1648**。eval-zenzai・eval-context は照らした文の数を出し、引けない・違い・数の不一致は失敗（daily 102・daily2 100・context 60・context-right 20 すべて照らせて違い 0）。`LanguageModel::set_profile` を足した。engine 層の未対応 0 は host の層を流せるようになってから（フェーズ 3a の出口）
+- フェーズ 3a の設計（docs/RUST-PHASE3A-DESIGN.md）と、N-best の試験が typo-*.tsv を拾って落ちていたのを直した（d685c64。Rust の cargo test 全部通る）
 - 宿題 (3)（70e46de）: 再変換・typo の Kotlin の記録。golden に `reconvert`・`readingOf` の op、dict の `reverse`・`typo`。`testdata/golden/engine-reconv.jsonl`（24 場面。Rust は未対応に数える。既存の記録は不変）、`testdata/nbest/typo-*.tsv`（`typoCorrections` の順の正本）。host の層の答えのステップは 3a で足す
 - 宿題 (4)（1e09417）: 全体−ネイティブの物差し。ネイティブの外の時間は Rust が約 2.2 倍速い（0.224ms 対 0.495ms、14 の物差し全部で Rust が短い）。全体は同等。詳細は docs/RUST-PHASE2.md
 - Kotlin の `:core:test :desktop:test`、Rust の `cargo test`・clippy は通る
 
 ## 次にやること
-1. **フェーズ 3a（kanade-host）の設計**: 先に `design-planner`（Opus）で、host の構成（並べ替えのスレッド・新しい依頼で古い依頼を止める `CancelHandle`＋`kz_clear_cancel`・プロトコル・入力の記録の書き出し（Kotlin の `InputLogWriter`）・音声は 3b）を決める。REWRITE-PLAN のフェーズ 3 と RUST-PHASE2-DESIGN 8 章を読む。計画で決めた Fable 審査点があれば `fable-reviewer`
-2. 宿題 (5)(6) を host の前（または最初の足場づくりの中）に小さく試す。(6) 中断の決まりは 3a の中心
-3. Rust への再変換・typo の移植（`engine-reconv` と `typo-*.tsv` を一致させる）。typo は Java の HashMap の反復の順の再現が要る（docs/RUST-PHASE1.md 61 行目）
-4. 日英混在 P0（Kotlin）は宿題が済んだので始めてよい（decisions.md 2026-11-30、MIXED-INPUT.md 10。11 の整理は仮決定）。3a と別のセッションで
-5. DeX のキー表（docs/DEX-KEYS.md）は本人の環境待ち（ファイルには触れない）
+フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
+1. **手順 0（Kotlin）**: EngineHost の届ける関数の切り出し、Golden に答えのステップ `rerank`/`predRank` と `record`、host 層の新しい場面（host-special・host-afuzz）、`log-json` の書き出し。既存の seeds・fuzz・engine の記録が git diff で不変、`:core:test :desktop:test` 通過
+2. 手順 1（kanade-text の UTF 関数移動・DictSource を &self・kanade-host の protocol/winkey/host・golden check の host 層）→ **Fable 審査（4 章 R1〜R7・錠の順・5 章の答えのステップ）** → 手順 2（worker・中断の試験・zenz-stress）→ 3（kanade-log）→ 4（kanade-server）→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
+3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 
 ## 本人の判断待ち
 - 関門A の仮決定の追認（条件つきで越えた）、push（未 push の commit が多数。bd2fd0f の後すべて。db1a454 の入力の記録のコードを含むので、push の前に change-reviewer で見る）
