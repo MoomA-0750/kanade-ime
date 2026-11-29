@@ -106,6 +106,7 @@ name = "kanade-engine"
 version = "0.1.0"
 dependencies = [
  "indexmap",
+ "kanade-convert",
  "kanade-dict",
  "kanade-text",
 ]
