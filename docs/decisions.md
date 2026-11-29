@@ -948,3 +948,8 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
   - 設定の画面の実行ファイルは環境変数 `KANADE_SETTINGS`（Kotlin はシステムプロパティ `kanade.settings`）。入力の記録の頭の `build` は `KANADE_BUILD`（同 `kanade.build`）。`serve` に `--config DIR` を足した（既定は `default_dir()`）
   - `keyList` の「文字か数字」は Rust の `is_alphanumeric`（Java は Unicode の L・Nd）。ASCII のキー名では同じ。`toggles` は `Vec`（並びあり）。Kotlin の `Set` は並びを見ないが、保存の並びは同じ
   - cargo-deny はこの PC に無く未実行（`ctrlc`・`nix`・`objc2` は MIT/Apache）。戻し方: `ctrlc` を外して `park` に戻す（保存は 30 秒ごとだけ）
+
+## 2026-12-01 フェーズ 3a 手順 6（比較）
+- 比較は `scripts/bench-engine.py`（ソケット越しに本物のキー行を流す）で行い、数は docs/RUST-PHASE3A.md。辞書だけでは Rust が全項目で大きく勝ち、zenz ありは推論が支配して差が小さい
+- fcitx5 の実機つなぎは、この PC に fcitx5 が無く sudo も off なので未実施（仮決定: アドオンが送る行そのものをベンチと `golden check --socket` が流しているので、実機は fcitx5 を入れてから。戻すものは無い）
+- 予測を止めない形に戻す（手順 2 の宿題）は、未計測のため見送り（困る様子を見ていない）

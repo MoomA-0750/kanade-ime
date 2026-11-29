@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の手順 5（kanade-settings・DesktopApp の役）が済んだ。次は手順 6（比較の数・fcitx5 の実機つなぎ））
+# 引き継ぎ（今の状態、2026-12-01・フェーズ 3a の手順 6（Kotlin との比較の数）が済んだ。fcitx5 の実機つなぎだけ未了。次は 3a の出口の確認・3b））
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -29,10 +29,12 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
   - **手順 5 の未了**: Windows の表示言語（`Ui`。環境変数だけ）・Windows のコンパイル / 入力の記録の頭の `start` を本物のキーで書かせる通しは手順 6 / 音声の設定の取り付けは 3b。cargo-deny は未実行
   - **手順 4 の未了（④ は解消済み）**: Windows（uds_windows＋icacls）は未コンパイル・未実行 / `type`・Kotlin 側の `dictool golden socket` は作らず（Kotlin の一致は in-process の GoldenTest で代える。仮決定） / fcitx5 から 1 回つなぐ試しは fcitx5 が動いていないので未実施 / **日付の候補は `serve` が時刻を渡さないので出ない**（`DictSource` が起動時の時刻を 1 つ持つ作り。手順 5 で今の時刻を渡し直す形にする。`DateCandidates` に時計の関数を持たせるのが素直） / 設定は既定の `EngineSettings`（手順 5）
 
+- フェーズ 3a 手順 6（比較）: `scripts/bench-engine.py`。zenz なしで Rust は起動→最初のキー 約 230ms（Kotlin 500〜570ms）・RSS 34MB（114MB）・1 キーの CPU 0.2ms（5.7ms）。zenz ありの 1 キーの CPU は推論が支配で約 100ms 対 約 108ms、打った後の RSS 111MB 対 約 205MB。表は docs/RUST-PHASE3A.md 末尾。**未了: fcitx5 から Rust へ 1 回つなぐ実機の試し**（この PC に fcitx5 が無く、sudo が off。入れてから RUST-PHASE3A.md の手順で）。未計測: 起動から zenz が使えるまで・打ち終えてから予測が出るまで
+
 ## 次にやること
 フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
 1. （済）手順 0（Kotlin）
-2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ （済）3（kanade-log）→ （済）4（kanade-server）→ （済）5（settings・DesktopApp の役・日付の時計）→ **6（次。比較の数。fcitx5 の実機つなぎもここで）**。脇 A は宿題 (5) の sherpa-probe
+2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ （済）3（kanade-log）→ （済）4（kanade-server）→ （済）5（settings・DesktopApp の役・日付の時計）→ （済）6（比較の数。fcitx5 の実機つなぎは fcitx5 待ち）→ **次は 3a の出口（engine 層の未対応 0 の確認・残りの未了の整理）と 3b**。脇 A は宿題 (5) の sherpa-probe
    - 3（kanade-log。`Host::set_log_sink`・`HostState::set_recording` が書き手の口。いまは golden が使う）→ 4（kanade-server。`Client` の実装・読み書きのスレッド・`LineReader` の使い）→ 5（settings）→ 6
 3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 

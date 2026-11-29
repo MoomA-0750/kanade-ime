@@ -87,3 +87,26 @@ daily の 102 文を、読みの頭から 1 文字ずつ伸ばして依頼する
 - Windows の表示言語（`Ui`）・Windows のコンパイル（`uds_windows`・`ctrlc`・`jiff`）は未実施
 - 入力の記録の頭の `start` を実際のキーで書かせる通しの試験は無い（`kanade-log` の単体と、付け外しの log の行だけ）。手順 6 で本物のキーを流して確かめる
 - 音声（`voice_*` 設定の host への取り付け・`earcons`）は 3b
+
+
+## 手順 6（Kotlin との比較）
+
+道具は `scripts/bench-engine.py kotlin|rust [--zenz on|off] [--runs N]`。使い捨ての設定・状態の置き場で `serve` を起こし、ソケットから `hello`・`focus`・本物のキー（`key d/u`）を流す。打つのは 5 文（128 キー押し。ローマ字 → Space で変換 → Enter で確定。1 文字ごとに 70ms 空ける）。「起動から最初のキー」は、プロセスを起こした瞬間から最初のキーの `done` が返るまで。常駐メモリは `VmRSS`。1 キーの CPU は、プロセス全体（全スレッド）の user+sys を打つ前後で引き、静かなときの CPU（実測 0〜0.003 s/s）を引いて 128 で割る。zenz が入るとその推論の CPU も含む。2026-11-30、この PC（8 コア）、各 3 回の範囲:
+
+| 物差し | Rust（zenz なし） | Kotlin（zenz なし） | Rust（zenz あり） | Kotlin（zenz あり） |
+|---|---|---|---|---|
+| 起動 → 最初のキーの返事 | **226〜237ms** | 499〜573ms | 222〜233ms | 470〜685ms |
+| 最初のキーの返事そのもの（キー送信→done） | 0.2〜0.3ms | 18〜29ms（JIT 前） | 0.2〜0.5ms | 14〜33ms |
+| 起動 CPU（最初のキーまで） | 0.21s | 0.98〜1.05s | 0.20〜0.21s | 0.88〜1.11s |
+| 常駐 RSS（起動直後） | **34MB** | 114〜115MB | 34MB | 111〜121MB |
+| 常駐 RSS（5 文打った後） | **62〜63MB** | 156〜158MB | 111MB | 202〜210MB |
+| 1 キーの CPU | **0.2ms** | 5.6〜5.7ms | 99.7〜105.9ms | 105.7〜112.1ms |
+| キー → done の中央値 / 95% | 0.33〜0.34 / 1.5〜2.4ms | 0.76〜0.79 / 4.8〜6.6ms | 0.36〜0.44 / 2.9〜4.1ms | 0.87〜0.99 / 5.1〜8.6ms |
+
+- 辞書だけ（zenz なし）は Rust が起動 2 倍以上速く、メモリは約 1/3、1 キーの CPU は約 1/28。キーの返事そのものは Kotlin も十分速い（ms 以下）が、最初の 1 キーだけ JIT 前で 15〜30ms かかる
+- zenz ありの 1 キーの CPU（約 100ms）は推論が支配していて、Rust と Kotlin に差は小さい（Rust が 5〜10% 少ない）。zenz は同じ llama.cpp のネイティブなので予想どおり。メモリの差（Rust 111MB 対 Kotlin 約 205MB）は、JVM のヒープの分
+- 注意: Rust の zenz は最初に要るときに作業のスレッドで開くので、起動直後の RSS・起動時間に zenz の読み込みは入らない（打った後の RSS に入る）。Kotlin は起動時に開く。起動から「zenz の並べ替えが使える」までの比べは未計測
+- 「打ち終えてから予測が出るまで」の Kotlin との比べ（手順 2 の宿題）は未計測。zenz-stress では打つ間は予測がほぼ届かず（2/1113）、打ち終えた後は届く。困る様子は今のところ見ていない
+
+### fcitx5 から Rust エンジンへ 1 回つなぐ試し — 未実施
+この PC に fcitx5 が入っていない（`rpm -q fcitx5` なし、`dnf` は root が要り `passwordless-sudo` は off）。アドオンは podman で組めるが、動かす fcitx5 本体と入力欄の画面が要る。代わりに、アドオンが送る `hello	1	<pid>	fcitx5`・`focus`・`key` の行そのものを、このベンチ（と `golden check --socket`）が流している（`hello` の exe `fcitx5` の分岐の `voicekeys` の返事も出る）。実機つなぎは、fcitx5 を入れたあと次の手で行う: Kotlin の `kanade-engine serve` を止める → `KANADE_DATA=... rust/target/release/kanade-engine serve`（同じ `$XDG_RUNTIME_DIR/kanade-engine.sock`）→ 何か打つ → Rust を止めて Kotlin を戻す。
