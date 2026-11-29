@@ -1,0 +1,27 @@
+[package]
+name = "kanade-server"
+description = "デスクトップのエンジンの常駐プロセス（Kotlin の SocketServer・Main）。AF_UNIX のソケットで DLL・アドオンとつなぎ、kanade-host に行を渡す"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[lib]
+name = "kanade_server"
+
+[[bin]]
+name = "kanade-engine"
+path = "src/main.rs"
+
+[dependencies]
+kanade-text.workspace = true
+kanade-dict.workspace = true
+kanade-convert.workspace = true
+kanade-engine.workspace = true
+kanade-lm.workspace = true
+kanade-host.workspace = true
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+
+[target.'cfg(windows)'.dependencies]
+uds_windows = "1"

@@ -13,6 +13,7 @@ use std::time::Instant;
 
 pub mod golden;
 mod golden_host;
+pub use golden_host::set_socket_mode;
 mod log_json;
 pub mod lm;
 pub mod stress;

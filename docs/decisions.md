@@ -926,3 +926,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - `LogValue` に `Null` を足した（エンジンは出さない。Kotlin の `JsonLine` が null を書くので、log-json.txt の手書きの出来事を同じ形で作るため）
 - `kanade-tool golden check`（全ファイル指定のとき）が engine-log.jsonl の場面を流した出来事＋手書き 5 を `encode_event` にして log-json.txt と**バイト**で比べる（575 行一致。U+2028 の逃がしを外すと落ちる）
 - host の付け外し: `enable_input_log` は錠の中で口を付けて記録をオン。`disable_input_log` は錠の中で `flush_and_set_recording(false)` してから錠の外で `close()`。`save_input_log` は錠の中で一続きを流し、書き手を flush。`clear_input_log` は書き手が無くても消す。頭の `start` は呼ぶ側（手順 5 の DesktopApp）が `set_header` で決める
+
+## 2026-11-30 フェーズ 3a 手順 4: kanade-server（ソケット）
+
+- 新 `kanade-server`（lib `kanade_server`＋bin `kanade-engine`）。Unix は std の `UnixListener`、Windows は `uds_windows`（cfg。未確認）。`flate2` を足した（`.kgz` の展開。キャッシュに一時ファイル→置き換え）
+- 送りは待たない: `Client::send` は 4096 塊の待ち行列に積むだけ。あふれたつなぎは切る（Kotlin は錠を持ったまま書く。固まったつなぎが全体を止めうる）
+- 読みが終わっても socket を閉じない（残りの返事を書き切る）。最初は閉じていて、片方向だけ閉じる道具が返事を失う不具合を試験が捕まえた。戻し方: `socket.rs` の `serve` の末尾に `stream_shutdown` を戻す
+- `golden check --socket`: 場面ごとにサーバーを立て、つなぎごとに 1 本のソケットで流す。期待の行数が届いてから 5ms 静かなら次へ（余分な行は不一致になる。遅い機械では待ちを延ばす）。複数のつなぎに分かれて届いたステップは順が決まらないので並べ替えて比べる。**207/207 全件一致**を 3 回
+- 仮決定: ①`type` と Kotlin 側の `dictool golden socket` は作らず、Kotlin の一致は in-process の `GoldenTest` で代える（ソケット層は Rust の試験で確かめた）。戻し方: 要るなら手順 6 の前に足す ②`serve` の日付候補は手順 5 まで出ない（HANDOFF）

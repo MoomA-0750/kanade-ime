@@ -9,8 +9,111 @@ use kanade_host::{Client, Host, KeyStyle, WinToggle};
 use kanade_text::{u16s, U16String};
 use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicI64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 use std::sync::{Arc, Mutex};
+
+static SOCKET_MODE: AtomicBool = AtomicBool::new(false);
+
+/// true なら、host の層の場面を本物の AF_UNIX のソケット越しに流す（kanade-server の `SocketServer`。`golden check --socket`）
+pub fn set_socket_mode(on: bool) {
+    SOCKET_MODE.store(on, Ordering::SeqCst);
+}
+
+/// 場面ごとにソケットのサーバーを立て、つなぎごとに 1 本のソケットで流す。返事は、記録の `out` の行数が届くまで待つ
+/// （終わった後に余分な行が来ないかを少し待つ）。複数のつなぎに分かれて届いた行は順が決まらないので、並べ替えて比べる
+struct SocketWire {
+    dir: std::path::PathBuf,
+    _server: kanade_server::socket::SocketServer,
+    path: std::path::PathBuf,
+    conns: HashMap<u32, (kanade_server::socket::UnixStream, std::sync::mpsc::Receiver<String>)>,
+    multi: bool,
+}
+
+impl Drop for SocketWire {
+    fn drop(&mut self) {
+        self.conns.clear();
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+impl SocketWire {
+    fn new(host: Arc<Host>, tag: &str) -> Result<Self, String> {
+        let dir = std::env::temp_dir().join(format!("kanade-gsock-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let path = dir.join("e.sock");
+        let server = kanade_server::socket::SocketServer::new(path.clone(), host, Arc::new(|_| {}));
+        if !server.start().map_err(|e| e.to_string())? {
+            return Err("ソケットが使用中".into());
+        }
+        Ok(SocketWire { dir, _server: server, path, conns: HashMap::new(), multi: false })
+    }
+
+    fn step(&mut self, cid: u32, lines: &[&str], expect: usize) -> Result<Vec<String>, String> {
+        use std::io::{Read, Write};
+        if !self.conns.contains_key(&cid) {
+            let stream = kanade_server::socket::UnixStream::connect(&self.path).map_err(|e| e.to_string())?;
+            let mut rd = stream.try_clone().map_err(|e| e.to_string())?;
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let mut lr = kanade_host::protocol::LineReader::new();
+                let mut buf = [0u8; 4096];
+                while let Ok(n) = rd.read(&mut buf) {
+                    if n == 0 {
+                        break;
+                    }
+                    for l in lr.push(&buf[..n]) {
+                        if tx.send(l).is_err() {
+                            return;
+                        }
+                    }
+                }
+            });
+            self.conns.insert(cid, (stream, rx));
+        }
+        let (stream, _) = self.conns.get_mut(&cid).unwrap();
+        for l in lines {
+            stream.write_all(l.as_bytes()).and_then(|_| stream.write_all(b"\n")).map_err(|e| e.to_string())?;
+        }
+        self.wait(expect)
+    }
+
+    /// 期待の行数が届くまで待って、全つなぎの行を集める
+    fn wait(&mut self, expect: usize) -> Result<Vec<String>, String> {
+        let mut got: Vec<(u32, String)> = Vec::new();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+        let mut quiet_since = std::time::Instant::now();
+        loop {
+            let mut any = false;
+            for (id, (_, rx)) in &self.conns {
+                while let Ok(l) = rx.try_recv() {
+                    got.push((*id, l));
+                    any = true;
+                }
+            }
+            let now = std::time::Instant::now();
+            if any {
+                quiet_since = now;
+            }
+            // 期待の行数が来てから 5ms 静かならよい（期待が 0 なら 5ms だけ待つ）
+            if got.len() >= expect && now.duration_since(quiet_since) >= std::time::Duration::from_millis(5) {
+                break;
+            }
+            if now > deadline {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_micros(300));
+        }
+        let from: std::collections::BTreeSet<u32> = got.iter().map(|(i, _)| *i).collect();
+        if from.len() > 1 {
+            self.multi = true;
+            let mut v: Vec<String> = got.into_iter().map(|(_, l)| l).collect();
+            v.sort();
+            return Ok(v);
+        }
+        Ok(got.into_iter().map(|(_, l)| l).collect())
+    }
+}
 
 /// 全つなぎに届いた行を 1 つの並びに集める（Kotlin の `Golden.Run.out` と同じ）
 struct TestClient {
@@ -91,7 +194,8 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
         let now = now.clone();
         Arc::new(move || now.load(Ordering::SeqCst))
     };
-    let host = Host::with_clock(engine, clock);
+    let host_arc = Arc::new(Host::with_clock(engine, clock));
+    let host = &*host_arc;
     host.set_key_style(style);
     host.set_start_mode(h["startMode"].as_str().unwrap_or("LAST"));
     host.set_toggles(toggles);
@@ -115,6 +219,14 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
     }
 
     let mut clients: HashMap<u32, Arc<dyn Client>> = HashMap::new();
+    let mut wire = if SOCKET_MODE.load(Ordering::SeqCst) {
+        match SocketWire::new(host_arc.clone(), &format!("{file}-{id}").replace(['/', '.'], "_")) {
+            Ok(w) => Some(w),
+            Err(e) => return bad(format!("ソケット: {e}")),
+        }
+    } else {
+        None
+    };
     for (i, s) in steps.iter().enumerate() {
         out.lock().unwrap().clear();
         reqs.lock().unwrap().clear();
@@ -129,8 +241,23 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
                 "predRank" => host.deliver_predictions(aid, ranked),
                 other => return bad(format!("知らない答え {other}")),
             }
+            if let Some(w) = wire.as_mut() {
+                match w.wait(s["out"].as_array().map_or(0, |a| a.len())) {
+                    Ok(got) => *out.lock().unwrap() = got,
+                    Err(e) => return bad(format!("ステップ {i}: {e}")),
+                }
+            }
         } else {
             let cid = s["client"].as_u64().unwrap_or(1) as u32;
+            if let Some(w) = wire.as_mut() {
+                let Some(send) = s["send"].as_array() else { return bad(format!("ステップ {i}: send が無い")) };
+                let lines: Vec<&str> = send.iter().filter_map(|l| l.as_str()).collect();
+                let expect = s["out"].as_array().map_or(0, |a| a.len());
+                match w.step(cid, &lines, expect) {
+                    Ok(got) => *out.lock().unwrap() = got,
+                    Err(e) => return bad(format!("ステップ {i}: {e}")),
+                }
+            } else {
             let client = clients
                 .entry(cid)
                 .or_insert_with(|| Arc::new(TestClient { id: cid, out: out.clone() }))
@@ -140,8 +267,20 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
                 let Some(l) = l.as_str() else { return bad(format!("ステップ {i}: send の要素")) };
                 host.on_line(&client, l);
             }
+            }
         }
-        let got_out = json!(out.lock().unwrap().clone());
+        let got_out = if wire.as_ref().is_some_and(|w| w.multi) {
+            // 複数のつなぎに分かれて届いたステップは、並べ替えた順で比べる（並べ替えは step の中で済み、記録のほうも同じ並べ方にする）
+            let mut want: Vec<String> = s["out"].as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(String::from)).collect()).unwrap_or_default();
+            want.sort();
+            let got = out.lock().unwrap().clone();
+            if got == want { s["out"].clone() } else { json!(got) }
+        } else {
+            json!(out.lock().unwrap().clone())
+        };
+        if let Some(w) = wire.as_mut() {
+            w.multi = false;
+        }
         let got_req = Value::Array(reqs.lock().unwrap().clone());
         let differ = |what: &str, want: &Value, got: &Value| Outcome::Differ {
             steps: i,

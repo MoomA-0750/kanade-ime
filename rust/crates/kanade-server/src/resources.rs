@@ -1,0 +1,127 @@
+//! 辞書・zenz の場所と読み込み（Kotlin の `DesktopResources`・`ZenzReranker.libraryFile`）。
+//! 辞書は Android 版の assets と同じもの。gzip のまま（`.kgz`）置いてあればキャッシュのフォルダへ展開する（`.kgz` が新しければ展開し直す）
+
+use kanade_convert::{KanaKanjiConverter, Segmenter};
+use kanade_dict::{ConnectionMatrix, PosTable, SymbolTable, SystemDictionary};
+use kanade_engine::{DateCandidates, DictSource};
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+pub struct Resources {
+    pub data: PathBuf,
+    pub cache: PathBuf,
+}
+
+/// 辞書のフォルダの既定。Windows は `%LOCALAPPDATA%\Kanade\data`、`KANADE_DATA`、実行ファイルの隣の `../data`、なければリポジトリのビルド結果
+pub fn default_data_dir() -> PathBuf {
+    if let Some(p) = std::env::var_os("KANADE_DATA") {
+        return PathBuf::from(p);
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(local).join("Kanade").join("data");
+    }
+    if let Some(root) = std::env::current_exe().ok().and_then(|e| e.parent()?.parent().map(Path::to_path_buf)) {
+        if root.join("data").is_dir() {
+            return root.join("data");
+        }
+    }
+    PathBuf::from("app/build/generated/kanadeAssets")
+}
+
+pub fn default_cache_dir() -> PathBuf {
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        return PathBuf::from(local).join("Kanade").join("cache");
+    }
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
+    if cfg!(target_os = "macos") {
+        return home.join("Library/Caches");
+    }
+    std::env::var_os("XDG_CACHE_HOME").filter(|s| !s.is_empty()).map_or_else(|| home.join(".cache"), PathBuf::from).join("kanade")
+}
+
+/// zenz のネイティブの置き場所。`KANADE_ZENZ_LIB`、なければ実行ファイルの隣の `../native/`、なければ手元の組み立て
+pub fn zenz_library() -> PathBuf {
+    if let Some(p) = std::env::var_os("KANADE_ZENZ_LIB") {
+        return PathBuf::from(p);
+    }
+    let name = if cfg!(windows) {
+        "kanade_zenz.dll"
+    } else if cfg!(target_os = "macos") {
+        "libkanade_zenz.dylib"
+    } else {
+        "libkanade_zenz.so"
+    };
+    if let Some(root) = std::env::current_exe().ok().and_then(|e| e.parent()?.parent().map(Path::to_path_buf)) {
+        let p = root.join("native").join(name);
+        if p.exists() {
+            return p;
+        }
+    }
+    PathBuf::from(".cache/host-zenz").join(name)
+}
+
+impl Resources {
+    pub fn new(data: PathBuf) -> Self {
+        Resources { data, cache: default_cache_dir() }
+    }
+
+    /// zenz のモデル（なければ None）
+    pub fn zenz_model(&self) -> Option<PathBuf> {
+        Some(self.data.join("zenz.gguf")).filter(|p| p.exists())
+    }
+
+    /// 辞書のファイルの実体の場所（なければ `.kgz` を展開する）
+    fn file(&self, name: &str) -> io::Result<PathBuf> {
+        let plain = self.data.join(name);
+        if plain.exists() {
+            return Ok(plain);
+        }
+        let gz = self.data.join(format!("{name}.kgz"));
+        if !gz.exists() {
+            return Err(io::Error::new(io::ErrorKind::NotFound, format!("{} も {} もない", plain.display(), gz.display())));
+        }
+        let out = self.cache.join(name);
+        let fresh = match (fs::metadata(&out).and_then(|m| m.modified()), fs::metadata(&gz).and_then(|m| m.modified())) {
+            (Ok(o), Ok(g)) => o >= g,
+            _ => false,
+        };
+        if !fresh {
+            fs::create_dir_all(&self.cache)?;
+            // 展開の途中のファイルを読まれないよう、一時ファイルに書いて置き換える（プロセスごとに名前を替える）
+            let tmp = self.cache.join(format!("{name}.part{}", std::process::id()));
+            {
+                let mut input = flate2::read::GzDecoder::new(io::BufReader::with_capacity(1 << 16, fs::File::open(&gz)?));
+                let mut w = io::BufWriter::with_capacity(1 << 16, fs::File::create(&tmp)?);
+                io::copy(&mut input, &mut w)?;
+                io::Write::flush(&mut w)?;
+            }
+            fs::rename(&tmp, &out)?;
+        }
+        Ok(out)
+    }
+
+    fn table(&self, name: &str) -> Arc<SymbolTable> {
+        let t = fs::read_to_string(self.data.join(name)).map(|s| SymbolTable::parse(&s)).unwrap_or_else(|_| SymbolTable::parse(""));
+        Arc::new(t)
+    }
+
+    /// 辞書の候補（Kotlin の `candidateSource`）。日付の候補の時刻は呼ぶ側が渡す（`None` なら出さない）
+    pub fn dict_source(&self, now: Option<kanade_engine::DateTime>) -> io::Result<DictSource> {
+        let converter = KanaKanjiConverter::new(
+            SystemDictionary::open(self.file("system.kdic")?)?,
+            ConnectionMatrix::open(self.file("connection.kcon")?)?,
+        );
+        let pos = PosTable::read(&fs::read(self.file("pos.kpos")?)?)
+            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("pos.kpos: {e:?}")))?;
+        Ok(DictSource::new(
+            converter,
+            Segmenter::new(pos),
+            self.table("symbol.ksym"),
+            self.table("emoji.ksym"),
+            DateCandidates::new(now),
+            self.table("english.ksym"),
+        ))
+    }
+}

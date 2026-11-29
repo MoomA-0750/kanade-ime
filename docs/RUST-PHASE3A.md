@@ -10,8 +10,19 @@
 | 1 | kanade-host（protocol・winkey・state・host）、golden の host 層 | host の層 207/207、engine 層 373/373（再変換 24 は未対応） |
 | 2 | 並べ替えの作業のスレッドと中断（`jobs.rs`、R1〜R7）、`kanade-tool zenz-stress` | 下の「中断の試験」 |
 | 3 | `kanade-log`（`InputLogWriter`・`encode_event`）、`Host::enable_input_log`・`disable_input_log`・`save_input_log`・`clear_input_log`、`golden check` の log-json.txt | **log-json.txt 575 行すべてバイト一致**（壊すと落ちることも確認）、Kotlin `InputLogWriterTest` 8 つ＋`tail` の写し 9、host の付け外し 1（`kanade-host/tests/input_log.rs`） |
+| 4 | `kanade-server`（lib＋bin `kanade-engine`）: `socket.rs`（AF_UNIX の待ち受け・つなぎごとに読みと書きのスレッド・`Client` の実装）、`resources.rs`（辞書・`.kgz` の展開）、CLI `serve`・`send`・`zenz`。`golden check --socket` | **host の層 207/207 をソケット越しで全件一致**（engine 373/373 不変）、`kanade-server/tests/socket.rs` 4 つ、本物の辞書・zenz で `serve` を起こして `send` が返事を受けた |
 
 ## 流し方
+
+手順 4（kanade-server）:
+
+```sh
+cd rust && cargo build --release -p kanade-server           # bin は target/release/kanade-engine
+# 辞書は KANADE_DATA（.kgz のままでも展開して読む。無ければ ../data、app/build/generated/kanadeAssets）。zenz は KANADE_ZENZ_LIB と <data>/zenz.gguf
+KANADE_DATA=$D target/release/kanade-engine serve --socket $S/e.sock &
+target/release/kanade-engine send --socket $S/e.sock "hello	1	1	fake" "focus	1"   # タブ区切りの行をそのまま送り、1 秒のあいだに届いた行を出す
+KANADE_DICT_DIR=$D cargo run --release -p kanade-tool -- golden check --socket   # host の層をソケット越しで（約 30 秒）
+```
 
 ```sh
 D=$(mktemp -d); scripts/rust-dict-prepare.sh "$D"
@@ -57,3 +68,9 @@ daily の 102 文を、読みの頭から 1 文字ずつ伸ばして依頼する
 
 - 予測は 1113 件積んで 2 件しか届かない。打っている間は、次の文字の並べ替えが予測を止める（Rust の R2。Kotlin は JNI が呼ぶたびに旗を下ろすので、たいてい走り切る）。打つのを止めた後は、最後の並べ替えの後に予測が走るので届く（この試しでは最後の依頼に予測を付けていない）。手順 6 で、打ち終えてから予測が出るまでの時間を Kotlin と比べる
 - 止めた後の仕事（KV を捨てて文脈を頭から作り直す）の答えが、止めずに流した答えとすべて一致した
+
+## 手順 4（kanade-server）の形と未了
+
+- つなぎごとに読みのスレッド（`LineReader` で行を切って `Host::on_line`。1 行ごとに `catch_unwind`、落ちても必ず `disconnected`）と書きのスレッド（待ち行列 4096 塊。`Client::send` は `try_send` だけで、あふれたら socket を `shutdown` して切る）。読み手が終わっても socket は閉じず、残りの返事を書きのスレッドが書き切ってから閉じる（片方向だけ閉じて返事を待つ道具のため。最初は閉じていて試験で返事が落ちた）
+- 既定のソケットの場所・古いソケットの置き換え・動いているエンジンの確認・engine.log（1MB で捨てる）は Kotlin と同じ
+- **未了**: ① Windows（`uds_windows`＋icacls）はコードだけで、この PC では組んでいない・動かしていない ② `type`（キー列を同じプロセスで流す）と `dictool golden socket`（Kotlin のエンジンに同じ試験を当てる）は未実装。Kotlin 側の一致は、同じ記録を Kotlin の `GoldenTest` が in-process で通していることで代える ③ この PC で fcitx5 から 1 回つなぐ試しは、fcitx5 が動いていないので未実施（手順 6 のとき、または本人の環境で） ④ 日付の候補（「あした」など）は `DictSource` が起動時の時刻を 1 つ持つ作りで、`serve` は時刻を渡さない（出ない）。手順 5 の DesktopApp で今の時刻を渡し直す形にする ⑤ 設定（DesktopApp）は手順 5。今は `EngineSettings::default()`

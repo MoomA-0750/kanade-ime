@@ -4,7 +4,7 @@
 //! kanade-tool check                 N-best・逆引き・表・ローマ字を全部比べる（辞書は KANADE_DICT_DIR）
 //! kanade-tool nbest-check [ファイル…] testdata/nbest の N-best を比べる
 //! kanade-tool romaji-check          testdata/romaji を比べる（辞書は要らない）
-//! kanade-tool golden check [ファイル…] 共通試験の engine の層を Rust のエンジンで流して比べる（辞書は要らない）
+//! kanade-tool golden check [--socket] [ファイル…] 共通試験の engine の層・host の層を Rust で流して比べる（辞書は要らない。--socket は host の層を AF_UNIX のソケット越しに）
 //! kanade-tool convert <かな…>        辞書だけの N-best を出す
 //! kanade-tool bench                 評価セットの読みで辞書だけの変換の時間を測る
 //! kanade-tool lm-check [ファイル…]    testdata/lm の zenz のネイティブとの境の記録を再生して比べる（辞書は KANADE_DICT_DIR）
@@ -224,7 +224,13 @@ fn run() -> Result<bool, String> {
             nbest(files)
         }
         Some("romaji-check") => romaji(&root),
-        Some("golden") if args.get(1).map(|s| s.as_str()) == Some("check") => golden(&root, &args[2..]),
+        Some("golden") if args.get(1).map(|s| s.as_str()) == Some("check") => {
+            // --socket: host の層の場面を本物の AF_UNIX のソケット越しに流す（kanade-server の SocketServer）
+            let socket = args[2..].iter().any(|a| a == "--socket");
+            set_socket_mode(socket);
+            let rest: Vec<String> = args[2..].iter().filter(|a| *a != "--socket").cloned().collect();
+            golden(&root, &rest)
+        }
         Some("convert") => {
             let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
             for input in &args[1..] {
