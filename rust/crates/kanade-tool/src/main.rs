@@ -10,6 +10,7 @@
 //! kanade-tool lm-check [ファイル…]    testdata/lm の zenz のネイティブとの境の記録を再生して比べる（辞書は KANADE_DICT_DIR）
 //! kanade-tool eval-zenzai <tsv…>      本物の zenz で dictool eval-zenzai と同じ方式を数える（KANADE_ZENZ_LIB・KANADE_ZENZ_MODEL）
 //! kanade-tool eval-context <tsv…>     本物の zenz で dictool eval-context と同じものを数える
+//! kanade-tool zenz-stress <tsv> [文の数] 本物の zenz で中断を繰り返し、止めずに流した答えと比べる（docs/RUST-PHASE3A.md）
 //! kanade-tool bench-engine [周]       engine 層の場面で 1 キーの時間を測る（辞書は要らない）。zenz の時間は eval-zenzai の表
 //! ```
 
@@ -162,6 +163,15 @@ fn eval_lm(root: &std::path::Path, args: &[String], context: bool) -> Result<boo
     Ok(ok)
 }
 
+fn zenz_stress(root: &std::path::Path, args: &[String]) -> Result<bool, String> {
+    let tsv = args.first().ok_or("zenz-stress <tsv> [文の数]")?;
+    let limit = args.get(1).and_then(|s| s.parse().ok());
+    let d = Dict::open(&dict_dir()?).map_err(|e| e.to_string())?;
+    let rep = stress::zenz_stress(root, d.converter, std::path::Path::new(tsv), limit)?;
+    print!("{rep}");
+    Ok(rep.ok())
+}
+
 fn bench_engine(root: &std::path::Path, rounds: usize) -> Result<bool, String> {
     let files: Vec<PathBuf> = golden::golden_files(root)
         .into_iter()
@@ -234,8 +244,9 @@ fn run() -> Result<bool, String> {
         Some("lm-check") => lm_check(&root, &args[1..]),
         Some("eval-zenzai") => eval_lm(&root, &args[1..], false),
         Some("eval-context") => eval_lm(&root, &args[1..], true),
+        Some("zenz-stress") => zenz_stress(&root, &args[1..]),
         Some("bench-engine") => bench_engine(&root, args.get(1).and_then(|s| s.parse().ok()).unwrap_or(6)),
-        _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | golden check [ファイル…] | convert <かな…> | bench | lm-check [ファイル…] | eval-zenzai <tsv…> | eval-context <tsv…> | bench-engine [周]".into()),
+        _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | golden check [ファイル…] | convert <かな…> | bench | lm-check [ファイル…] | eval-zenzai <tsv…> | eval-context <tsv…> | zenz-stress <tsv> [文の数] | bench-engine [周]".into()),
     }
 }
 

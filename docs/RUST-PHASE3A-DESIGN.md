@@ -1,6 +1,6 @@
 # Rust フェーズ 3a（kanade-host・デスクトップの入力）の設計案
 
-2026-11-30、design-planner（Opus）の案。**まだ実装していない。** 前提: `docs/REWRITE-PLAN.md`（4.1〜4.4・5.3〜5.5）、`docs/RUST-PHASE2-DESIGN.md`（8 章が優先）、`docs/RUST-PHASE2.md`、`docs/GOLDEN.md`、`docs/WINDOWS-PROTOCOL.md`。関門A までの Kotlin の記録が正。Rust は実験で、戻すのは配布物を戻すだけ（フロントは変えない。計画 4.4 の案 A）。
+2026-11-30、design-planner（Opus）の案。手順 0〜2 は実装済み（今の状態は docs/RUST-PHASE3A.md）。 前提: `docs/REWRITE-PLAN.md`（4.1〜4.4・5.3〜5.5）、`docs/RUST-PHASE2-DESIGN.md`（8 章が優先）、`docs/RUST-PHASE2.md`、`docs/GOLDEN.md`、`docs/WINDOWS-PROTOCOL.md`。関門A までの Kotlin の記録が正。Rust は実験で、戻すのは配布物を戻すだけ（フロントは変えない。計画 4.4 の案 A）。
 
 ## 1. 推す形（要約）
 
@@ -68,7 +68,7 @@ impl Host {
 ### Rust の決まり（R1〜R7）
 - R1 受け箱は `rerank: Option<Job>`・`predict: Option<Job>` と世代の数 `gen: AtomicU64`（種類ごと）。積むと前のものを捨てて上書き（来ても走らなかった古い依頼は走らせない。Kotlin の 1 の切符を予測にも広げたもの）
 - R2 host（錠の中）: 受け箱に積む → `gen` を +1（SeqCst）→ 走っている仕事が止める対象なら `cancel()`。止める対象: 新しい並べ替えはどの仕事も、新しい予測は予測だけ
-- R3 作業のスレッド: 取り出す（並べ替えを先に）→ `clear_cancel()` → **その後で** `gen` を読み、取り出した仕事の世代でなければ捨てる → 走らせる。R2 の cancel が `clear_cancel` より前なら世代の確かめで捨て、後なら旗が残って止まる。どちらでも新しい依頼の後に古い仕事が最後まで走ることは無い
+- R3 作業のスレッド: 取り出す（並べ替えを先に）→ `clear_cancel()` → **その後で** `gen` を読み、取り出した仕事の世代でなければ捨てる → 走らせる。R2 の cancel が `clear_cancel` より前なら世代の確かめで捨て、後なら旗が残って止まる。どちらでも新しい依頼の後に古い仕事が最後まで走ることは無い。**実装で足した（2026-11-30 手順 2）**: 予測の仕事は、取り出した後に並べ替えの世代が進んでいても捨てる（R2 で止める対象なので、cancel の間合いで結果を変えない）。仕事が終わったら届ける前に「走っている種類」を空に戻す（A5 の旗が立たない）
 - R4 `Interrupted` は `?` で仕事全体を抜ける（Kotlin の 3 の「合間の cancel を取りこぼす」「generate の中断の後も走る」は写さない。どちらも答えは古い id でエンジンが捨てるので、届く行は変わらない）。`Failed` も答えなし、engine.log に 1 行（続けて同じなら数だけ）
 - R5 届けるのは `deliver_*`（錠を取る → `active` が無ければ捨てる → `on_reranked(id, ranked, now)` → 依頼が出ればまた受け箱へ → 記録を流す → `active` へ id 0）。世代は届ける前には見ない（Kotlin と同じく、id の確かめはエンジンに任せる）
 - R2 の補足（審査 A1）: **cancel は受け箱の錠を持ったまま呼ぶ**。host 側の「積む・gen+1・走っている種類を読む・cancel」と、作業側の「取り出す・走っている種類を書く」は同じ受け箱の錠の中。外で cancel すると、J2 を取り出して走り始めた後に遅れて届いた cancel が最新の仕事を止め、答えが永久に来ない。錠の順（受け箱→CancelHandle）は変わらない（cancel は旗を立てるだけで短い）
