@@ -1,0 +1,31 @@
+{
+ "format": "kanade-settings",
+ "version": 1,
+ "exportedAt": 0,
+ "prefs": {
+  "live_conversion": {
+   "type": "string",
+   "value": "false"
+  },
+  "punctuation": {
+   "type": "string",
+   "value": "、"
+  },
+  "zenz_mode": {
+   "type": "string",
+   "value": "FAST"
+  },
+  "start_mode": {
+   "type": "string",
+   "value": "JAPANESE"
+  },
+  "continuous_idle_seconds": {
+   "type": "int",
+   "value": 45
+  },
+  "emoji_prefix": {
+   "type": "string",
+   "value": "a"
+  }
+ }
+}

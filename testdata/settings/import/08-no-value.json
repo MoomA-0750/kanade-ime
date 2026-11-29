@@ -1,0 +1,17 @@
+{
+ "format": "kanade-settings",
+ "version": 1,
+ "exportedAt": 0,
+ "prefs": {
+  "live_conversion": {
+   "type": "boolean"
+  },
+  "pair_brackets": {
+   "type": "boolean",
+   "value": false
+  }
+ },
+ "files": {
+  "user_dictionary.txt": ""
+ }
+}

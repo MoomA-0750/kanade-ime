@@ -1,0 +1,34 @@
+{
+ "format": "kanade-settings",
+ "version": 1,
+ "exportedAt": 0,
+ "prefs": {
+  "continuous_idle_seconds": {
+   "type": "int",
+   "value": 30
+  },
+  "toggle_triggers": {
+   "type": "stringSet",
+   "value": [
+    "F13",
+    "BOGUS"
+   ]
+  },
+  "learning": {
+   "type": "boolean",
+   "value": false
+  },
+  "voice_final": {
+   "type": "string",
+   "value": "reazon"
+  },
+  "mac_switch_keys": {
+   "type": "string",
+   "value": "MACOS"
+  },
+  "remote_apps": {
+   "type": "string",
+   "value": "x.y"
+  }
+ }
+}

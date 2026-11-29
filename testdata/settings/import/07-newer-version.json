@@ -1,0 +1,11 @@
+{
+ "format": "kanade-settings",
+ "version": 2,
+ "exportedAt": 0,
+ "prefs": {
+  "live_conversion": {
+   "type": "boolean",
+   "value": false
+  }
+ }
+}

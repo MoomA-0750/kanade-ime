@@ -1,0 +1,30 @@
+{
+ "format": "kanade-settings",
+ "version": 1,
+ "exportedAt": 0,
+ "prefs": {
+  "live_conversion": {
+   "type": "boolean",
+   "value": false
+  },
+  "punctuation": {
+   "type": "string",
+   "value": "、．"
+  },
+  "toggle_triggers": {
+   "type": "stringSet",
+   "value": [
+    "CTRL_SPACE",
+    "RIGHT_ALT_TAP"
+   ]
+  },
+  "soft_keyboard": {
+   "type": "string",
+   "value": "auto"
+  }
+ },
+ "files": {
+  "user_dictionary.txt": "めーる me@example.com\n",
+  "snippets.txt": "@@ me@example.com\n"
+ }
+}

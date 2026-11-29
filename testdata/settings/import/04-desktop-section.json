@@ -1,0 +1,21 @@
+{
+ "format": "kanade-settings",
+ "version": 1,
+ "exportedAt": 0,
+ "source": "desktop",
+ "prefs": {
+  "spoken_punctuation": {
+   "type": "boolean",
+   "value": false
+  }
+ },
+ "desktop": {
+  "ui_language": "en",
+  "voice_final_en": "whisper-turbo",
+  "voice_hold_keys": "F9, Super_R!",
+  "voice_toggle_key": ""
+ },
+ "files": {
+  "snippets.txt": "a b\n"
+ }
+}

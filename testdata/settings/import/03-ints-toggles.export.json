@@ -1,0 +1,92 @@
+{
+  "desktop": {
+    "ui_language": "auto",
+    "voice_final_en": "parakeet-en",
+    "voice_hold_keys": "F12,Alt_R",
+    "voice_toggle_key": "Control+Alt+space"
+  },
+  "exportedAt": 0,
+  "files": {
+    "snippets.txt": "-> →\n<- ←\n=> ⇒\n",
+    "user_dictionary.txt": "かなで Kanade\nでっくす DeX\n"
+  },
+  "format": "kanade-settings",
+  "prefs": {
+    "continuous_idle_seconds": {
+      "type": "int",
+      "value": 30
+    },
+    "emoji_prefix": {
+      "type": "string",
+      "value": ":"
+    },
+    "emoji_prefix_twice": {
+      "type": "boolean",
+      "value": false
+    },
+    "emoji_shortcodes": {
+      "type": "boolean",
+      "value": true
+    },
+    "full_width_symbols": {
+      "type": "boolean",
+      "value": true
+    },
+    "learning": {
+      "type": "boolean",
+      "value": false
+    },
+    "live_conversion": {
+      "type": "boolean",
+      "value": true
+    },
+    "mac_switch_keys": {
+      "type": "string",
+      "value": "MACOS"
+    },
+    "pair_brackets": {
+      "type": "boolean",
+      "value": true
+    },
+    "punctuation": {
+      "type": "string",
+      "value": "、。"
+    },
+    "remote_apps": {
+      "type": "string",
+      "value": "x.y"
+    },
+    "spoken_punctuation": {
+      "type": "boolean",
+      "value": true
+    },
+    "start_mode": {
+      "type": "string",
+      "value": "LAST"
+    },
+    "toggle_triggers": {
+      "type": "stringSet",
+      "value": [
+        "F13"
+      ]
+    },
+    "voice_commands": {
+      "type": "boolean",
+      "value": true
+    },
+    "voice_final": {
+      "type": "string",
+      "value": "reazon"
+    },
+    "voice_sounds": {
+      "type": "boolean",
+      "value": true
+    },
+    "zenz_mode": {
+      "type": "string",
+      "value": "CORRECT"
+    }
+  },
+  "source": "desktop",
+  "version": 1
+}

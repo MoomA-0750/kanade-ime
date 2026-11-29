@@ -1,0 +1,10 @@
+{
+ "format": "kanade-settings",
+ "version": 1,
+ "exportedAt": 0,
+ "desktop": {
+  "ui_language": "fr",
+  "voice_final_en": "parakeet",
+  "voice_hold_keys": 5
+ }
+}
