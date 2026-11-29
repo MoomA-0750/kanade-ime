@@ -4,7 +4,8 @@
 
 use kanade_dict::{EmojiShortcodes, Snippets};
 use kanade_engine::{
-    CandidateSource, Engine, EngineSettings, FakeSource, ImeCommand, KeyInput, WidthTarget,
+    CandidateSource, Engine, EngineSettings, FakeSource, FieldKind, ImeCommand, InputEvent,
+    KeyInput, LogField, LogValue, WidthTarget,
 };
 use kanade_text::{u16s, U16String};
 use serde_json::{json, Value};
@@ -378,6 +379,26 @@ enum Op {
     Settings(EngineSettings),
     ClearRerankCache,
     Snippets(Snippets),
+    // 入力の記録（docs/GOLDEN.md「入力の記録」）
+    Field(LogField),
+    Flush,
+    Source(String),
+    By(String),
+    Voice {
+        mode: String,
+        model: String,
+        text: U16String,
+        audio_ms: i64,
+    },
+    VoiceCmd(String),
+    ResetDirect,
+}
+
+fn string(v: &Value, name: &str) -> Result<String, String> {
+    v[name]
+        .as_str()
+        .map(str::to_string)
+        .ok_or_else(|| format!("{name} が無い"))
 }
 
 /// ステップ 1 つを読む。知らない op は Err
@@ -402,6 +423,29 @@ fn parse_op(s: &Value) -> Result<Op, String> {
         "settings" => Op::Settings(settings_of(&s["settings"])?),
         "clearRerankCache" => Op::ClearRerankCache,
         "snippets" => Op::Snippets(snippets_of(&s["snippets"])?),
+        "field" => Op::Field(LogField {
+            kind: match s["kind"].as_str() {
+                Some("normal") => FieldKind::Normal,
+                Some("secret") => FieldKind::Secret,
+                Some("nolearn") => FieldKind::NoLearn,
+                Some("unknown") => FieldKind::Unknown,
+                k => return Err(format!("知らない入力欄の種類 {k:?}")),
+            },
+            app: string(s, "app")?,
+            fld: string(s, "fld")?,
+            limited: b(&s["limited"])?,
+        }),
+        "flush" => Op::Flush,
+        "source" => Op::Source(string(s, "src")?),
+        "by" => Op::By(string(s, "by")?),
+        "voice" => Op::Voice {
+            mode: string(s, "mode")?,
+            model: string(s, "model")?,
+            text: s16(&s["text"])?,
+            audio_ms: int(&s["audioMs"])?,
+        },
+        "voiceCmd" => Op::VoiceCmd(string(s, "cmd")?),
+        "resetDirect" => Op::ResetDirect,
         op => return Err(format!("知らない op {op}")),
     })
 }
@@ -436,7 +480,62 @@ fn exec(e: &mut Engine, op: Op, t: i64) -> (Vec<ImeCommand>, Option<bool>) {
             e.set_snippets(sn);
             (Vec::new(), None)
         }
+        Op::Field(f) => {
+            e.set_log_field(f, t);
+            (Vec::new(), None)
+        }
+        Op::Flush => {
+            e.flush_log(t);
+            (Vec::new(), None)
+        }
+        Op::Source(src) => {
+            e.set_log_source(&src);
+            (Vec::new(), None)
+        }
+        Op::By(by) => {
+            e.set_log_by(&by);
+            (Vec::new(), None)
+        }
+        Op::Voice {
+            mode,
+            model,
+            text,
+            audio_ms,
+        } => {
+            e.log_voice(&mode, &model, &text, audio_ms, t);
+            (Vec::new(), None)
+        }
+        Op::VoiceCmd(cmd) => {
+            e.log_voice_command(&cmd, t);
+            (Vec::new(), None)
+        }
+        Op::ResetDirect => {
+            e.reset_direct_typed(t);
+            (Vec::new(), None)
+        }
     }
+}
+
+fn log_value(v: &LogValue) -> Value {
+    match v {
+        LogValue::Str(s) => Value::String(st(s)),
+        LogValue::Int(n) => json!(n),
+        LogValue::Bool(b) => json!(b),
+        LogValue::List(l) => Value::Array(l.iter().map(log_value).collect()),
+        LogValue::Map(m) => Value::Object(m.iter().map(|(k, v)| (k.to_string(), log_value(v))).collect()),
+    }
+}
+
+/// 入力の記録の出来事の JSON（`t` と `seq` を除く。docs/GOLDEN.md）
+pub fn event_json(e: &InputEvent) -> Value {
+    let mut m = serde_json::Map::new();
+    m.insert("ev".into(), Value::String(e.ev.into()));
+    for (k, v) in &e.fields {
+        if *k != "seq" {
+            m.insert(k.to_string(), log_value(v));
+        }
+    }
+    Value::Object(m)
 }
 
 /// ステップ 1 つを流して、(cmds, consumed) を返す。知らない op は Err
@@ -541,17 +640,42 @@ fn run_scene(file: &str, j: &Value, allowed: &Allowed) -> Outcome {
             "settings",
             "clearRerankCache",
             "snippets",
+            "field",
+            "flush",
+            "source",
+            "by",
+            "voice",
+            "voiceCmd",
+            "resetDirect",
         ];
         if !known.contains(&op) {
             return Outcome::Unsupported(format!("知らない op {op}"));
         }
     }
+    let record = j["record"].as_bool().unwrap_or(false);
+    e.set_recording(record);
     let mut used_allowed = false;
     for (i, s) in steps.iter().enumerate() {
         let (cmds, consumed) = match apply(&mut e, s) {
             Ok(x) => x,
             Err(err) => return Outcome::Unsupported(format!("ステップ {i}: {err}")),
         };
+        // 入力の記録の出来事（記録を取る場面だけ。許す違いの対象にしない）
+        let events = e.drain_events();
+        if record {
+            let got = Value::Array(events.iter().map(event_json).collect());
+            if got != s["log"] {
+                return Outcome::Differ {
+                    steps: i,
+                    diff: format!(
+                        "{file} {id} ステップ {i} op={} の log\n    Kotlin: {}\n    Rust:   {}",
+                        s["op"],
+                        short(&s["log"]),
+                        short(&got)
+                    ),
+                };
+            }
+        }
         let got = Value::Array(cmds.iter().map(cmd_json).collect());
         let got_consumed = consumed.map_or(Value::Null, Value::Bool);
         let want_consumed = s.get("consumed").cloned().unwrap_or(Value::Null);

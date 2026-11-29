@@ -7,6 +7,7 @@
 //!
 //! 関門A までは Kotlin が正しい答えなので、Kotlin の癖（Backspace で読みを空にしても reset しない、など）も写す。
 
+use crate::log::{InputEvent, LogState};
 use crate::types::*;
 use indexmap::IndexMap;
 use kanade_dict::emoji::Match;
@@ -94,15 +95,6 @@ pub(crate) enum Phase {
     Typing,
     Converting(Conv),
     Emoji(EmojiState),
-}
-
-#[derive(Default)]
-pub(crate) struct LogState {
-    pub recording: bool,
-    pub events: Vec<InputEvent>,
-    /// 最後に渡された時刻（記録の欄だけで使う。手順 8）
-    pub now: i64,
-    pub resize: i32,
 }
 
 pub(crate) struct Session {
@@ -343,7 +335,7 @@ impl Engine {
         self.s.log.recording = on;
     }
 
-    /// 溜まった入力の記録の出来事を取り出す（出来事を作る処理は手順 8）
+    /// 溜まった入力の記録の出来事を取り出す
     pub fn drain_events(&mut self) -> Vec<InputEvent> {
         std::mem::take(&mut self.s.log.events)
     }
@@ -477,6 +469,9 @@ impl Engine {
 
     pub fn handle(&mut self, input: KeyInput, now_ms: i64) -> EngineResult {
         self.s.log.now = now_ms;
+        if self.log_active() {
+            self.log_input(&input);
+        }
         let mut result = match input {
             KeyInput::SetJapanese(on) => self.set_mode(on),
             KeyInput::ToggleJapanese => {
@@ -504,11 +499,13 @@ impl Engine {
         self.reset_inner();
     }
 
-    pub(crate) fn commit_all_inner(&mut self, _how: &str) -> Vec<ImeCommand> {
+    pub(crate) fn commit_all_inner(&mut self, how: &str) -> Vec<ImeCommand> {
         if let Phase::Emoji(e) = &self.phase {
             // 見えているとおり（`:` と打った名前）を確定する
             let text = self.composing_text();
             let shown = !e.matches.is_empty();
+            self.log_commit(&text, how, &[], None);
+            self.clear_log_input();
             self.end_emoji();
             self.append_left(&text);
             let mut out = vec![ImeCommand::Commit(text)];
@@ -529,6 +526,7 @@ impl Engine {
         let reading = self.reading();
         let was_converting = self.is_converting();
         let was_predicting = !self.c.predictions.is_empty();
+        let mut live_conv = None;
         if let Phase::Converting(cv) = &self.phase {
             if let Some(src) = &self.source {
                 for seg in &cv.segs {
@@ -545,13 +543,17 @@ impl Engine {
             for (surface, r) in pairs {
                 self.remember(&surface, &r, true);
             }
-        } else if let Some(conv) = self.conversion_of(&text) {
+        } else {
             // ライブ変換のまま確定したときは、その変換の文節を覚える
-            for s in &conv.segments {
-                self.remember(&s.surface, &s.reading, true);
+            live_conv = self.conversion_of(&text);
+            if let Some(conv) = &live_conv {
+                for s in &conv.segments {
+                    self.remember(&s.surface, &s.reading, true);
+                }
             }
         }
         self.remember(&text, &reading, false);
+        self.log_commit(&text, how, &reading, live_conv.as_ref());
         self.reset_inner();
         self.append_left(&text);
         let mut out = vec![ImeCommand::Commit(text)];
@@ -585,11 +587,6 @@ impl Engine {
         self.clear_log_input();
     }
 
-    pub(crate) fn clear_log_input(&mut self) {
-        self.s.log.resize = 0;
-        self.c.zenz_top = None;
-    }
-
     /// 確定した表記の読みを覚える（再変換用）
     fn remember(&mut self, surface: &[u16], r: &[u16], segment: bool) {
         if !self.s.remember_readings || surface.is_empty() || r.is_empty() || surface == r {
@@ -613,6 +610,8 @@ impl Engine {
             cmds.extend(self.commit_all_inner("mode"));
         }
         if self.s.japanese != on {
+            self.flush_direct_word("switch");
+            self.log_switch(on);
             self.s.japanese = on;
             cmds.push(ImeCommand::ModeChanged(on));
         }
@@ -635,9 +634,11 @@ impl Engine {
     /// キーはアプリへそのまま渡し、スニペットのキーが打ち終わったときだけ置き換える
     pub(crate) fn handle_direct(&mut self, input: KeyInput) -> EngineResult {
         let KeyInput::Text(c) = input else {
+            self.flush_direct_word("key");
             self.s.direct_typed.clear();
             return pass();
         };
+        self.log_direct_char(c);
         let prev = self.s.direct_typed.last().copied();
         self.s.direct_typed.push(c);
         if self.s.direct_typed.len() > MAX_TYPED {
@@ -777,6 +778,7 @@ impl Engine {
                 return done(vec![self.prediction_candidates(self.c.prediction_selected)]);
             }
             KeyInput::Escape => {
+                self.log_cancel("esc");
                 self.reset_inner();
                 return done(vec![ImeCommand::compose(Vec::new())]);
             }

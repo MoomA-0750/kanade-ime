@@ -95,7 +95,7 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 
 ## 入れていないもの
 
-- 設計 2 章の「外す」（再変換・readingOf、typoCorrections、日付、`DictionaryCandidateSource`、入力の記録の出来事、タップ補正・グライド、音声・host・スレッド）は手順 0〜4 のまま
+- 設計 2 章の「外す」のうち、再変換・readingOf、typoCorrections、タップ補正・グライド、音声・host・スレッドは手順 0〜4 のまま（`DictionaryCandidateSource`・日付・入力の記録の出来事は宿題 (1) で入れた。下）
 - 新しい依頼が古い依頼を止める仕組み・並べ替えのスレッドはフェーズ 3（kanade-host）。Rust は同期の口と `CancelHandle` だけ
 - `rank_predictions`（予測の並べ替え）と `generate`（並べ替え＋生成）は単体試験だけで、段②の記録には入っていない（eval-zenzai の方式が使わない）
 
@@ -111,11 +111,17 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 - 共通試験 `testdata/golden/engine-system.jsonl`（`desktop/GoldenSystem.kt`）: 手で書いた 24 場面（文 15・学習・ユーザー辞書・予測・英語・記号・日付・幅・語＋助詞・並べ替えの答え）とでたらめな列 30 場面（種 20261130）。**Rust で 54/54 一致（ステップ 2112、許した違い 0）**。engine 層の計は 296/296
 - 流し方: `KANADE_DICT_DIR=$D cargo run --release -p kanade-tool -- golden check`。記録の作り直しは `KANADE_DICT_DIR=$D ./gradlew :dictool:run --args="golden record $PWD/testdata/golden"`
 
+## フェーズ 3 の入口の宿題 (1) の後半（2026-11-30）: 入力の記録
+
+- `rust/crates/kanade-engine/src/log.rs`: Kotlin の `InputEngine` の「入力の記録」の節の写し（出来事 commit・cancel・switch・direct・fix・voice・voice_cmd、キーの並びと持ち越し、確定の直後の Backspace の 5 秒の窓、英字の語と鍵に見える語の捨て方、入力欄の種類と `limited`、前の文）。出来事は受け箱に積んで `drain_events()`。口は `set_recording`・`set_log_field(field, now)`・`set_log_source`・`set_log_by`・`flush_log(now)`・`log_voice(.., now)`・`log_voice_command(.., now)`・`reset_direct_typed(now)`。型は `InputEvent {t, ev, fields}`・`LogValue`・`LogField`・`FieldKind`・`looks_like_secret`
+- 共通試験 `testdata/golden/engine-log.jsonl`（`desktop/GoldenLog.kt`。手書き 17・でたらめ 60、出来事 570）。**Rust で 77/77 一致（ステップ 5392、許した違い 0）**。engine 層の計は 373/373。`log` を 1 か所わざと崩すと落ちることを確かめた
+- 既知の違い（記録に出ない）: 直接入力の語の区切りに使う `isLetterOrDigit` は、ASCII の外を Rust の `is_alphanumeric` で近似している（Java は L*・Nd、Rust は Nl・No・一部の結合文字も英数字に数える。例: ①・Ⅳ）。直接入力はほぼ ASCII なので後回し。場面には入れていない
+- JSON Lines に書き出す部分（Kotlin の `InputLogWriter`・欄の順の `toJson`）は host の側なのでフェーズ 3
+
 ## 次にやること
 
-1. 宿題 (1) の後半: 入力の記録の出来事（`t` が正の場面と `log` の欄、Rust に kanade-log 相当）
-2. 宿題 (2)〜(4)（decisions.md 2026-11-27 関門A の判断）
-3. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
+1. 宿題 (2)〜(4)（decisions.md 2026-11-27 関門A の判断）
+2. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
 
 ## 実機（Fold 7、arm64 Android）での確かめ（2026-11-28）
 

@@ -10,15 +10,21 @@ fn engine_layer_matches_kotlin() {
     let files = golden_files(&root);
     let (mut scenes, mut matched, mut unsupported) = (0, 0, 0);
     let mut diffs = Vec::new();
+    let mut log_scenes = 0;
     for f in &files {
         let rep = check_golden_file(f, &allowed).unwrap();
+        if rep.name == "engine-log.jsonl" {
+            log_scenes = rep.scenes;
+        }
         scenes += rep.scenes;
         matched += rep.matched;
         unsupported += rep.unsupported;
         assert_eq!(rep.skipped, 0, "{}", rep.summary());
         diffs.extend(rep.diffs.iter().map(|d| format!("{}\n{d}", rep.summary())));
     }
-    assert!(scenes >= 296, "engine の層の場面が少ない: {scenes}");
+    assert!(scenes >= 373, "engine の層の場面が少ない: {scenes}");
+    // 入力の記録の場面（各ステップの log まで比べる）
+    assert!(log_scenes >= 77, "入力の記録の場面が少ない: {log_scenes}");
     assert_eq!(
         matched,
         scenes,

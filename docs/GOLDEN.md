@@ -81,6 +81,10 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 | `reset` / `ctx` | なし / `left`・`right`（入れる値そのもの。host は切り詰めてから入れる） | `reset` / `leftContext`・`rightContext` を入れる |
 | `rerank` / `predRank` | `id`・`ranked`（答え） | `onReranked` / `onPredictionsRanked` |
 | `settings` / `clearRerankCache` / `snippets` | `settings`（全欄） / なし / `snippets`（行の配列） | 設定の差し替え（並べ替えの覚えも捨てる） / 覚えを捨てる / スニペットの差し替え |
+| `field` | `kind`（`normal`・`secret`・`nolearn`・`unknown`）・`app`・`fld`・`limited` | `logField` を入れる（違えば溜めたものを書き出す。Rust は `set_log_field`） |
+| `flush` / `resetDirect` | なし | `flushLog` / `resetDirectTyped` |
+| `source` / `by` | `src` / `by` | `logSource` / `logBy`（Rust は `set_log_source`・`set_log_by`） |
+| `voice` / `voiceCmd` | `mode`・`model`・`text`・`audioMs` / `cmd` | `logVoice` / `logVoiceCommand` |
 
 - 本物の辞書（`dict: system`、`engine-system.jsonl`。作るのは `desktop/GoldenSystem.kt`）: `KANADE_DICT_DIR`（`scripts/rust-dict-prepare.sh` で展開したもの）の `system.kdic`・`connection.kcon`・`pos.kpos`・`symbol.ksym`・`emoji.ksym`・`english.ksym` で、デスクトップ版と同じ `DictionaryCandidateSource` を組む。`sha256` が今の辞書と違えば失敗。`now` は日付の候補の時刻（固定）、`userDict` はユーザー辞書の行、学習は空から場面の中だけ。打ち間違いの直しと逆引きは入れない。辞書が無いとき、Kotlin は飛ばして数を出し（`./gradlew :desktop:test` を辞書なしで流せるように）、Rust は飛ばしに数えて失敗にする。記録の作り直し（`golden record`）は辞書があるときだけこのファイルを書き直す
 - 各ステップの `cmds` はそのとき出た命令の全部（言語モデルへの依頼も命令の 1 つとして順に入る。`req` は無い）。`handle` の op だけ `consumed` を持つ。命令は全欄を既定値なしで書く:
@@ -88,7 +92,8 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
   - `{"c":"cands","candidates":[…],"selected","anchor","labels":[…],"prediction"}`（`labels` は空の配列と、`null` を含む配列を区別する）
   - `{"c":"replace","expected","typed","replacement"}`
   - `{"c":"rerank","id","left","reading","candidates":[…],"right","sentence"}`、`{"c":"predRank","id","left","items":[[読み,表記],…]}`
-- `t`（時刻）は予約のまま。書かないときは 0。入力の記録の出来事（`log`）を比べる場面は `t` を正の値で書く（Kotlin は `logStart > 0` を「未設定」の印にしているため）
+- `t`: そのステップの時刻（ミリ秒。Kotlin の `clock()` が返す値、Rust の `now_ms`）。書かないときは 0。入力の記録を取る場面は正の値で書く（Kotlin は `logStart > 0` を「未設定」の印にしているため）
+- 入力の記録（`engine-log.jsonl`。作るのは `desktop/GoldenLog.kt`）: 場面に `"record":true` があれば、記録の受け口を付けて流し（Kotlin は `recorder`、Rust は `set_recording(true)`）、各ステップに `log`（そのステップで出た出来事を順に。空の配列も書く）を持つ。出来事は `{"ev":…, 欄…}` で、`t`（ステップの `t` と同じ）と `seq` を除いた全欄（`fix` の `ref` は seq を指すので、seq の数え方はそこで確かめる）。欄の順は比べない。`log` の違いは `allowed.json` で許さない。手書き 17 場面（確定のきっかけ・持ち越し・取り消し・切り替え・英字の語と鍵に見える語・確定の直後の Backspace の窓・入力欄の種類と `limited`・前の文・言語モデルの 1 位・文節の伸び縮み・絵文字・予測・音声・キーの印・256 の上限・左の文脈・辞書なし）と、記録の op も混ぜたでたらめな列（`logfuzz-*`、種 20261130、60 場面×60 op。時刻の飛びに 5 秒の窓の前後を入れる）
 - 記録の作り方は 2 通り:
   1. host の場面（seeds・fuzz）を流し、`EngineHost` がエンジンを呼んだ順を記録の口（`engineTap`）で拾う（`engine-seeds.jsonl`・`engine-fuzz.jsonl`）。拾うのは `key`・`commitall`・`ctx`（入力中でなく実際に入れたときだけ、切り詰めた後の値）・`reset`・`focus` の始めのモード・`mode`・`select`・別の入力欄へ移ったときの `reset`・切断（`bye`）の `reset`。音声（VoiceSession）からの呼び出しは拾わない
   2. engine 専用の場面（`engine-special.jsonl`）と、答えも混ぜたでたらめな列（`engine-efuzz.jsonl`、種 20261127、100 場面×40 op。最新の id・古い id・どの依頼でもない id・空・候補に無い文字・前後が合わない文節の答え・重ねた答え、`commitAll`・`reset`・`ctx`・設定と覚えの差し替えを混ぜる。片割れの代用対が出た場面は捨てて、同じ乱数の続きで作り直す）。場面の定義は `desktop/GoldenEngine.kt`
@@ -100,8 +105,7 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 
 ### 予約（今は書かない。足すとき形を変えない）
 
-- `t`: ステップの仮の時刻（ミリ秒）。音声（押し分け）・入力の記録（`fix` の秒数）を足すとき、時計を入力と一緒に渡す
-- `log`: 出てきた入力の記録の出来事（時刻と通し番号を除く）
+- host の層の `t`: 音声（押し分け）を足すとき、時計を入力と一緒に渡す（engine の層の `t`・`log` は上の本文）
 - `settings` の新しい欄（日英混在 `mixed_input` など）は、足すだけで形を変えない
 
 ## 一致の基準
@@ -123,7 +127,8 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 2. `fuzz-*`: 固定した種の乱数で作ったでたらめなキー列。100 場面×30 キー（`FuzzTest` の 3000 回をそのまま記録しない）。乱数は記録を作る Kotlin の側だけで使い、記録には打ったキー（`send`）だけを書く
 3. `eval-*`: 評価セット（`eval/daily*.tsv`）の読みをローマ字にして打ったもの（`dict: system`）。辞書が無いときは飛ばし、飛ばした数を出す
 4. `engine` の層（フェーズ 2）: host の seeds・fuzz から作ったもの、engine 専用（`lm-*` など）、答えを混ぜたでたらめな列（`efuzz-*`）
-5. （後のフェーズ）`voice-*`・`log` つき
+5. `log-*`・`logfuzz-*`（入力の記録つき。`engine-log.jsonl`）
+6. （後のフェーズ）`voice-*`
 
 ## 作り方と流し方
 

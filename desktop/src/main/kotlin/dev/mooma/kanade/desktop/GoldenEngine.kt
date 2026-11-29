@@ -6,6 +6,9 @@ import dev.mooma.kanade.core.InputEngine
 import dev.mooma.kanade.core.KeyInput
 import dev.mooma.kanade.core.WidthTarget
 import dev.mooma.kanade.core.dict.Snippets
+import dev.mooma.kanade.core.log.FieldKind
+import dev.mooma.kanade.core.log.InputEvent
+import dev.mooma.kanade.core.log.LogField
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -29,6 +32,22 @@ object GoldenEngine {
         data class Settings(val settings: EngineSettings) : Op
         data object ClearRerankCache : Op
         data class SetSnippets(val lines: List<String>) : Op
+
+        // 入力の記録（場面の `record` が true のときだけ意味がある。docs/GOLDEN.md「入力の記録」）
+        /** `logField` を入れる（違えば溜めたものを書き出す） */
+        data class Field(val field: LogField) : Op
+        /** `flushLog` */
+        data object Flush : Op
+        /** `logSource`（hw・soft・flick・glide・voice） */
+        data class Source(val src: String) : Op
+        /** `logBy`（`switch` のきっかけ） */
+        data class By(val by: String) : Op
+        /** `logVoice` */
+        data class Voice(val mode: String, val model: String, val text: String, val audioMs: Long) : Op
+        /** `logVoiceCommand` */
+        data class VoiceCmd(val cmd: String) : Op
+        /** `resetDirectTyped` */
+        data object ResetDirect : Op
     }
 
     /**
@@ -53,10 +72,25 @@ object GoldenEngine {
         val ops: List<Op>,
         /** host の場面から作ったなら、その場面（`ファイル:id`） */
         val from: String = "",
+        /** 入力の記録を取るか（取るなら各ステップに `log` を書く） */
+        val record: Boolean = false,
+        /** 各 op の時刻（ms。空なら全部 0） */
+        val times: List<Long> = emptyList(),
     )
 
-    /** [consumed] は `handle` のときだけ（ほかは null） */
-    class Step(val op: Op, val cmds: List<ImeCommand>, val consumed: Boolean?)
+    /** [consumed] は `handle` のときだけ（ほかは null）。[log] は記録を取る場面だけ（取らなければ null） */
+    class Step(val op: Op, val cmds: List<ImeCommand>, val consumed: Boolean?, val t: Long = 0, val log: List<InputEvent>? = null)
+
+    /** エンジンと、時計・記録の受け口 */
+    class Box(val engine: InputEngine, val record: Boolean) {
+        var now = 0L
+        val events = mutableListOf<InputEvent>()
+
+        init {
+            engine.clock = { now }
+            if (record) engine.recorder = { events += it }
+        }
+    }
 
     fun newEngine(dict: Dict, settings: EngineSettings, snippets: List<String>): InputEngine {
         val source = when (dict.kind) {
@@ -66,6 +100,14 @@ object GoldenEngine {
             else -> error("辞書 ${dict.kind} はまだ流せない")
         }
         return InputEngine(settings, source).apply { if (snippets.isNotEmpty()) this.snippets = Snippets.parse(snippets.joinToString("\n")) }
+    }
+
+    /** 時刻 [t] で op を 1 つ流す（出た記録の出来事も拾う） */
+    fun apply(box: Box, op: Op, t: Long): Step {
+        box.now = t
+        box.events.clear()
+        val s = apply(box.engine, op)
+        return Step(op, s.cmds, s.consumed, t, if (box.record) box.events.toList() else null)
     }
 
     fun apply(engine: InputEngine, op: Op): Step = when (op) {
@@ -82,12 +124,19 @@ object GoldenEngine {
         is Op.Settings -> Step(op, emptyList<ImeCommand>().also { engine.settings = op.settings }, null)
         Op.ClearRerankCache -> Step(op, emptyList<ImeCommand>().also { engine.clearRerankCache() }, null)
         is Op.SetSnippets -> Step(op, emptyList<ImeCommand>().also { engine.snippets = Snippets.parse(op.lines.joinToString("\n")) }, null)
+        is Op.Field -> Step(op, emptyList<ImeCommand>().also { engine.logField = op.field }, null)
+        Op.Flush -> Step(op, emptyList<ImeCommand>().also { engine.flushLog() }, null)
+        is Op.Source -> Step(op, emptyList<ImeCommand>().also { engine.logSource = op.src }, null)
+        is Op.By -> Step(op, emptyList<ImeCommand>().also { engine.logBy = op.by }, null)
+        is Op.Voice -> Step(op, emptyList<ImeCommand>().also { engine.logVoice(op.mode, op.model, op.text, op.audioMs) }, null)
+        is Op.VoiceCmd -> Step(op, emptyList<ImeCommand>().also { engine.logVoiceCommand(op.cmd) }, null)
+        Op.ResetDirect -> Step(op, emptyList<ImeCommand>().also { engine.resetDirectTyped() }, null)
     }
 
     /** 素の [InputEngine] に op を流す */
     fun run(scene: Scene): List<Step> {
-        val engine = newEngine(scene.dict, scene.settings, scene.snippets)
-        return scene.ops.map { apply(engine, it) }
+        val box = Box(newEngine(scene.dict, scene.settings, scene.snippets), scene.record)
+        return scene.ops.mapIndexed { i, op -> apply(box, op, scene.times.getOrElse(i) { 0L }) }
     }
 
     // ---- host の場面から ----
@@ -115,15 +164,28 @@ object GoldenEngine {
     // ---- engine 専用の場面を作る道具 ----
 
     /** エンジンを動かしながら op を積む（言語モデルの答えは、出た依頼を見て決める） */
-    class Builder(val dict: Dict, val settings: EngineSettings, val snippets: List<String> = emptyList()) {
-        val engine = newEngine(dict, settings, snippets)
+    class Builder(val dict: Dict, val settings: EngineSettings, val snippets: List<String> = emptyList(), val record: Boolean = false) {
+        private val box = Box(newEngine(dict, settings, snippets), record)
+        val engine get() = box.engine
         val ops = mutableListOf<Op>()
+        val times = mutableListOf<Long>()
         val reranks = mutableListOf<ImeCommand.RequestRerank>()
         val preds = mutableListOf<ImeCommand.RequestPredictionRank>()
 
+        /** 次の op の時刻（記録を取る場面は正の値で始め、op ごとに [step] ずつ進める。記録を取らない場面は 0 のまま） */
+        var now = if (record) 1_000_000L else 0L
+        var step = if (record) 10L else 0L
+
+        /** 時計を [ms] 進める */
+        fun later(ms: Long) {
+            now += ms
+        }
+
         fun op(o: Op): Step {
-            val s = apply(engine, o)
+            val s = apply(box, o, now)
             ops += o
+            times += now
+            now += step
             for (c in s.cmds) {
                 if (c is ImeCommand.RequestRerank) reranks += c
                 if (c is ImeCommand.RequestPredictionRank) preds += c
@@ -143,7 +205,8 @@ object GoldenEngine {
         fun answerReversed() = rerank(lastRerank.id, lastRerank.candidates.reversed())
     }
 
-    internal fun scene(id: String, spec: String, note: String, b: Builder) = Scene(id, spec, note, b.dict, b.settings, b.snippets, b.ops.toList())
+    internal fun scene(id: String, spec: String, note: String, b: Builder) =
+        Scene(id, spec, note, b.dict, b.settings, b.snippets, b.ops.toList(), record = b.record, times = if (b.record) b.times.toList() else emptyList())
 
     internal fun build(dict: Dict = Dict("fake"), settings: EngineSettings = EngineSettings(), snippets: List<String> = emptyList(), block: Builder.() -> Unit) =
         Builder(dict, settings, snippets).apply { input(KeyInput.SetJapanese(true)) }.apply(block)
@@ -481,10 +544,34 @@ object GoldenEngine {
             is Op.Settings -> JSONObject().put("op", "settings").put("settings", Golden.settingsJson(op.settings))
             Op.ClearRerankCache -> JSONObject().put("op", "clearRerankCache")
             is Op.SetSnippets -> JSONObject().put("op", "snippets").put("snippets", JSONArray(op.lines))
+            is Op.Field -> JSONObject().put("op", "field").put("kind", op.field.kind.name.lowercase()).put("app", op.field.app)
+                .put("fld", op.field.fld).put("limited", op.field.limited)
+            Op.Flush -> JSONObject().put("op", "flush")
+            is Op.Source -> JSONObject().put("op", "source").put("src", op.src)
+            is Op.By -> JSONObject().put("op", "by").put("by", op.by)
+            is Op.Voice -> JSONObject().put("op", "voice").put("mode", op.mode).put("model", op.model).put("text", op.text).put("audioMs", op.audioMs)
+            is Op.VoiceCmd -> JSONObject().put("op", "voiceCmd").put("cmd", op.cmd)
+            Op.ResetDirect -> JSONObject().put("op", "resetDirect")
         }
+        if (s.t != 0L) o.put("t", s.t)
         o.put("cmds", JSONArray(s.cmds.map { cmdJson(it) }))
         if (s.consumed != null) o.put("consumed", s.consumed)
+        if (s.log != null) o.put("log", JSONArray(s.log.map { eventJson(it) }))
         return o
+    }
+
+    /** 入力の記録の出来事（`t` と `seq` を除く。docs/GOLDEN.md） */
+    fun eventJson(e: InputEvent): JSONObject {
+        val o = JSONObject().put("ev", e.ev)
+        for ((k, v) in e.fields) if (k != "seq") o.put(k, logValue(v))
+        return o
+    }
+
+    private fun logValue(v: Any?): Any = when (v) {
+        null -> JSONObject.NULL
+        is Map<*, *> -> JSONObject().also { o -> v.forEach { (k, x) -> o.put(k as String, logValue(x)) } }
+        is List<*> -> JSONArray(v.map { logValue(it) })
+        else -> v
     }
 
     fun toJson(scene: Scene, steps: List<Step>): String {
@@ -497,6 +584,7 @@ object GoldenEngine {
             .put("dict", dict).put("settings", Golden.settingsJson(scene.settings)).put("snippets", JSONArray(scene.snippets))
             .put("userDict", JSONArray()).put("steps", JSONArray(steps.map { stepJson(it) }))
         if (scene.from.isNotEmpty()) o.put("from", scene.from)
+        if (scene.record) o.put("record", true)
         return o.toString()
     }
 
@@ -524,30 +612,45 @@ object GoldenEngine {
         "settings" -> Op.Settings(Golden.settingsOf(s.getJSONObject("settings")))
         "clearRerankCache" -> Op.ClearRerankCache
         "snippets" -> Op.SetSnippets(s.getJSONArray("snippets").strings())
+        "field" -> Op.Field(LogField(FieldKind.valueOf(s.getString("kind").uppercase()), s.getString("app"), s.getString("fld"), s.getBoolean("limited")))
+        "flush" -> Op.Flush
+        "source" -> Op.Source(s.getString("src"))
+        "by" -> Op.By(s.getString("by"))
+        "voice" -> Op.Voice(s.getString("mode"), s.getString("model"), s.getString("text"), s.getLong("audioMs"))
+        "voiceCmd" -> Op.VoiceCmd(s.getString("cmd"))
+        "resetDirect" -> Op.ResetDirect
         else -> error("知らない op: $op")
     }
 
     /** 記録の 1 行の場面だけ（dictool の bench-engine 用。org.json の型を外へ出さない） */
     fun parseScene(line: String): Scene = parse(line).first
 
-    /** 記録の 1 行を、場面と、記録したステップ（`cmds` は JSON のまま）に分ける */
-    fun parse(line: String): Pair<Scene, List<Pair<List<JSONObject>, Boolean?>>> {
+    /** 記録したステップ（`cmds`・`log` は JSON のまま。`log` は記録を取る場面だけ） */
+    class Recorded(val cmds: List<JSONObject>, val consumed: Boolean?, val log: List<JSONObject>?)
+
+    /** 記録の 1 行を、場面と、記録したステップに分ける */
+    fun parse(line: String): Pair<Scene, List<Recorded>> {
         val j = JSONObject(line)
         require(j.getInt("v") == Golden.VERSION) { "版が違う: ${j.getInt("v")}" }
         require(j.getString("layer") == "engine") { "層 ${j.getString("layer")} は engine ではない" }
         val d = j.getJSONObject("dict")
         val arr = j.getJSONArray("steps")
         val ops = mutableListOf<Op>()
-        val recorded = mutableListOf<Pair<List<JSONObject>, Boolean?>>()
+        val times = mutableListOf<Long>()
+        val recorded = mutableListOf<Recorded>()
         for (i in 0 until arr.length()) {
             val s = arr.getJSONObject(i)
             ops += opOf(s)
+            times += s.optLong("t", 0L)
             val cmds = s.getJSONArray("cmds")
-            recorded += (0 until cmds.length()).map { cmds.getJSONObject(it) } to (if (s.has("consumed")) s.getBoolean("consumed") else null)
+            val log = s.optJSONArray("log")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+            recorded += Recorded((0 until cmds.length()).map { cmds.getJSONObject(it) }, if (s.has("consumed")) s.getBoolean("consumed") else null, log)
         }
+        val record = j.optBoolean("record", false)
         val scene = Scene(
             j.getString("id"), j.optString("spec"), j.optString("note"), dictOf(d),
             Golden.settingsOf(j.getJSONObject("settings")), j.getJSONArray("snippets").strings(), ops, j.optString("from"),
+            record, if (times.any { it != 0L }) times else emptyList(),
         )
         return scene to recorded
     }
@@ -571,11 +674,12 @@ object GoldenEngine {
         write("engine-fuzz.jsonl", recordFromHost("fuzz.jsonl", GoldenSeeds.fuzz()))
         write("engine-special.jsonl", recordScenes(specials()))
         write("engine-efuzz.jsonl", recordScenes(fuzz()))
+        write("engine-log.jsonl", recordScenes(GoldenLog.scenes()))
         // 本物の辞書の場面は、辞書があるとき（KANADE_DICT_DIR）だけ作り直す。無ければ前の記録を残す
         if (GoldenSystem.available()) write("engine-system.jsonl", recordScenes(GoldenSystem.scenes()))
     }
 
     /** 記録を作り直したときの行（毎回同じになるかを確かめる） */
     fun recordAll(): List<String> = recordFromHost("seeds.jsonl", GoldenSeeds.seeds()) + recordFromHost("fuzz.jsonl", GoldenSeeds.fuzz()) +
-        recordScenes(specials()) + recordScenes(fuzz())
+        recordScenes(specials()) + recordScenes(fuzz()) + recordScenes(GoldenLog.scenes())
 }

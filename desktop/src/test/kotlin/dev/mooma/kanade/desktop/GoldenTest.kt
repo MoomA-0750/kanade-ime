@@ -59,13 +59,14 @@ class GoldenTest {
             val now = GoldenEngine.run(scene)
             assertEquals(recorded.size, now.size, scene.id)
             for ((i, pair) in recorded.zip(now).withIndex()) {
-                assertEquals(pair.first.first.map { it.toString() }, pair.second.cmds.map { GoldenEngine.cmdJson(it).toString() }, "${scene.id} step $i cmds")
-                assertEquals(pair.first.second, pair.second.consumed, "${scene.id} step $i consumed")
+                assertEquals(pair.first.cmds.map { it.toString() }, pair.second.cmds.map { GoldenEngine.cmdJson(it).toString() }, "${scene.id} step $i cmds")
+                assertEquals(pair.first.consumed, pair.second.consumed, "${scene.id} step $i consumed")
+                assertEquals(pair.first.log?.map { it.toString() }, pair.second.log?.map { GoldenEngine.eventJson(it).toString() }, "${scene.id} step $i log")
             }
             scenes++
         }
         if (skipped > 0) println("engine 層: 本物の辞書の場面 $skipped を飛ばした（KANADE_DICT_DIR が無い）")
-        assertTrue(scenes >= 240, "engine 層の場面が少ない: $scenes")
+        assertTrue(scenes >= 319, "engine 層の場面が少ない: $scenes")
     }
 
     @Test

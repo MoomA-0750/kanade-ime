@@ -125,6 +125,8 @@ impl Engine {
     /// 予測の候補を確定する
     pub(crate) fn commit_prediction(&mut self, index: usize) -> EngineResult {
         let text = self.c.predictions[index].clone();
+        let reading = self.composing_reading();
+        self.log_commit(&text, "prediction", &reading, None);
         self.reset_inner();
         self.append_left(&text);
         done(vec![ImeCommand::Commit(text), ImeCommand::HideCandidates])

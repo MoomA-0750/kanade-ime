@@ -250,10 +250,3 @@ pub trait CandidateSource: Send + Sync {
         false
     }
 }
-
-/// 入力の記録の出来事（手順 8 で中身を作る。今は受け箱の口だけ）
-#[derive(Clone, Debug, PartialEq)]
-pub struct InputEvent {
-    pub t: i64,
-    pub ev: String,
-}

@@ -108,6 +108,7 @@ impl Engine {
         self.s.emoji_recent.insert(0, e.clone());
         self.s.emoji_recent.truncate(MAX_RECENT);
         self.append_left(&e);
+        self.log_commit(&e, "emoji", &[], None);
         self.clear_log_input();
         self.s.direct_typed.clear();
         done(vec![ImeCommand::Commit(e), ImeCommand::HideCandidates])

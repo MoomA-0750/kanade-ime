@@ -10,10 +10,12 @@ pub mod dict_source;
 mod emoji;
 pub mod engine;
 pub mod fake;
+pub mod log;
 mod predict;
 pub mod types;
 
 pub use engine::{Engine, Source, MAX_CONTEXT};
 pub use dict_source::{DateCandidates, DateTime, DictSource, EnglishSpelling};
 pub use fake::FakeSource;
+pub use log::{looks_like_secret, FieldKind, InputEvent, LogField, LogValue};
 pub use types::*;
