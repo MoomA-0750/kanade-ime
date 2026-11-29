@@ -1,0 +1,575 @@
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000510,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"<かん><じ>","reading":"かんじ","keys":"kanji{SP}{SP}{R}{SP}{ENT}","ctx":"","conv":true,"segs":[{"r":"かん","s":"<かん>","i":1,"moved":true},{"r":"じ","s":"<じ>","i":1,"moved":true}],"dict_top":"{かん}{じ}","zenz":"none","resize":0,"ms":490}
+{"t":1000550,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{あい}{う}","reading":"あいう","keys":"aiu{ENT}","ctx":"<かん><じ>","conv":false,"segs":[{"r":"あい","s":"{あい}","i":0,"moved":false},{"r":"う","s":"{う}","i":0,"moved":false}],"dict_top":"{あい}{う}","zenz":"none","resize":0,"ms":30}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000040,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{か}","reading":"か","keys":"ka","ctx":"","conv":false,"segs":[{"r":"か","s":"{か}","i":0,"moved":false}],"dict_top":"{か}","zenz":"none","resize":0,"ms":20}
+{"t":1000070,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{き}","reading":"き","keys":"ki","ctx":"{か}","conv":false,"segs":[{"r":"き","s":"{き}","i":0,"moved":false}],"dict_top":"{き}","zenz":"none","resize":0,"ms":20}
+{"t":1000100,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"mode","text":"{く}","reading":"く","keys":"k","ctx":"{か}{き}","conv":false,"segs":[{"r":"く","s":"{く}","i":0,"moved":false}],"dict_top":"{く}","zenz":"none","resize":0,"ms":20}
+{"t":1000100,"ev":"switch","seq":5,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"{か}{き}{く}"}
+{"t":1000110,"ev":"switch","seq":6,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"{か}{き}{く}"}
+{"t":1000140,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"{け}","reading":"け","keys":"ke","ctx":"{か}{き}{く}","conv":false,"segs":[{"r":"け","s":"{け}","i":0,"moved":false}],"dict_top":"{け}","zenz":"none","resize":0,"ms":20}
+{"t":1000180,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","fld":"text","how":"select","text":"<こ>","reading":"こ","keys":"ko{SP}{#1}","ctx":"{か}{き}{く}{け}","conv":true,"segs":[{"r":"こ","s":"<こ>","i":1,"moved":true}],"dict_top":"{こ}","zenz":"none","resize":0,"ms":30}
+{"t":1000230,"ev":"commit","seq":9,"app":"com.example.notes","src":"hw","fld":"text","how":"snippet","text":"{さ}","reading":"さ","keys":"saka@","ctx":"{か}{き}{く}{け}<こ>","conv":false,"segs":[{"r":"さ","s":"{さ}","i":0,"moved":false}],"dict_top":"{さ}","zenz":"none","resize":0,"ms":40}
+{"t":1000290,"ev":"commit","seq":10,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{さし}","reading":"さし","keys":"sasi{SP}","ctx":"{か}{き}{く}{け}<こ>{さ}かあっと","conv":true,"segs":[{"r":"さし","s":"{さし}","i":0,"moved":false}],"dict_top":"{さし}","zenz":"none","resize":0,"ms":50}
+{"t":1000310,"ev":"commit","seq":11,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{す}","reading":"す","keys":"su{ENT}","ctx":"{か}{き}{く}{け}<こ>{さ}かあっと{さし}","conv":false,"segs":[{"r":"す","s":"{す}","i":0,"moved":false}],"dict_top":"{す}","zenz":"none","resize":0,"ms":20}
+{"t":1000390,"ev":"commit","seq":12,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"<あい>{うえ}{お}","reading":"あいうえお","keys":"aiueo{SP}2{ENT}","ctx":"{か}{き}{く}{け}<こ>{さ}かあっと{さし}{す}","conv":true,"segs":[{"r":"あい","s":"<あい>","i":1,"moved":true},{"r":"うえ","s":"{うえ}","i":0,"moved":false},{"r":"お","s":"{お}","i":0,"moved":false}],"dict_top":"{あい}{うえ}{お}","zenz":"none","resize":0,"ms":70}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000060,"ev":"cancel","seq":2,"app":"com.example.notes","src":"hw","fld":"text","reading":"かな","keys":"kana{ESC}","how":"esc"}
+{"t":1000130,"ev":"cancel","seq":3,"app":"com.example.notes","src":"hw","fld":"text","reading":"かな","keys":"kana{SP}{ESC}{ESC}","how":"esc"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000090,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{にほ}{んご}","reading":"にほんご","keys":"nihongo{ENT}","ctx":"","conv":false,"segs":[{"r":"にほ","s":"{にほ}","i":0,"moved":false},{"r":"んご","s":"{んご}","i":0,"moved":false}],"dict_top":"{にほ}{んご}","zenz":"none","resize":0,"ms":70}
+{"t":1000100,"ev":"switch","seq":3,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"{にほ}{んご}"}
+{"t":1000150,"ev":"direct","seq":4,"app":"com.example.notes","src":"hw","fld":"text","text":"push","end":"space"}
+{"t":1000180,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","fld":"text","text":"to","end":"space"}
+{"t":1000350,"ev":"direct","seq":6,"app":"com.example.notes","src":"hw","fld":"text","text":"it's","end":"space"}
+{"t":1000390,"ev":"direct","seq":7,"app":"com.example.notes","src":"hw","fld":"text","text":"ok","end":"punct"}
+{"t":1000430,"ev":"direct","seq":8,"app":"com.example.notes","src":"hw","fld":"text","text":"x_y","end":"key"}
+{"t":1000630,"ev":"direct","seq":9,"app":"com.example.notes","src":"hw","fld":"text","text":"token","end":"space"}
+{"t":1000770,"ev":"direct","seq":10,"app":"com.example.notes","src":"hw","fld":"text","text":"a","end":"punct"}
+{"t":1000770,"ev":"direct","seq":11,"app":"com.example.notes","src":"hw","fld":"text","text":"b","end":"switch"}
+{"t":1000770,"ev":"switch","seq":12,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"k-abcdefgh12 token Ab1!xyzw9 a:b"}
+{"t":1000790,"ev":"switch","seq":13,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"focus","before":"k-abcdefgh12 token Ab1!xyzw9 a:b"}
+{"t":1000860,"ev":"direct","seq":14,"app":"com.example.notes","src":"hw","fld":"text","text":"hello","end":"space"}
+{"t":1000920,"ev":"direct","seq":15,"app":"com.example.notes","src":"hw","fld":"text","text":"world","end":"field"}
+{"t":1000980,"ev":"direct","seq":16,"app":"com.example.notes","src":"hw","fld":"text","text":"again","end":"flush"}
+{"t":1001000,"ev":"switch","seq":17,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"en Ab1!xyzw9 a:bhello worldagain"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000060,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{かな}","reading":"かな","keys":"kana{ENT}","ctx":"","conv":false,"segs":[{"r":"かな","s":"{かな}","i":0,"moved":false}],"dict_top":"{かな}","zenz":"none","resize":0,"ms":40}
+{"t":1000400,"ev":"fix","seq":3,"app":"com.example.notes","src":"hw","fld":"text","ref":2,"bs":3,"ms":330}
+{"t":1000420,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{き}","reading":"き","keys":"ki{ENT}","ctx":"{かな}","conv":false,"segs":[{"r":"き","s":"{き}","i":0,"moved":false}],"dict_top":"{き}","zenz":"none","resize":0,"ms":20}
+{"t":1006460,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{く}","reading":"く","keys":"{BS}ku{ENT}","ctx":"{かな}{き}","conv":false,"segs":[{"r":"く","s":"{く}","i":0,"moved":false}],"dict_top":"{く}","zenz":"none","resize":0,"ms":30}
+{"t":1006480,"ev":"fix","seq":6,"app":"com.example.notes","src":"hw","fld":"text","ref":5,"bs":1,"ms":10}
+{"t":1006510,"ev":"commit","seq":7,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{け}","reading":"け","keys":"ke{ENT}","ctx":"{かな}{き}{く}","conv":false,"segs":[{"r":"け","s":"{け}","i":0,"moved":false}],"dict_top":"{け}","zenz":"none","resize":0,"ms":20}
+{"t":1006530,"ev":"fix","seq":8,"app":"com.example.chat","src":"hw","fld":"message","ref":7,"bs":1,"ms":10}
+{"t":1006530,"ev":"voice","seq":9,"app":"com.example.chat","src":"voice","fld":"message","mode":"hold","model":"small","text":"こんにちは","audio_ms":1200}
+{"t":1006560,"ev":"commit","seq":10,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{こ}","reading":"こ","keys":"ko{ENT}","ctx":"{かな}{き}{く}{け}","conv":false,"segs":[{"r":"こ","s":"{こ}","i":0,"moved":false}],"dict_top":"{こ}","zenz":"none","resize":0,"ms":20}
+{"t":1006580,"ev":"fix","seq":11,"app":"com.example.chat","src":"hw","fld":"message","ref":10,"bs":1,"ms":10}
+{"t":1006580,"ev":"switch","seq":12,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":"{け}こんにちは{こ}"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000040,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{か}","reading":"か","keys":"ka{ENT}","ctx":"","conv":false,"segs":[{"r":"か","s":"{か}","i":0,"moved":false}],"dict_top":"{か}","zenz":"none","resize":0,"ms":20}
+{"t":1000240,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"{さ}","reading":"さ","ctx":"{か}{き}{け}{こ}","conv":true,"segs":[{"r":"さ","s":"{さ}","i":0,"moved":false}],"dict_top":"{さ}","zenz":"none","resize":0}
+{"t":1000280,"ev":"switch","seq":4,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"{さ}"}
+{"t":1000360,"ev":"switch","seq":5,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":"{さ}"}
+{"t":1000390,"ev":"commit","seq":6,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"{す}","reading":"す","ctx":"{か}{き}{け}{こ}{さ}","conv":false,"segs":[{"r":"す","s":"{す}","i":0,"moved":false}],"dict_top":"{す}","zenz":"none","resize":0}
+{"t":1000410,"ev":"fix","seq":7,"app":"org.gnome.Terminal","src":"hw","ref":6,"bs":1,"ms":10}
+{"t":1000440,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{せ}","reading":"せ","keys":"se{ENT}","ctx":"{か}{き}{け}{こ}{さ}{す}","conv":false,"segs":[{"r":"せ","s":"{せ}","i":0,"moved":false}],"dict_top":"{せ}","zenz":"none","resize":0,"ms":20}
+{"t":1000480,"ev":"commit","seq":9,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{そ}","reading":"そ","keys":"so{ENT}","ctx":"{か}{き}{け}{こ}{さ}{す}{せ}","conv":false,"segs":[{"r":"そ","s":"{そ}","i":0,"moved":false}],"dict_top":"{そ}","zenz":"none","resize":0,"ms":20}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000170,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{あい}{うえ}{おか}{きく}{けこ}","reading":"あいうえおかきくけこ","keys":"aiueokakikukeko{ENT}","ctx":"","conv":false,"segs":[{"r":"あい","s":"{あい}","i":0,"moved":false},{"r":"うえ","s":"{うえ}","i":0,"moved":false},{"r":"おか","s":"{おか}","i":0,"moved":false},{"r":"きく","s":"{きく}","i":0,"moved":false},{"r":"けこ","s":"{けこ}","i":0,"moved":false}],"dict_top":"{あい}{うえ}{おか}{きく}{けこ}","zenz":"none","resize":0,"ms":150}
+{"t":1000180,"ev":"switch","seq":3,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"{あい}{うえ}{おか}{きく}{けこ}"}
+{"t":1000190,"ev":"switch","seq":4,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"{あい}{うえ}{おか}{きく}{けこ}"}
+{"t":1000210,"ev":"switch","seq":5,"app":"com.example.notes","src":"hw","fld":"multiline","to":"en","by":"key","before":"{あい}{うえ}{おか}{きく}{けこ}"}
+{"t":1000230,"ev":"switch","seq":6,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1000340,"ev":"commit","seq":7,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{さし}{すせ}{そ}","reading":"さしすせそ","keys":"sasisuseso{ENT}","ctx":"{あい}{うえ}{おか}{きく}{けこ}","conv":false,"segs":[{"r":"さし","s":"{さし}","i":0,"moved":false},{"r":"すせ","s":"{すせ}","i":0,"moved":false},{"r":"そ","s":"{そ}","i":0,"moved":false}],"dict_top":"{さし}{すせ}{そ}","zenz":"none","resize":0,"ms":100}
+{"t":1000450,"ev":"commit","seq":8,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{たち}{つて}{と}","reading":"たちつてと","keys":"tatituteto{ENT}","ctx":"{あい}{うえ}{おか}{きく}{けこ}{さし}{すせ}{そ}","conv":false,"segs":[{"r":"たち","s":"{たち}","i":0,"moved":false},{"r":"つて","s":"{つて}","i":0,"moved":false},{"r":"と","s":"{と}","i":0,"moved":false}],"dict_top":"{たち}{つて}{と}","zenz":"none","resize":0,"ms":100}
+{"t":1000560,"ev":"commit","seq":9,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{なに}{ぬね}{の}","reading":"なにぬねの","keys":"naninuneno{ENT}","ctx":"か}{きく}{けこ}{さし}{すせ}{そ}{たち}{つて}{と}","conv":false,"segs":[{"r":"なに","s":"{なに}","i":0,"moved":false},{"r":"ぬね","s":"{ぬね}","i":0,"moved":false},{"r":"の","s":"{の}","i":0,"moved":false}],"dict_top":"{なに}{ぬね}{の}","zenz":"none","resize":0,"ms":100}
+{"t":1000670,"ev":"commit","seq":10,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{はひ}{ふへ}{ほ}","reading":"はひふへほ","keys":"hahihuheho{ENT}","ctx":"さし}{すせ}{そ}{たち}{つて}{と}{なに}{ぬね}{の}","conv":false,"segs":[{"r":"はひ","s":"{はひ}","i":0,"moved":false},{"r":"ふへ","s":"{ふへ}","i":0,"moved":false},{"r":"ほ","s":"{ほ}","i":0,"moved":false}],"dict_top":"{はひ}{ふへ}{ほ}","zenz":"none","resize":0,"ms":100}
+{"t":1000680,"ev":"switch","seq":11,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":"たち}{つて}{と}{なに}{ぬね}{の}{はひ}{ふへ}{ほ}"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000070,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"<かき>","reading":"かき","keys":"kaki{ENT}","ctx":"","conv":false,"segs":[{"r":"かき","s":"<かき>","i":0,"moved":false}],"dict_top":"{かき}","zenz_top":"<かき>","zenz":"reranked","resize":0,"ms":50}
+{"t":1000120,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{かき}","reading":"かき","keys":"kaki{ENT}","ctx":"<かき>","conv":false,"segs":[{"r":"かき","s":"{かき}","i":0,"moved":false}],"dict_top":"{かき}","zenz":"none","resize":0,"ms":40}
+{"t":1000180,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{さし}","reading":"さし","keys":"sasi{ENT}","ctx":"<かき>{かき}","conv":false,"segs":[{"r":"さし","s":"{さし}","i":0,"moved":false}],"dict_top":"{さし}","zenz_top":"{さし}","zenz":"same","resize":0,"ms":50}
+{"t":1000230,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{たち}","reading":"たち","keys":"tati{ENT}","ctx":"<かき>{かき}{さし}","conv":false,"segs":[{"r":"たち","s":"{たち}","i":0,"moved":false}],"dict_top":"{たち}","zenz":"none","resize":0,"ms":40}
+{"t":1000310,"ev":"commit","seq":6,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{なに}{ぬ}","reading":"なにぬ","keys":"naninu{ENT}","ctx":"<かき>{かき}{さし}{たち}","conv":false,"segs":[{"r":"なに","s":"{なに}","i":0,"moved":false},{"r":"ぬ","s":"{ぬ}","i":0,"moved":false}],"dict_top":"{なに}{ぬ}","zenz":"none","resize":0,"ms":70}
+{"t":1000380,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"<はひ>","reading":"はひ","keys":"hahi{SP}{ENT}","ctx":"<かき>{かき}{さし}{たち}{なに}{ぬ}","conv":true,"segs":[{"r":"はひ","s":"<はひ>","i":0,"moved":false}],"dict_top":"{はひ}","zenz_top":"<はひ>","zenz":"reranked","resize":0,"ms":60}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000130,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{あい}{う}{えお}","reading":"あいうえお","keys":"aiueo{SP}{SL}{SL}{SR}{R}{SL}{ENT}","ctx":"","conv":true,"segs":[{"r":"あい","s":"{あい}","i":0,"moved":false},{"r":"う","s":"{う}","i":0,"moved":false},{"r":"えお","s":"{えお}","i":0,"moved":false}],"dict_top":"{あい}{うえ}{お}","zenz":"none","resize":3,"ms":110}
+{"t":1000270,"ev":"cancel","seq":3,"app":"com.example.notes","src":"hw","fld":"text","reading":"かきく","keys":"kakiku{SP}{SR}{SR}{SR}{SR}{SR}{ESC}{ESC}","how":"esc"}
+{"t":1000320,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{さ}","reading":"さ","keys":"sa{SP}{SL}{ENT}","ctx":"{あい}{う}{えお}","conv":true,"segs":[{"r":"さ","s":"{さ}","i":0,"moved":false}],"dict_top":"{さ}","zenz":"none","resize":0,"ms":40}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000070,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"emoji","text":"🎉","keys":":tada:","ctx":"🎉","conv":false,"zenz":"none","resize":0,"ms":50}
+{"t":1000110,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":":sm","keys":":sm","ctx":"🎉","conv":false,"zenz":"none","resize":0,"ms":30}
+{"t":1000150,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{：s}{m}","reading":"：sm","keys":":sm{ENT}","ctx":"🎉:sm","conv":false,"segs":[{"r":"：s","s":"{：s}","i":0,"moved":false},{"r":"m","s":"{m}","i":0,"moved":false}],"dict_top":"{：s}{m}","zenz":"none","resize":0,"ms":30}
+{"t":1000200,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","fld":"text","how":"mode","text":"{：s}{m}","reading":"：sm","keys":":sm","ctx":"🎉:sm{：s}{m}","conv":false,"segs":[{"r":"：s","s":"{：s}","i":0,"moved":false},{"r":"m","s":"{m}","i":0,"moved":false}],"dict_top":"{：s}{m}","zenz":"none","resize":0,"ms":40}
+{"t":1000200,"ev":"switch","seq":6,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"🎉:sm{：s}{m}{：s}{m}"}
+{"t":1000220,"ev":"direct","seq":7,"app":"com.example.notes","src":"hw","fld":"text","text":"a","end":"space"}
+{"t":1000280,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","fld":"text","how":"emoji","text":"🎉","ctx":"🎉:sm{：s}{m}{：s}{m}🎉","conv":false,"zenz":"none","resize":0}
+{"t":1000290,"ev":"switch","seq":9,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"🎉:sm{：s}{m}{：s}{m}a :🎉"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000080,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"prediction","text":"《かきさ》","reading":"かき","keys":"kaki{TAB}{TAB}{ENT}","ctx":"","conv":false,"dict_top":"{かき}","zenz":"none","resize":0,"ms":60}
+{"t":1000110,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{く}","reading":"く","keys":"ku","ctx":"《かきさ》","conv":false,"segs":[{"r":"く","s":"{く}","i":0,"moved":false}],"dict_top":"{く}","zenz":"none","resize":0,"ms":20}
+{"t":1000150,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{け}","reading":"け","keys":"{#1}ke{ENT}","ctx":"《かきさ》{く}","conv":false,"segs":[{"r":"け","s":"{け}","i":0,"moved":false}],"dict_top":"{け}","zenz":"none","resize":0,"ms":30}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000030,"ev":"voice","seq":2,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"large-v3","text":"今日は晴れ","audio_ms":2500}
+{"t":1000050,"ev":"voice_cmd","seq":3,"app":"com.example.notes","src":"voice","fld":"text","cmd":"send"}
+{"t":1000090,"ev":"commit","seq":4,"app":"com.example.notes","src":"soft","fld":"text","how":"enter","text":"{か}","reading":"か","keys":"ka{ENT}","ctx":"","conv":false,"segs":[{"r":"か","s":"{か}","i":0,"moved":false}],"dict_top":"{か}","zenz":"none","resize":0,"ms":20}
+{"t":1000110,"ev":"switch","seq":5,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"今日は晴れ{か}"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000190,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{{が}{{}}{}}","reading":"{が{}}","keys":"{{kaが{{{F7}{F10}{L}{R}{HOME}{END}{DEL}{U}{D}{SSP}{SP}{#-1}{#0}{ENT}","ctx":"","conv":true,"segs":[{"r":"{が","s":"{{が}","i":0,"moved":true},{"r":"{}","s":"{{}}","i":0,"moved":false},{"r":"}","s":"{}}","i":0,"moved":false}],"dict_top":"{{が}{{}}{}}","zenz":"none","resize":0,"ms":170}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1002600,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああきゃきゅ","reading":"ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああきゃきゅ","keys":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaakyakyu","ctx":"","conv":false,"zenz":"none","resize":0,"ms":2580}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000050,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{か}","reading":"か","keys":"ka{ENT}","ctx":"ら続いている前の文が長いときは後ろの三十二文字だけを残す🚀はい","conv":false,"segs":[{"r":"か","s":"{か}","i":0,"moved":false}],"dict_top":"{か}","zenz":"none","resize":0,"ms":20}
+{"t":1000090,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{き}","reading":"き","keys":"ki{ENT}","ctx":"","conv":false,"segs":[{"r":"き","s":"{き}","i":0,"moved":false}],"dict_top":"{き}","zenz":"none","resize":0,"ms":20}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1000100,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"にほんご","reading":"にほんご","keys":"nihongo{SP}{ENT}","ctx":"","conv":false,"zenz":"none","resize":0,"ms":80}
+{"t":1000110,"ev":"commit","seq":1,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{き}","reading":"き","keys":"ki{ENT}","ctx":"{か}","conv":false,"segs":[{"r":"き","s":"{き}","i":0,"moved":false}],"dict_top":"{き}","zenz":"none","resize":0,"ms":20}
+{"t":1000120,"ev":"switch","seq":2,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"{き}"}
+{"t":1000170,"ev":"direct","seq":3,"app":"com.example.notes","src":"hw","fld":"text","text":"word","end":"space"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1010070,"ev":"cancel","seq":2,"app":"com.example.notes","src":"hw","fld":"text","reading":"、m","keys":",m{ESC}","how":"esc"}
+{"t":1027126,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{sb}","reading":"sb","keys":"sb{SP}","ctx":"abc","conv":true,"segs":[{"r":"sb","s":"{sb}","i":0,"moved":false}],"dict_top":"{sb}","zenz":"none","resize":0,"ms":17036}
+{"t":1062143,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"へっぉ　ー＿","reading":"へっぉ　ー＿","keys":"hello -_{DEL}","ctx":"abc{sb}","conv":false,"zenz":"none","resize":0,"ms":35017}
+{"t":1124329,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","fld":"text","text":"u","end":"key"}
+{"t":1146240,"ev":"direct","seq":6,"app":"com.example.notes","src":"hw","fld":"text","text":"nt-kk","end":"switch"}
+{"t":1146240,"ev":"switch","seq":7,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"ghp_abcdefgh unt-kk"}
+{"t":1164316,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{３}","reading":"３","keys":"{#0}{{x3{F7}{F7}{D}","ctx":"abc","conv":true,"segs":[{"r":"３","s":"{３}","i":0,"moved":false}],"dict_top":"{３}","zenz":"none","resize":0,"ms":17086}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1018707,"ev":"voice_cmd","seq":2,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1018767,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"ウ！","reading":"ウ！","keys":"u!{D}が{F7}","ctx":"","conv":false,"dict_top":"{う！}","zenz":"none","resize":0,"ms":16937}
+{"t":1029808,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{、g}{xー}{y＿}{z。}{　}","reading":"、gxーy＿z。　","keys":",gx-y_z. {DEL}","ctx":"abc","conv":false,"segs":[{"r":"、g","s":"{、g}","i":0,"moved":false},{"r":"xー","s":"{xー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　","s":"{　}","i":0,"moved":false}],"dict_top":"{、g}{xー}{y＿}{z。}{　}","zenz":"none","resize":0,"ms":5110}
+{"t":1082876,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","how":"enter","text":"ア＠{bs}{１}","reading":"ア＠bs１","keys":"{DEL}a@b{SP}が{F7}s1{U}{ENT}","ctx":"今日は","conv":true,"segs":[{"r":"ア＠","s":"ア＠","i":2,"moved":false},{"r":"bs","s":"{bs}","i":0,"moved":false},{"r":"１","s":"{１}","i":0,"moved":false}],"dict_top":"{ア＠}{bs}{１}","zenz":"none","resize":0,"ms":53053}
+{"t":1132273,"ev":"commit","seq":6,"app":"org.gnome.Terminal","src":"hw","how":"other","text":"{rp}","reading":"rp","ctx":"今日はア＠{bs}{１}","conv":false,"segs":[{"r":"rp","s":"{rp}","i":0,"moved":false}],"dict_top":"{rp}","zenz":"none","resize":0,"ms":22046}
+{"t":1133243,"ev":"commit","seq":7,"app":"org.gnome.Terminal","src":"hw","how":"other","text":"{３}","reading":"３","ctx":"今日はア＠{bs}{１}{rp}","conv":false,"segs":[{"r":"３","s":"{３}","i":0,"moved":false}],"dict_top":"{３}","zenz":"none","resize":0}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1079016,"ev":"switch","seq":2,"app":"com.example.notes","src":"hw","to":"en","by":"key","before":""}
+{"t":1101977,"ev":"voice_cmd","seq":3,"app":"com.example.notes","src":"hw","cmd":"next"}
+{"t":1102107,"ev":"direct","seq":4,"app":"com.example.notes","src":"hw","text":"k","end":"punct"}
+{"t":1127208,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","text":"jtm","end":"punct"}
+{"t":1155174,"ev":"direct","seq":6,"app":"com.example.notes","src":"hw","text":"k","end":"key"}
+{"t":1170195,"ev":"direct","seq":7,"app":"com.example.notes","src":"hw","text":"p","end":"switch"}
+{"t":1170195,"ev":"switch","seq":8,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":"k>ghp_abcdefgh jtm//kp"}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1035955,"ev":"commit","seq":2,"app":"org.gnome.Terminal","src":"hw","how":"typing","text":"{ん}{h}","reading":"んh","ctx":"🚀は","conv":true,"segs":[{"r":"ん","s":"{ん}","i":0,"moved":true},{"r":"h","s":"{h}","i":0,"moved":false}],"dict_top":"{んh}","zenz":"none","resize":1}
+{"t":1041040,"ev":"switch","seq":3,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"{ん}{h}"}
+{"t":1076149,"ev":"commit","seq":1,"app":"com.example.notes","src":"soft","fld":"text","how":"enter","text":"びt{＇s}{　w}","reading":"びt＇s　w","keys":"{ENT}","ctx":"","conv":true,"segs":[{"r":"びt","s":"びt","i":2,"moved":false},{"r":"＇s","s":"{＇s}","i":0,"moved":false},{"r":"　w","s":"{　w}","i":0,"moved":false}],"dict_top":"{びt}{＇s}{　w}","zenz":"none","resize":0,"ms":0}
+{"t":1081185,"ev":"voice","seq":2,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":2046}
+{"t":1108277,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"b＠p","reading":"b＠p","keys":"b@p{U}{F7}{ENT}","ctx":"びt{＇s}{　w}","conv":false,"dict_top":"{b＠}{p}","zenz":"none","resize":0,"ms":32118}
+{"t":1127138,"ev":"voice_cmd","seq":4,"app":"com.example.notes","src":"soft","fld":"text","cmd":"next"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1017060,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"mode","text":"＿え","reading":"＿え","keys":"u{BS}_","ctx":"","conv":false,"zenz":"none","resize":0,"ms":17035}
+{"t":1017060,"ev":"switch","seq":3,"app":"com.example.notes","src":"hw","to":"en","by":"key","before":"＿え"}
+{"t":1044106,"ev":"direct","seq":4,"app":"com.example.notes","src":"hw","text":"dr","end":"key"}
+{"t":1057936,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","text":"s","end":"key"}
+{"t":1083114,"ev":"direct","seq":6,"app":"com.example.notes","src":"hw","text":"zghp_abcdefgh","end":"space"}
+{"t":1089934,"ev":"direct","seq":7,"app":"com.example.notes","src":"hw","text":"1","end":"key"}
+{"t":1089994,"ev":"direct","seq":8,"app":"com.example.notes","src":"hw","text":"hello","end":"space"}
+{"t":1096035,"ev":"direct","seq":9,"app":"com.example.notes","src":"hw","text":"hello","end":"space"}
+{"t":1131355,"ev":"direct","seq":10,"app":"com.example.notes","src":"hw","text":"e","end":"key"}
+{"t":1143475,"ev":"direct","seq":11,"app":"com.example.notes","src":"hw","text":"hello","end":"space"}
+{"t":1180776,"ev":"direct","seq":12,"app":"com.example.notes","src":"hw","text":"mghp_abcdefgh","end":"space"}
+{"t":1202868,"ev":"direct","seq":13,"app":"com.example.notes","src":"hw","text":"a","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1046085,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{＠}{Ｚね}","reading":"＠Ｚね","keys":"{L}@Zne{SL}","ctx":"","conv":true,"segs":[{"r":"＠","s":"{＠}","i":0,"moved":false},{"r":"Ｚね","s":"{Ｚね}","i":0,"moved":false}],"dict_top":"{＠Ｚ}{ね}","zenz":"none","resize":1,"ms":29065}
+{"t":1046095,"ev":"voice","seq":3,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":270}
+{"t":1100286,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"enter","text":"{エ＠}{ア＇}{xー}{y＿}{z。}{　Ｚ}{m}","reading":"エ＠ア＇xーy＿z。　Ｚm","keys":"e@a{TAB}'x-y_z. {F7}Zm{ENT}","ctx":"{＠}{Ｚね}","conv":false,"segs":[{"r":"エ＠","s":"{エ＠}","i":0,"moved":false},{"r":"ア＇","s":"{ア＇}","i":0,"moved":false},{"r":"xー","s":"{xー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　Ｚ","s":"{　Ｚ}","i":0,"moved":false},{"r":"m","s":"{m}","i":0,"moved":false}],"dict_top":"{エ＠}{ア＇}{xー}{y＿}{z。}{　Ｚ}{m}","zenz":"none","resize":0,"ms":54201}
+{"t":1110442,"ev":"voice","seq":5,"app":"com.example.notes","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":2859}
+{"t":1122462,"ev":"commit","seq":6,"app":"com.example.notes","src":"hw","how":"typing","text":"{「「}{」」}","reading":"「「」」","keys":"[[{D}","ctx":"}{Ｚね}{エ＠}{ア＇}{xー}{y＿}{z。}{　Ｚ}{m}","conv":true,"segs":[{"r":"「「","s":"{「「}","i":0,"moved":false},{"r":"」」","s":"{」」}","i":0,"moved":false}],"dict_top":"{「「}{」」}","zenz_top":"{「「}{」」}","zenz":"same","resize":0,"ms":17106}
+{"t":1130223,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","how":"other","text":"{９s}","reading":"９s","keys":"9","ctx":"}{ア＇}{xー}{y＿}{z。}{　Ｚ}{m}{「「}{」」}","conv":false,"segs":[{"r":"９s","s":"{９s}","i":0,"moved":false}],"dict_top":"{９s}","zenz":"none","resize":0,"ms":5021}
+{"t":1148168,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","how":"typing","text":"{bん」}","reading":"bん」","keys":"bn]{SR}","ctx":"}{xー}{y＿}{z。}{　Ｚ}{m}{「「}{」」}{９s}","conv":true,"segs":[{"r":"bん」","s":"{bん」}","i":0,"moved":false}],"dict_top":"{bん}{」}","zenz":"none","resize":1,"ms":12945}
+{"t":1163244,"ev":"voice","seq":9,"app":"com.example.notes","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":717}
+{"t":1168255,"ev":"commit","seq":10,"app":"com.example.notes","src":"hw","how":"prediction","text":"《　・ん：＠か》","reading":"　・ん：＠n","keys":" /n:@n{#0}","ctx":"{y＿}{z。}{　Ｚ}{m}{「「}{」」}{９s}{bん」}","conv":false,"dict_top":"{　・}{ん：}{＠}","zenz":"none","resize":0,"ms":20087}
+{"t":1197275,"ev":"commit","seq":11,"app":"com.example.notes","src":"hw","how":"other","text":"{お}","reading":"お","keys":"o","ctx":"","conv":false,"segs":[{"r":"お","s":"{お}","i":0,"moved":false}],"dict_top":"{お}","zenz":"none","resize":0,"ms":17010}
+{"t":1209295,"ev":"voice_cmd","seq":12,"app":"com.example.notes","src":"hw","cmd":"next"}
+{"t":1237261,"ev":"commit","seq":13,"app":"com.example.notes","src":"hw","how":"enter","text":"{k＞}","reading":"k＞","keys":"k>{ENT}","ctx":"{お}","conv":false,"segs":[{"r":"k＞","s":"{k＞}","i":0,"moved":false}],"dict_top":"{k＞}","zenz":"none","resize":0,"ms":10021}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1006865,"ev":"voice_cmd","seq":2,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1012925,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"！１drーm","reading":"！１drーm","keys":"が!1d{#2}r-m","ctx":"","conv":false,"zenz":"none","resize":0,"ms":12005}
+{"t":1023116,"ev":"voice_cmd","seq":4,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1033146,"ev":"cancel","seq":5,"app":"com.example.notes","src":"hw","fld":"text","reading":"。ghp＿あbcでfgh　３","keys":".ghp_abcdefgh 3{ESC}","how":"esc"}
+{"t":1043216,"ev":"voice","seq":6,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":1329}
+{"t":1072156,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"yp{xー}{y＿}{z。}{　２}{・}","reading":"ypxーy＿z。　２・","keys":"ypx-y_z. 2/{U}","ctx":"！１drーm","conv":true,"segs":[{"r":"yp","s":"yp","i":2,"moved":false},{"r":"xー","s":"{xー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　２","s":"{　２}","i":0,"moved":false},{"r":"・","s":"{・}","i":0,"moved":false}],"dict_top":"{yp}{xー}{y＿}{z。}{　２}{・}","zenz":"none","resize":0,"ms":34010}
+{"t":1095152,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"gへ{っぉ}{　「}{え」}","reading":"gへっぉ　「え」","keys":"ghello [e{SSP}","ctx":"！１drーmyp{xー}{y＿}{z。}{　２}{・}","conv":true,"segs":[{"r":"gへ","s":"gへ","i":2,"moved":false},{"r":"っぉ","s":"{っぉ}","i":0,"moved":false},{"r":"　「","s":"{　「}","i":0,"moved":false},{"r":"え」","s":"{え」}","i":0,"moved":false}],"dict_top":"{gへ}{っぉ}{　「}{え」}","zenz":"none","resize":0,"ms":22996}
+{"t":1107222,"ev":"commit","seq":9,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"z","reading":"z","ctx":"今日は","conv":false,"zenz":"none","resize":0,"ms":12070}
+{"t":1136503,"ev":"commit","seq":10,"app":"org.gnome.Terminal","src":"soft","how":"typing","text":"{＿・}{！}","reading":"＿・！","ctx":"今日はz","conv":true,"segs":[{"r":"＿・","s":"{＿・}","i":0,"moved":false},{"r":"！","s":"{！}","i":0,"moved":false}],"dict_top":"{＿・}{！}","zenz":"none","resize":0,"ms":17271}
+{"t":1165594,"ev":"commit","seq":11,"app":"org.gnome.Terminal","src":"soft","how":"other","text":"！い","reading":"！い","ctx":"今日はz{＿・}{！}","conv":false,"dict_top":"{！}","zenz":"none","resize":0,"ms":29091}
+{"t":1166504,"ev":"voice_cmd","seq":12,"app":"org.gnome.Terminal","src":"soft","cmd":"next"}
+{"t":1184449,"ev":"commit","seq":13,"app":"org.gnome.Terminal","src":"soft","how":"other","text":"jt","reading":"jt","ctx":"abc","conv":false,"zenz":"none","resize":0}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1111071,"ev":"commit","seq":2,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"{いb}{＠g}{〜s}{！}","reading":"いb＠g〜s！","keys":"{SSP}b@g~s{F7}!{L}{HOME}id{BS}","ctx":"🚀は","conv":true,"segs":[{"r":"いb","s":"{いb}","i":0,"moved":false},{"r":"＠g","s":"{＠g}","i":0,"moved":false},{"r":"〜s","s":"{〜s}","i":0,"moved":false},{"r":"！","s":"{！}","i":0,"moved":false}],"dict_top":"{いb}{＠g}{〜s}{！}","zenz":"none","resize":0,"ms":111046}
+{"t":1112066,"ev":"commit","seq":3,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{。s}{m}","reading":"。sm","keys":".sm{ENT}","ctx":"🚀は{いb}{＠g}{〜s}{！}","conv":false,"segs":[{"r":"。s","s":"{。s}","i":0,"moved":false},{"r":"m","s":"{m}","i":0,"moved":false}],"dict_top":"{。s}{m}","zenz":"none","resize":0,"ms":985}
+{"t":1118066,"ev":"commit","seq":4,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{jへ}{っぉ}{　c}","reading":"jへっぉ　c","keys":"jhello c{ENT}","ctx":"🚀は{いb}{＠g}{〜s}{！}{。s}{m}","conv":false,"segs":[{"r":"jへ","s":"{jへ}","i":0,"moved":false},{"r":"っぉ","s":"{っぉ}","i":0,"moved":false},{"r":"　c","s":"{　c}","i":0,"moved":false}],"dict_top":"{jへ}{っぉ}{　c}","zenz":"none","resize":0,"ms":5090}
+{"t":1128102,"ev":"voice_cmd","seq":5,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1134022,"ev":"voice_cmd","seq":6,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1139932,"ev":"commit","seq":7,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{bg}{んb}","reading":"bgんb","keys":"bgnb{ENT}","ctx":"b}{＠g}{〜s}{！}{。s}{m}{jへ}{っぉ}{　c}","conv":false,"segs":[{"r":"bg","s":"{bg}","i":0,"moved":false},{"r":"んb","s":"{んb}","i":0,"moved":false}],"dict_top":"{bg}{んb}","zenz":"none","resize":0,"ms":16855}
+{"t":1144983,"ev":"commit","seq":8,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"{が}","reading":"が","keys":"{ESC}eが","ctx":"s}{！}{。s}{m}{jへ}{っぉ}{　c}{bg}{んb}","conv":false,"segs":[{"r":"が","s":"{が}","i":0,"moved":false}],"dict_top":"{が}","zenz":"none","resize":0,"ms":40}
+{"t":1190012,"ev":"commit","seq":9,"app":"com.example.chat","src":"hw","fld":"message","how":"typing","text":"{c}{mっ}{c}","reading":"cmっc","keys":"cm{F7}cc{SL}","ctx":"！}{。s}{m}{jへ}{っぉ}{　c}{bg}{んb}{が}","conv":true,"segs":[{"r":"c","s":"{c}","i":0,"moved":false},{"r":"mっ","s":"{mっ}","i":0,"moved":false},{"r":"c","s":"{c}","i":0,"moved":false}],"dict_top":"{cm}{っc}","zenz":"none","resize":1,"ms":33009}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1012020,"ev":"switch","seq":2,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":""}
+{"t":1024960,"ev":"switch","seq":3,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1040217,"ev":"commit","seq":4,"app":"org.gnome.Terminal","src":"hw","how":"typing","text":"{Ａ}{b１}{！x}{yz}{w９}{　k}{xー}{y＿}{z。}{　}","reading":"Ａb１！xyzw９　kxーy＿z。　","ctx":"","conv":true,"segs":[{"r":"Ａ","s":"{Ａ}","i":0,"moved":false},{"r":"b１","s":"{b１}","i":0,"moved":false},{"r":"！x","s":"{！x}","i":0,"moved":false},{"r":"yz","s":"{yz}","i":0,"moved":false},{"r":"w９","s":"{w９}","i":0,"moved":false},{"r":"　k","s":"{　k}","i":0,"moved":false},{"r":"xー","s":"{xー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　","s":"{　}","i":0,"moved":false}],"dict_top":"{Ａb}{１！}{xy}{zw}{９　}{kx}{ーy}{＿z}{。　}","zenz":"none","resize":1}
+{"t":1052242,"ev":"commit","seq":5,"app":"org.gnome.Terminal","src":"hw","how":"other","text":"k","reading":"k","ctx":"}{！x}{yz}{w９}{　k}{xー}{y＿}{z。}{　}","conv":true,"segs":[{"r":"k","s":"k","i":2,"moved":false}],"dict_top":"{k}","zenz":"none","resize":0}
+{"t":1052327,"ev":"commit","seq":6,"app":"org.gnome.Terminal","src":"hw","how":"mode","text":"{ん}","reading":"ん","ctx":"{！x}{yz}{w９}{　k}{xー}{y＿}{z。}{　}k","conv":false,"segs":[{"r":"ん","s":"{ん}","i":0,"moved":false}],"dict_top":"{ん}","zenz":"none","resize":0}
+{"t":1052327,"ev":"switch","seq":7,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"}{yz}{w９}{　k}{xー}{y＿}{z。}{　}k{ん}"}
+{"t":1103454,"ev":"voice","seq":8,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":461}
+{"t":1136538,"ev":"direct","seq":9,"app":"com.example.notes","src":"soft","fld":"text","text":"p_p","end":"flush"}
+{"t":1146644,"ev":"direct","seq":10,"app":"com.example.notes","src":"soft","fld":"text","text":"j","end":"punct"}
+{"t":1197689,"ev":"direct","seq":11,"app":"com.example.notes","src":"soft","fld":"text","text":"9","end":"key"}
+{"t":1197759,"ev":"direct","seq":12,"app":"com.example.notes","src":"soft","fld":"text","text":"s","end":"flush"}
+{"t":1209844,"ev":"direct","seq":13,"app":"com.example.notes","src":"soft","fld":"text","text":"cp","end":"flush"}
+{"t":1092162,"ev":"direct","seq":1,"app":"com.example.notes","src":"hw","fld":"text","text":"i","end":"key"}
+{"t":1102173,"ev":"voice_cmd","seq":2,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1103098,"ev":"direct","seq":3,"app":"com.example.notes","src":"hw","fld":"text","text":"k","end":"key"}
+{"t":1104033,"ev":"direct","seq":4,"app":"com.example.notes","src":"hw","fld":"text","text":"3","end":"key"}
+{"t":1120133,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","fld":"text","text":"hello","end":"space"}
+{"t":1160255,"ev":"direct","seq":6,"app":"com.example.notes","src":"hw","fld":"text","text":"-z","end":"punct"}
+{"t":1160255,"ev":"direct","seq":7,"app":"com.example.notes","src":"hw","fld":"text","text":"y'","end":"key"}
+{"t":1165350,"ev":"direct","seq":8,"app":"com.example.notes","src":"hw","fld":"text","text":"o","end":"switch"}
+{"t":1165350,"ev":"switch","seq":9,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"~hello ]-z.y'o"}
+{"t":1166320,"ev":"commit","seq":10,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"p","reading":"p","keys":"p","ctx":"abc","conv":false,"zenz":"none","resize":0,"ms":910}
+{"t":1177301,"ev":"commit","seq":11,"app":"com.example.notes","src":"hw","fld":"text","how":"mode","text":"９え","reading":"９え","keys":"9{DEL}","ctx":"abcp","conv":false,"zenz":"none","resize":0,"ms":10071}
+{"t":1177301,"ev":"switch","seq":12,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"~hello ]-z.y'op９え"}
+{"t":1199322,"ev":"direct","seq":13,"app":"com.example.notes","src":"hw","fld":"text","text":"9","end":"punct"}
+{"t":1099309,"ev":"commit","seq":1,"app":"com.example.chat","src":"soft","fld":"message","how":"mode","text":"tＡb１！xyzw９　：＿th","reading":"tＡb１！xyzw９　：＿th","keys":"t{R}","ctx":"🚀は","conv":false,"zenz":"none","resize":0,"ms":10010}
+{"t":1099309,"ev":"switch","seq":2,"app":"com.example.chat","src":"soft","fld":"message","to":"en","by":"key","before":"tＡb１！xyzw９　：＿th"}
+{"t":1115300,"ev":"direct","seq":3,"app":"com.example.notes","src":"soft","text":"3","end":"space"}
+{"t":1131210,"ev":"direct","seq":4,"app":"com.example.notes","src":"soft","text":"9z","end":"switch"}
+{"t":1131210,"ev":"switch","seq":5,"app":"com.example.notes","src":"soft","to":"ja","by":"key","before":"3 9z"}
+{"t":1197316,"ev":"commit","seq":6,"app":"com.example.notes","src":"hw","how":"enter","text":"kＡb１！xyzw９　　Ｚ｛ぅ＿r｛ghp＿あbcでfgh　｝｝","reading":"kＡb１！xyzw９　　Ｚ｛ぅ＿r｛ghp＿あbcでfgh　｝｝","keys":"kAb1!xyzw9 {SSP} Zk{{xu_{D}r{{ghp_abcdefgh {ENT}","ctx":"","conv":false,"zenz":"none","resize":0,"ms":65196}
+{"t":1197391,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","how":"focus","text":"c","reading":"c","keys":"c","ctx":"kＡb１！xyzw９　　Ｚ｛ぅ＿r｛ghp＿あbcでfgh　｝｝","conv":false,"zenz":"none","resize":0,"ms":15}
+{"t":1213373,"ev":"commit","seq":8,"app":"com.example.notes","src":"hw","how":"mode","text":"いt＇s　","reading":"いt＇s　","keys":"it's ","ctx":"Ａb１！xyzw９　　Ｚ｛ぅ＿r｛ghp＿あbcでfgh　｝｝c","conv":false,"zenz":"none","resize":0,"ms":5961}
+{"t":1213373,"ev":"switch","seq":9,"app":"com.example.notes","src":"hw","to":"en","by":"key","before":"yzw９　　Ｚ｛ぅ＿r｛ghp＿あbcでfgh　｝｝cいt＇s　"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1114307,"ev":"direct","seq":2,"app":"com.example.notes","src":"hw","fld":"text","text":"dhello","end":"space"}
+{"t":1144417,"ev":"direct","seq":3,"app":"com.example.notes","src":"hw","fld":"text","text":"239u91","end":"punct"}
+{"t":1173517,"ev":"direct","seq":4,"app":"com.example.notes","src":"hw","fld":"text","text":"o","end":"flush"}
+{"t":1015981,"ev":"commit","seq":1,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"cー","reading":"cー","ctx":"","conv":false,"zenz":"none","resize":0}
+{"t":1021051,"ev":"fix","seq":2,"app":"org.gnome.Terminal","src":"hw","ref":1,"bs":1,"ms":60}
+{"t":1026072,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"hw","how":"other","text":"Ｚ","reading":"Ｚ","ctx":"","conv":false,"zenz":"none","resize":0}
+{"t":1052132,"ev":"commit","seq":4,"app":"org.gnome.Terminal","src":"soft","how":"mode","text":"j　","reading":"j　","ctx":"abc","conv":true,"segs":[{"r":"j　","s":"j　","i":0,"moved":false}],"dict_top":"{j　}","zenz":"none","resize":0}
+{"t":1052132,"ev":"switch","seq":5,"app":"org.gnome.Terminal","src":"soft","to":"en","by":"key","before":"cーＺj　"}
+{"t":1080118,"ev":"switch","seq":6,"app":"org.gnome.Terminal","src":"soft","to":"ja","by":"key","before":"cーＺj　"}
+{"t":1081938,"ev":"commit","seq":7,"app":"org.gnome.Terminal","src":"soft","how":"other","text":"。","reading":"。","ctx":"abcj　","conv":false,"zenz":"none","resize":0}
+{"t":1133934,"ev":"commit","seq":8,"app":"org.gnome.Terminal","src":"soft","how":"typing","text":"{tＡ}","reading":"tＡ","ctx":"abcj　。","conv":true,"segs":[{"r":"tＡ","s":"{tＡ}","i":0,"moved":false}],"dict_top":"{tＡ}","zenz":"none","resize":0}
+{"t":1139859,"ev":"commit","seq":9,"app":"org.gnome.Terminal","src":"soft","how":"typing","text":"：t","reading":"：t","ctx":"abcj　。{tＡ}","conv":true,"segs":[{"r":"：t","s":"：t","i":2,"moved":false}],"dict_top":"{：t}","zenz":"none","resize":0}
+{"t":1162804,"ev":"commit","seq":10,"app":"org.gnome.Terminal","src":"soft","how":"typing","text":"{：}","reading":"：","ctx":"","conv":true,"segs":[{"r":"：","s":"{：}","i":0,"moved":false}],"dict_top":"{：}","zenz":"none","resize":0}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1015096,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{＠}","reading":"＠","ctx":"","conv":false,"segs":[{"r":"＠","s":"{＠}","i":0,"moved":false}],"dict_top":"{＠}","zenz":"none","resize":0,"ms":15}
+{"t":1038297,"ev":"commit","seq":3,"app":"com.example.notes","src":"soft","fld":"text","how":"mode","text":"{Ａg}{hp}{＿あ}{bc}{でf}{gh}{　、}{お３}","reading":"Ａghp＿あbcでfgh　、お３","keys":"{L}Aghp_abcdefgh ,o","ctx":"{＠}","conv":false,"segs":[{"r":"Ａg","s":"{Ａg}","i":0,"moved":false},{"r":"hp","s":"{hp}","i":0,"moved":false},{"r":"＿あ","s":"{＿あ}","i":0,"moved":false},{"r":"bc","s":"{bc}","i":0,"moved":false},{"r":"でf","s":"{でf}","i":0,"moved":false},{"r":"gh","s":"{gh}","i":0,"moved":false},{"r":"　、","s":"{　、}","i":0,"moved":false},{"r":"お３","s":"{お３}","i":0,"moved":false}],"dict_top":"{Ａg}{hp}{＿あ}{bc}{でf}{gh}{　、}{お３}","zenz":"none","resize":0,"ms":11191}
+{"t":1038297,"ev":"switch","seq":4,"app":"com.example.notes","src":"soft","fld":"text","to":"en","by":"key","before":"{Ａg}{hp}{＿あ}{bc}{でf}{gh}{　、}{お３}"}
+{"t":1050127,"ev":"direct","seq":5,"app":"com.example.notes","src":"soft","fld":"text","text":"hc","end":"punct"}
+{"t":1055258,"ev":"direct","seq":6,"app":"com.example.notes","src":"soft","fld":"text","text":"_yhello","end":"space"}
+{"t":1066194,"ev":"direct","seq":7,"app":"com.example.notes","src":"soft","fld":"text","text":"j","end":"key"}
+{"t":1076220,"ev":"direct","seq":8,"app":"com.example.notes","src":"soft","fld":"text","text":"p","end":"key"}
+{"t":1082151,"ev":"direct","seq":9,"app":"com.example.notes","src":"soft","fld":"text","text":"k","end":"key"}
+{"t":1094201,"ev":"direct","seq":10,"app":"com.example.notes","src":"soft","fld":"text","text":"it's","end":"space"}
+{"t":1119314,"ev":"switch","seq":11,"app":"com.example.notes","src":"soft","fld":"text","to":"ja","by":"key","before":"{gh}{　、}{お３}hc._yhello jpkit's >"}
+{"t":1165425,"ev":"switch","seq":12,"app":"com.example.notes","src":"soft","fld":"text","to":"en","by":"key","before":"{gh}{　、}{お３}hc._yhello jpkit's >"}
+{"t":1165485,"ev":"direct","seq":13,"app":"com.example.notes","src":"soft","fld":"text","text":"hello","end":"space"}
+{"t":1194436,"ev":"direct","seq":14,"app":"com.example.notes","src":"soft","fld":"text","text":"mr","end":"punct"}
+{"t":1221468,"ev":"direct","seq":15,"app":"com.example.notes","src":"soft","fld":"text","text":"e","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1031213,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"other","text":"xーy＿z。　Ａ＠s","reading":"xーy＿z。　Ａ＠s","keys":"{ESC}A@s_{BS}{HOME}x-y_z. ","ctx":"","conv":false,"dict_top":"{xー}{y＿}{z。}{　Ａ}{＠s}","zenz":"none","resize":0,"ms":31143}
+{"t":1085432,"ev":"voice","seq":3,"app":"com.example.notes","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":34}
+{"t":1108363,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","how":"enter","text":"{zs}{：r}{cy}{z}","reading":"zs：rcyz","keys":"{ENT}zs:rcyz{ENT}","ctx":"今日は","conv":false,"segs":[{"r":"zs","s":"{zs}","i":0,"moved":false},{"r":"：r","s":"{：r}","i":0,"moved":false},{"r":"cy","s":"{cy}","i":0,"moved":false},{"r":"z","s":"{z}","i":0,"moved":false}],"dict_top":"{zs}{：r}{cy}{z}","zenz":"none","resize":0,"ms":43120}
+{"t":1172453,"ev":"commit","seq":5,"app":"com.example.chat","src":"soft","fld":"message","how":"typing","text":"{Ａxー}{y＿}{z。}{　！}{gＡ}{t〜}","reading":"Ａxーy＿z。　！gＡt〜","keys":"{D}{SP}Ax-y_z. !gAt~{SP}{{x{SR}","ctx":"今日は{zs}{：r}{cy}{z}","conv":true,"segs":[{"r":"Ａxー","s":"{Ａxー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　！","s":"{　！}","i":0,"moved":false},{"r":"gＡ","s":"{gＡ}","i":0,"moved":false},{"r":"t〜","s":"{t〜}","i":0,"moved":false}],"dict_top":"{Ａx}{ーy}{＿z}{。　}{！g}{Ａt}{〜}","zenz":"none","resize":1,"ms":52020}
+{"t":1188466,"ev":"commit","seq":6,"app":"com.example.chat","src":"soft","fld":"message","how":"focus","text":"{wk}{」g}","reading":"wk」g","keys":"wk]g{DEL}","ctx":"{cy}{z}{Ａxー}{y＿}{z。}{　！}{gＡ}{t〜}","conv":false,"segs":[{"r":"wk","s":"{wk}","i":0,"moved":false},{"r":"」g","s":"{」g}","i":0,"moved":false}],"dict_top":"{wk}{」g}","zenz":"none","resize":0,"ms":16013}
+{"t":1219416,"ev":"commit","seq":7,"app":"com.example.chat","src":"soft","fld":"message","how":"other","text":"{＇}","reading":"＇","keys":"{SP}'","ctx":"Ａxー}{y＿}{z。}{　！}{gＡ}{t〜}{wk}{」g}","conv":false,"segs":[{"r":"＇","s":"{＇}","i":0,"moved":false}],"dict_top":"{＇}","zenz":"none","resize":0,"ms":13840}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1005020,"ev":"switch","seq":2,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":""}
+{"t":1044081,"ev":"direct","seq":3,"app":"com.example.chat","src":"hw","fld":"message","text":"'","end":"flush"}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1163039,"ev":"commit","seq":2,"app":"com.example.notes","src":"soft","fld":"text","how":"mode","text":"{えお}","reading":"えお","ctx":"今日は","conv":false,"segs":[{"r":"えお","s":"{えお}","i":0,"moved":false}],"dict_top":"{えお}","zenz":"none","resize":0,"ms":925}
+{"t":1163039,"ev":"switch","seq":3,"app":"com.example.notes","src":"soft","fld":"text","to":"en","by":"key","before":"{えお}"}
+{"t":1185139,"ev":"direct","seq":4,"app":"com.example.notes","src":"soft","fld":"text","text":"w","end":"punct"}
+{"t":1185139,"ev":"direct","seq":5,"app":"com.example.notes","src":"soft","fld":"text","text":"e","end":"key"}
+{"t":1224320,"ev":"direct","seq":6,"app":"com.example.notes","src":"soft","fld":"text","text":"m-A","end":"punct"}
+{"t":1182266,"ev":"commit","seq":1,"app":"org.gnome.Terminal","src":"hw","how":"other","text":"k」＿｛xＡb１！xyzw９　！Ｚ１z〜＠｝","reading":"k」＿｛xＡb１！xyzw９　！Ｚ１z〜＠｝","ctx":"abc","conv":false,"zenz":"none","resize":0}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1033047,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"typing","text":"<お>{お}","reading":"おお","keys":"oo{SL}{SP}","ctx":"","conv":true,"segs":[{"r":"お","s":"<お>","i":1,"moved":true},{"r":"お","s":"{お}","i":0,"moved":false}],"dict_top":"{おお}","zenz_top":"{おお}","zenz":"same","resize":1,"ms":28027}
+{"t":1038058,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","how":"enter","text":"{＿}","reading":"＿","keys":"_{ENT}","ctx":"<お>{お}","conv":false,"segs":[{"r":"＿","s":"{＿}","i":0,"moved":false}],"dict_top":"{＿}","zenz":"none","resize":0,"ms":5011}
+{"t":1038968,"ev":"voice","seq":4,"app":"com.example.notes","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":1195}
+{"t":1043968,"ev":"switch","seq":5,"app":"com.example.notes","src":"hw","to":"en","by":"key","before":"<お>{お}{＿}声の文"}
+{"t":1055978,"ev":"switch","seq":6,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":"<お>{お}{＿}声の文"}
+{"t":1071920,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","how":"mode","text":"{m　}{！}","reading":"m　！","keys":"m ","ctx":"<お>{お}{＿}","conv":false,"segs":[{"r":"m　","s":"{m　}","i":0,"moved":false},{"r":"！","s":"{！}","i":0,"moved":false}],"dict_top":"{m　}{！}","zenz":"none","resize":0,"ms":15032}
+{"t":1071920,"ev":"switch","seq":8,"app":"com.example.notes","src":"hw","to":"en","by":"key","before":"<お>{お}{＿}声の文{m　}{！}"}
+{"t":1088940,"ev":"voice_cmd","seq":9,"app":"com.example.notes","src":"hw","cmd":"next"}
+{"t":1090760,"ev":"direct","seq":10,"app":"com.example.notes","src":"hw","text":"e","end":"punct"}
+{"t":1095881,"ev":"direct","seq":11,"app":"com.example.notes","src":"hw","text":"hello","end":"space"}
+{"t":1097716,"ev":"direct","seq":12,"app":"com.example.notes","src":"hw","text":"z","end":"flush"}
+{"t":1120647,"ev":"direct","seq":13,"app":"com.example.notes","src":"hw","text":"b","end":"switch"}
+{"t":1120647,"ev":"switch","seq":14,"app":"com.example.notes","src":"hw","to":"ja","by":"focus","before":"<お>{お}{＿}声の文{m　}{！}e{!hello zb"}
+{"t":1137667,"ev":"commit","seq":15,"app":"com.example.notes","src":"hw","how":"focus","text":"{r}","reading":"r","keys":"r","ctx":"<お>{お}{＿}{m　}{！}","conv":false,"segs":[{"r":"r","s":"{r}","i":0,"moved":false}],"dict_top":"{r}","zenz":"none","resize":0,"ms":5010}
+{"t":1165718,"ev":"commit","seq":16,"app":"com.example.notes","src":"hw","how":"enter","text":"｛sw｝","reading":"｛sw｝","keys":"{ENT}{{@{BS}sw{ENT}","ctx":"今日は","conv":false,"dict_top":"{｛s}{w｝}","zenz":"none","resize":0,"ms":28036}
+{"t":1171698,"ev":"switch","seq":17,"app":"com.example.notes","src":"hw","to":"en","by":"focus","before":"}{＿}声の文{m　}{！}e{!hello zb{r}｛sw｝"}
+{"t":1214683,"ev":"direct","seq":18,"app":"com.example.notes","src":"hw","text":"w","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1012930,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"ー","reading":"ー","ctx":"","conv":false,"zenz":"none","resize":0,"ms":12010}
+{"t":1017955,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"c","reading":"c","keys":"c","ctx":"ー","conv":false,"zenz":"none","resize":0,"ms":5010}
+{"t":1045181,"ev":"cancel","seq":4,"app":"com.example.notes","src":"soft","fld":"text","reading":"あ！y","keys":"!y{ESC}","how":"esc"}
+{"t":1083947,"ev":"commit","seq":5,"app":"com.example.notes","src":"soft","how":"mode","text":"j","reading":"j","ctx":"ーc《〜hた》い","conv":false,"zenz":"none","resize":0}
+{"t":1083947,"ev":"switch","seq":6,"app":"com.example.notes","src":"soft","to":"en","by":"focus","before":"j"}
+{"t":1094939,"ev":"direct","seq":7,"app":"com.example.notes","src":"soft","text":"m","end":"switch"}
+{"t":1094939,"ev":"switch","seq":8,"app":"com.example.notes","src":"soft","to":"ja","by":"focus","before":"jm"}
+{"t":1141696,"ev":"commit","seq":9,"app":"com.example.notes","src":"soft","how":"typing","text":"{　、}{hx}{ーy}{＿z}{。　}{m＞}{xー}{y＿}{z。}{　j}","reading":"　、hxーy＿z。　m＞xーy＿z。　j","keys":" ,hx-y_z. m>x-y_z. j{D}","ctx":"ーc《〜hた》いj","conv":true,"segs":[{"r":"　、","s":"{　、}","i":0,"moved":false},{"r":"hx","s":"{hx}","i":0,"moved":false},{"r":"ーy","s":"{ーy}","i":0,"moved":false},{"r":"＿z","s":"{＿z}","i":0,"moved":false},{"r":"。　","s":"{。　}","i":0,"moved":false},{"r":"m＞","s":"{m＞}","i":0,"moved":false},{"r":"xー","s":"{xー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　j","s":"{　j}","i":0,"moved":false}],"dict_top":"{　、}{hx}{ーy}{＿z}{。　}{m＞}{xー}{y＿}{z。}{　j}","zenz":"none","resize":0,"ms":45847}
+{"t":1147666,"ev":"commit","seq":10,"app":"com.example.notes","src":"soft","how":"select","text":"<いz>","reading":"いz","keys":"iz{U}2","ctx":"{ーy}{＿z}{。　}{m＞}{xー}{y＿}{z。}{　j}","conv":true,"segs":[{"r":"いz","s":"<いz>","i":1,"moved":true}],"dict_top":"{いz}","zenz":"none","resize":0,"ms":5970}
+{"t":1200689,"ev":"commit","seq":11,"app":"com.example.notes","src":"soft","how":"prediction","text":"《j９tー　。mか》","reading":"j９tー　。ms","keys":"j9t- .ms{#0}","ctx":"{＿z}{。　}{m＞}{xー}{y＿}{z。}{　j}<いz>","conv":false,"zenz":"none","resize":0,"ms":48013}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1015151,"ev":"commit","seq":2,"app":"com.example.chat","src":"hw","fld":"message","how":"typing","text":"{p〜｛}{｝}","reading":"p〜｛｝","keys":"p~{F7}{{{SR}","ctx":"","conv":true,"segs":[{"r":"p〜｛","s":"{p〜｛}","i":0,"moved":false},{"r":"｝","s":"{｝}","i":0,"moved":false}],"dict_top":"{p〜}{｛｝}","zenz":"none","resize":1,"ms":15066}
+{"t":1034077,"ev":"commit","seq":3,"app":"com.example.chat","src":"hw","fld":"message","how":"typing","text":"＿g{１g}{c}","reading":"＿g１gc","keys":"_g1gc{SSP}","ctx":"{p〜｛}{｝}","conv":true,"segs":[{"r":"＿g","s":"＿g","i":2,"moved":false},{"r":"１g","s":"{１g}","i":0,"moved":false},{"r":"c","s":"{c}","i":0,"moved":false}],"dict_top":"{＿g}{１g}{c}","zenz":"none","resize":0,"ms":18926}
+{"t":1057097,"ev":"commit","seq":4,"app":"com.example.chat","src":"soft","fld":"message","how":"enter","text":"{〜！}{k}","reading":"〜！k","keys":"~!k{ENT}","ctx":"🚀は","conv":false,"segs":[{"r":"〜！","s":"{〜！}","i":0,"moved":false},{"r":"k","s":"{k}","i":0,"moved":false}],"dict_top":"{〜！}{k}","zenz":"none","resize":0,"ms":23020}
+{"t":1116163,"ev":"commit","seq":5,"app":"com.example.chat","src":"soft","fld":"message","how":"enter","text":"｛x、　s｝","reading":"｛x、　s｝","keys":"{ENT}[{DEL}{{x, s{F7}{ENT}","ctx":"🚀は{〜！}{k}","conv":false,"dict_top":"{｛x}{、　}{｝}","zenz":"none","resize":0,"ms":35046}
+{"t":1121248,"ev":"voice","seq":6,"app":"com.example.chat","src":"voice","fld":"message","mode":"listen","model":"small","text":"声の文","audio_ms":1383}
+{"t":1156350,"ev":"commit","seq":7,"app":"com.example.chat","src":"soft","fld":"message","how":"typing","text":"{＇g}{kg}{　＞}","reading":"＇gkg　＞","keys":"'gkg >{U}1","ctx":"🚀は{〜！}{k}｛x、　s｝","conv":true,"segs":[{"r":"＇g","s":"{＇g}","i":0,"moved":true},{"r":"kg","s":"{kg}","i":0,"moved":false},{"r":"　＞","s":"{　＞}","i":0,"moved":false}],"dict_top":"{＇g}{kg}{　＞}","zenz":"none","resize":0,"ms":40112}
+{"t":1161361,"ev":"commit","seq":8,"app":"com.example.chat","src":"soft","fld":"message","how":"focus","text":"{。}","reading":"。","keys":".","ctx":"🚀は{〜！}{k}｛x、　s｝{＇g}{kg}{　＞}","conv":false,"segs":[{"r":"。","s":"{。}","i":0,"moved":false}],"dict_top":"{。}","zenz":"none","resize":0,"ms":5011}
+{"t":1166372,"ev":"voice","seq":9,"app":"com.example.chat","src":"voice","fld":"message","mode":"listen","model":"small","text":"声の文","audio_ms":724}
+{"t":1176393,"ev":"commit","seq":10,"app":"com.example.chat","src":"soft","fld":"message","how":"other","text":"{j}","reading":"j","ctx":"🚀は{〜！}{k}｛x、　s｝{＇g}{kg}{　＞}{。}","conv":false,"segs":[{"r":"j","s":"{j}","i":0,"moved":false}],"dict_top":"{j}","zenz":"none","resize":0,"ms":5011}
+{"t":1192470,"ev":"commit","seq":11,"app":"com.example.notes","src":"hw","how":"enter","text":"{う}","reading":"う","keys":"{R}u{ENT}","ctx":"🚀は","conv":false,"segs":[{"r":"う","s":"{う}","i":0,"moved":false}],"dict_top":"{う}","zenz":"none","resize":0,"ms":11077}
+{"t":1192590,"ev":"fix","seq":12,"app":"com.example.notes","src":"hw","ref":11,"bs":1,"ms":60}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1058225,"ev":"commit","seq":2,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"〜g{hp}{＿あ}{bc}{でf}{gh}{　お}","reading":"〜ghp＿あbcでfgh　お","keys":"~ghp_abcdefgh o{U}{ENT}","ctx":"","conv":true,"segs":[{"r":"〜g","s":"〜g","i":2,"moved":false},{"r":"hp","s":"{hp}","i":0,"moved":false},{"r":"＿あ","s":"{＿あ}","i":0,"moved":false},{"r":"bc","s":"{bc}","i":0,"moved":false},{"r":"でf","s":"{でf}","i":0,"moved":false},{"r":"gh","s":"{gh}","i":0,"moved":false},{"r":"　お","s":"{　お}","i":0,"moved":false}],"dict_top":"{〜g}{hp}{＿あ}{bc}{でf}{gh}{　お}","zenz":"none","resize":0,"ms":12220}
+{"t":1068331,"ev":"commit","seq":3,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{ーえ}{９ん}","reading":"ーえ９ん","keys":"-e9n{ENT}","ctx":"〜g{hp}{＿あ}{bc}{でf}{gh}{　お}","conv":false,"segs":[{"r":"ーえ","s":"{ーえ}","i":0,"moved":false},{"r":"９ん","s":"{９ん}","i":0,"moved":false}],"dict_top":"{ーえ}{９ん}","zenz":"none","resize":0,"ms":10091}
+{"t":1075247,"ev":"commit","seq":4,"app":"com.example.chat","src":"hw","fld":"message","how":"mode","text":"{xー}{y＿}{z。}{　＞}{j}","reading":"xーy＿z。　＞j","keys":"x-y_z. >","ctx":"{hp}{＿あ}{bc}{でf}{gh}{　お}{ーえ}{９ん}","conv":false,"segs":[{"r":"xー","s":"{xー}","i":0,"moved":false},{"r":"y＿","s":"{y＿}","i":0,"moved":false},{"r":"z。","s":"{z。}","i":0,"moved":false},{"r":"　＞","s":"{　＞}","i":0,"moved":false},{"r":"j","s":"{j}","i":0,"moved":false}],"dict_top":"{xー}{y＿}{z。}{　＞}{j}","zenz":"none","resize":0,"ms":1890}
+{"t":1075247,"ev":"switch","seq":5,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"focus","before":"}{　お}{ーえ}{９ん}{xー}{y＿}{z。}{　＞}{j}"}
+{"t":1109278,"ev":"direct","seq":6,"app":"com.example.chat","src":"hw","fld":"message","text":"h","end":"key"}
+{"t":1130238,"ev":"direct","seq":7,"app":"com.example.chat","src":"hw","fld":"message","text":"u","end":"punct"}
+{"t":1171108,"ev":"direct","seq":8,"app":"com.example.chat","src":"soft","fld":"message","text":"hZ","end":"key"}
+{"t":1197023,"ev":"direct","seq":9,"app":"com.example.chat","src":"soft","fld":"message","text":"Z","end":"punct"}
+{"t":1197023,"ev":"switch","seq":10,"app":"com.example.chat","src":"soft","fld":"message","to":"ja","by":"focus","before":"え}{９ん}{xー}{y＿}{z。}{　＞}{j}hu[hZZ/"}
+{"t":1217114,"ev":"commit","seq":11,"app":"com.example.chat","src":"soft","fld":"message","how":"other","text":"{、}","reading":"、","keys":"{SP}{TAB},","ctx":"🚀は","conv":false,"segs":[{"r":"、","s":"{、}","i":0,"moved":false}],"dict_top":"{、}","zenz":"none","resize":0,"ms":15081}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1000035,"ev":"commit","seq":2,"app":"org.gnome.Terminal","src":"hw","how":"other","text":"２","reading":"２","ctx":"","conv":false,"zenz":"none","resize":0}
+{"t":1012200,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"hw","how":"mode","text":"９p","reading":"９p","ctx":"２","conv":false,"zenz":"none","resize":0}
+{"t":1012200,"ev":"switch","seq":4,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"２９p"}
+{"t":1071319,"ev":"direct","seq":5,"app":"com.example.notes","src":"soft","text":"1","end":"punct"}
+{"t":1090295,"ev":"direct","seq":6,"app":"com.example.notes","src":"soft","text":"2dh","end":"key"}
+{"t":1100306,"ev":"direct","seq":7,"app":"com.example.notes","src":"soft","text":"y","end":"key"}
+{"t":1106226,"ev":"switch","seq":8,"app":"com.example.notes","src":"soft","to":"ja","by":"focus","before":"@1/]2dhy"}
+{"t":1121273,"ev":"commit","seq":9,"app":"com.example.notes","src":"soft","how":"mode","text":"」あ","reading":"」あ","keys":"{SP}]","ctx":"","conv":false,"zenz":"none","resize":0,"ms":10047}
+{"t":1121273,"ev":"switch","seq":10,"app":"com.example.notes","src":"soft","to":"en","by":"focus","before":"@1/]2dhy」あ"}
+{"t":1122363,"ev":"direct","seq":11,"app":"com.example.notes","src":"soft","text":"gx-y_z","end":"punct"}
+{"t":1133704,"ev":"commit","seq":1,"app":"org.gnome.Terminal","src":"hw","how":"mode","text":"｛ーおm｝","reading":"｛ーおm｝","ctx":"}{！x}{yz}{w９}{　w}{９s}{c！}{＇。}{＇}","conv":false,"dict_top":"{｛ー}{おm}{｝}","zenz":"none","resize":0}
+{"t":1133704,"ev":"switch","seq":2,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"｛ーおm｝"}
+{"t":1180704,"ev":"direct","seq":3,"app":"com.example.notes","src":"hw","fld":"text","text":"9w","end":"key"}
+{"t":1197725,"ev":"direct","seq":4,"app":"com.example.notes","src":"hw","fld":"text","text":"s","end":"key"}
+{"t":1215725,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","fld":"text","text":"p","end":"flush"}
+{"t":1011015,"ev":"commit","seq":1,"app":"com.example.chat","src":"hw","fld":"message","how":"mode","text":"{w}","reading":"w","keys":"{HOME}{OTH}","ctx":"","conv":false,"segs":[{"r":"w","s":"{w}","i":0,"moved":false}],"dict_top":"{w}","zenz":"none","resize":0,"ms":10020}
+{"t":1011015,"ev":"switch","seq":2,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":"{w}"}
+{"t":1021141,"ev":"direct","seq":3,"app":"com.example.chat","src":"hw","fld":"message","text":"it's","end":"space"}
+{"t":1042082,"ev":"direct","seq":4,"app":"com.example.chat","src":"hw","fld":"message","text":"a1w","end":"punct"}
+{"t":1047103,"ev":"direct","seq":5,"app":"com.example.chat","src":"hw","fld":"message","text":"r","end":"key"}
+{"t":1091189,"ev":"direct","seq":6,"app":"com.example.chat","src":"hw","fld":"message","text":"rk","end":"key"}
+{"t":1106269,"ev":"direct","seq":7,"app":"com.example.chat","src":"hw","fld":"message","text":"y","end":"punct"}
+{"t":1128510,"ev":"direct","seq":8,"app":"com.example.chat","src":"hw","fld":"message","text":"Ahhd","end":"key"}
+{"t":1133640,"ev":"direct","seq":9,"app":"com.example.chat","src":"hw","fld":"message","text":"x-y_z","end":"punct"}
+{"t":1144635,"ev":"direct","seq":10,"app":"com.example.chat","src":"hw","fld":"message","text":"h","end":"key"}
+{"t":1145620,"ev":"direct","seq":11,"app":"com.example.chat","src":"hw","fld":"message","text":"2","end":"punct"}
+{"t":1145620,"ev":"switch","seq":12,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":"@y:ghp_abcdefgh Ahhd x-y_z. ~h2."}
+{"t":1155641,"ev":"voice_cmd","seq":13,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1180581,"ev":"commit","seq":14,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"{　}","reading":"　","keys":"{DEL}{TAB}{ENT} ","ctx":"","conv":false,"segs":[{"r":"　","s":"{　}","i":0,"moved":false}],"dict_top":"{　}","zenz":"none","resize":0,"ms":29951}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1017031,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"other","text":"・","reading":"・","keys":"/","ctx":"","conv":false,"zenz":"none","resize":0,"ms":12010}
+{"t":1037151,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","how":"other","text":"９。g","reading":"９。g","keys":"{SL}{#2}9.g","ctx":"・","conv":false,"zenz":"none","resize":0,"ms":15060}
+{"t":1066011,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","how":"focus","text":"＞。う","reading":"＞。う","keys":"{U}{D}が>.{HOME}{END}u","ctx":"・９。g","conv":false,"zenz":"none","resize":0,"ms":16850}
+{"t":1076141,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","how":"other","text":"２","reading":"２","keys":"{SSP}","ctx":"・９。g＞。う","conv":false,"zenz":"none","resize":0,"ms":10070}
+{"t":1112112,"ev":"commit","seq":6,"app":"com.example.notes","src":"hw","how":"typing","text":"<「へ>{っぉ}{　〜}{」}","reading":"「へっぉ　〜」","keys":"{TAB}[hello ~{U}{SSP}","ctx":"・９。g＞。う２","conv":true,"segs":[{"r":"「へ","s":"<「へ>","i":1,"moved":true},{"r":"っぉ","s":"{っぉ}","i":0,"moved":false},{"r":"　〜","s":"{　〜}","i":0,"moved":false},{"r":"」","s":"{」}","i":0,"moved":false}],"dict_top":"{「へ}{っぉ}{　〜}{」}","zenz":"none","resize":0,"ms":35061}
+{"t":1159215,"ev":"commit","seq":7,"app":"org.gnome.Terminal","src":"hw","how":"typing","text":"{＞}{pぢ}{t＇}{s}","reading":"＞pぢt＇s","ctx":"・９。g＞。う２<「へ>{っぉ}{　〜}{」}","conv":true,"segs":[{"r":"＞","s":"{＞}","i":0,"moved":false},{"r":"pぢ","s":"{pぢ}","i":0,"moved":false},{"r":"t＇","s":"{t＇}","i":0,"moved":false},{"r":"s","s":"{s}","i":0,"moved":false}],"dict_top":"{＞p}{ぢt}{＇s}","zenz":"none","resize":1}
+{"t":1164215,"ev":"commit","seq":8,"app":"org.gnome.Terminal","src":"hw","how":"focus","text":"j","reading":"j","ctx":"。う２<「へ>{っぉ}{　〜}{」}{＞}{pぢ}{t＇}{s}","conv":false,"zenz":"none","resize":0,"ms":5000}
+{"t":1197156,"ev":"commit","seq":9,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"sk！１p","reading":"sk！１p","ctx":"う２<「へ>{っぉ}{　〜}{」}{＞}{pぢ}{t＇}{s}j","conv":false,"zenz":"none","resize":0}
+{"t":1208985,"ev":"commit","seq":1,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{オs}{zＺ}","reading":"オszＺ","keys":"osz{F7}","ctx":"abc","conv":false,"segs":[{"r":"オs","s":"{オs}","i":0,"moved":false},{"r":"zＺ","s":"{zＺ}","i":0,"moved":false}],"dict_top":"{オs}{zＺ}","zenz":"none","resize":0,"ms":18850}
+{"t":1243086,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{＇う}","reading":"＇う","keys":"'u{D}","ctx":"abc{オs}{zＺ}","conv":true,"segs":[{"r":"＇う","s":"{＇う}","i":0,"moved":false}],"dict_top":"{＇う}","zenz":"none","resize":0,"ms":22091}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1011050,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{　}","reading":"　","keys":"{TAB} {SP}","ctx":"","conv":true,"segs":[{"r":"　","s":"{　}","i":0,"moved":false}],"dict_top":"{　}","zenz":"none","resize":0,"ms":10980}
+{"t":1067097,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{d３t}","reading":"d３t","keys":"d3t{SR}","ctx":"","conv":true,"segs":[{"r":"d３t","s":"{d３t}","i":0,"moved":false}],"dict_top":"{d３}{t}","zenz":"none","resize":1,"ms":18855}
+{"t":1104297,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{が}{＿く}{お}","reading":"が＿くお","keys":"yが_kuo{SL}","ctx":"","conv":true,"segs":[{"r":"が","s":"{が}","i":0,"moved":false},{"r":"＿く","s":"{＿く}","i":0,"moved":false},{"r":"お","s":"{お}","i":0,"moved":false}],"dict_top":"{が＿}{くお}","zenz":"none","resize":1,"ms":37200}
+{"t":1115257,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{bー}","reading":"bー","keys":"b","ctx":"{が}{＿く}{お}","conv":false,"segs":[{"r":"bー","s":"{bー}","i":0,"moved":false}],"dict_top":"{bー}","zenz":"none","resize":0,"ms":10960}
+{"t":1131213,"ev":"commit","seq":6,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"｛x{＇｝}","reading":"｛x＇｝","keys":".{#0}{{x'{SSP}","ctx":"{が}{＿く}{お}{bー}","conv":true,"segs":[{"r":"｛x","s":"｛x","i":2,"moved":false},{"r":"＇｝","s":"{＇｝}","i":0,"moved":false}],"dict_top":"{｛x}{＇｝}","zenz":"none","resize":0,"ms":15946}
+{"t":1136223,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","fld":"text","how":"mode","text":"{ん}","reading":"ん","ctx":"{が}{＿く}{お}{bー}｛x{＇｝}","conv":false,"segs":[{"r":"ん","s":"{ん}","i":0,"moved":false}],"dict_top":"{ん}","zenz":"none","resize":0,"ms":5010}
+{"t":1136223,"ev":"switch","seq":8,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"key","before":"{　}{d３t}{が}{＿く}{お}{bー}｛x{＇｝}{ん}"}
+{"t":1149223,"ev":"direct","seq":9,"app":"com.example.notes","src":"hw","fld":"text","text":"p'hello","end":"space"}
+{"t":1154243,"ev":"voice_cmd","seq":10,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1160223,"ev":"direct","seq":11,"app":"com.example.notes","src":"hw","fld":"text","text":"e","end":"key"}
+{"t":1177063,"ev":"direct","seq":12,"app":"com.example.notes","src":"hw","fld":"text","text":"u","end":"flush"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1093133,"ev":"commit","seq":2,"app":"com.example.notes","src":"soft","fld":"text","how":"focus","text":"＿んcb」いt＇s　９３いt＇s　","reading":"＿んcb」いt＇s　９３いt＇s　","keys":"{DEL}{SSP}{{x_ncb]it's 93it's {L}.{BS}","ctx":"🚀は","conv":false,"zenz":"none","resize":0,"ms":88113}
+{"t":1093158,"ev":"fix","seq":3,"app":"com.example.notes","src":"soft","fld":"text","ref":2,"bs":1,"ms":15}
+{"t":1098238,"ev":"voice","seq":4,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":149}
+{"t":1118294,"ev":"commit","seq":5,"app":"com.example.notes","src":"soft","fld":"text","how":"typing","text":"{おが}{がw}{z}","reading":"おががwz","keys":"o{#0}dが~がwz{SP}","ctx":"🚀は＿んcb」いt＇s　９３いt＇s　","conv":true,"segs":[{"r":"おが","s":"{おが}","i":0,"moved":false},{"r":"がw","s":"{がw}","i":0,"moved":false},{"r":"z","s":"{z}","i":0,"moved":false}],"dict_top":"{おが}{がw}{z}","zenz":"none","resize":0,"ms":25136}
+{"t":1125249,"ev":"commit","seq":6,"app":"com.example.notes","src":"soft","fld":"text","how":"focus","text":"」へっぉ　p〜","reading":"」へっぉ　p〜","keys":"]hello {END}p~","ctx":"🚀は＿んcb」いt＇s　９３いt＇s　{おが}{がw}{z}","conv":false,"dict_top":"{」}","zenz":"none","resize":0,"ms":6955}
+{"t":1142365,"ev":"voice_cmd","seq":7,"app":"com.example.notes","src":"soft","fld":"text","cmd":"next"}
+{"t":1157395,"ev":"commit","seq":8,"app":"com.example.notes","src":"soft","fld":"text","how":"mode","text":"＠＇２う","reading":"＠＇２う","keys":"{END}@{END}'2","ctx":"b」いt＇s　９３いt＇s　{おが}{がw}{z}」へっぉ　p〜","conv":false,"zenz":"none","resize":0,"ms":32136}
+{"t":1157395,"ev":"switch","seq":9,"app":"com.example.notes","src":"soft","fld":"text","to":"en","by":"key","before":"９３いt＇s　声の文{おが}{がw}{z}」へっぉ　p〜＠＇２う"}
+{"t":1179250,"ev":"direct","seq":10,"app":"com.example.notes","src":"soft","fld":"text","text":"jo","end":"punct"}
+{"t":1179250,"ev":"direct","seq":11,"app":"com.example.notes","src":"soft","fld":"text","text":"39","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1041666,"ev":"commit","seq":2,"app":"org.gnome.Terminal","src":"hw","how":"mode","text":"{t}{bり}{t＇}{sえ}{g}","reading":"tbりt＇sえg","ctx":"","conv":true,"segs":[{"r":"t","s":"{t}","i":0,"moved":false},{"r":"bり","s":"{bり}","i":0,"moved":false},{"r":"t＇","s":"{t＇}","i":0,"moved":false},{"r":"sえ","s":"{sえ}","i":0,"moved":false},{"r":"g","s":"{g}","i":0,"moved":false}],"dict_top":"{tb}{りt}{＇s}{えg}","zenz":"none","resize":1}
+{"t":1041666,"ev":"switch","seq":3,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"{t}{bり}{t＇}{sえ}{g}"}
+{"t":1061461,"ev":"switch","seq":4,"app":"org.gnome.Terminal","src":"soft","to":"ja","by":"key","before":"{t}{bり}{t＇}{sえ}{g}"}
+{"t":1072562,"ev":"commit","seq":5,"app":"org.gnome.Terminal","src":"soft","how":"other","text":"へっぉ｛x｝","reading":"へっぉ｛x｝","ctx":"{t}{bり}{t＇}{sえ}{g}","conv":false,"dict_top":"{へっ}{ぉ｛}{x｝}","zenz":"none","resize":0}
+{"t":1079392,"ev":"commit","seq":6,"app":"org.gnome.Terminal","src":"soft","how":"focus","text":"{b２}","reading":"b２","ctx":"{t}{bり}{t＇}{sえ}{g}へっぉ｛x｝","conv":false,"segs":[{"r":"b２","s":"{b２}","i":0,"moved":false}],"dict_top":"{b２}","zenz":"none","resize":0}
+{"t":1084407,"ev":"fix","seq":7,"app":"org.gnome.Terminal","src":"soft","ref":6,"bs":1,"ms":15}
+{"t":1152943,"ev":"commit","seq":1,"app":"com.example.chat","src":"hw","fld":"message","how":"mode","text":"ウpンこc｛　c｛っxーy＿z。　｝｝","reading":"ウpンこc｛　c｛っxーy＿z。　｝｝","keys":" c {{xx-y_z.","ctx":"","conv":false,"zenz":"none","resize":0,"ms":6976}
+{"t":1152943,"ev":"switch","seq":2,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":"ウpンこc｛　c｛っxーy＿z。　｝｝"}
+{"t":1158028,"ev":"direct","seq":3,"app":"com.example.chat","src":"hw","fld":"message","text":"hzZ","end":"key"}
+{"t":1158053,"ev":"direct","seq":4,"app":"com.example.chat","src":"hw","fld":"message","text":"w","end":"key"}
+{"t":1176049,"ev":"direct","seq":5,"app":"com.example.chat","src":"hw","fld":"message","text":"i","end":"punct"}
+{"t":1176049,"ev":"direct","seq":6,"app":"com.example.chat","src":"hw","fld":"message","text":"hello","end":"space"}
+{"t":1141474,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1162490,"ev":"voice_cmd","seq":2,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1195560,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{お「｛}{x｝}{」}","reading":"お「｛x｝」","keys":"s{{x{SR}","ctx":"🚀は","conv":true,"segs":[{"r":"お「｛","s":"{お「｛}","i":0,"moved":false},{"r":"x｝","s":"{x｝}","i":0,"moved":false},{"r":"」","s":"{」}","i":0,"moved":false}],"dict_top":"{お「}{｛x}{｝」}","zenz":"none","resize":1,"ms":28070}
+{"t":1195570,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"mode","text":"{d}","reading":"d","ctx":"🚀は{お「｛}{x｝}{」}","conv":false,"segs":[{"r":"d","s":"{d}","i":0,"moved":false}],"dict_top":"{d}","zenz":"none","resize":0,"ms":10}
+{"t":1195570,"ev":"switch","seq":5,"app":"com.example.notes","src":"hw","fld":"text","to":"en","by":"focus","before":"{お「｛}{x｝}{」}{d}"}
+{"t":1197400,"ev":"voice","seq":6,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":2774}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1022057,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"other","text":"{＞r}{Ａ}","reading":"＞rＡ","keys":">r","ctx":"","conv":false,"segs":[{"r":"＞r","s":"{＞r}","i":0,"moved":false},{"r":"Ａ","s":"{Ａ}","i":0,"moved":false}],"dict_top":"{＞r}{Ａ}","zenz":"none","resize":0,"ms":10037}
+{"t":1032988,"ev":"voice","seq":3,"app":"com.example.notes","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":1113}
+{"t":1037998,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","how":"other","text":"{い}","reading":"い","keys":"i{END}","ctx":"{＞r}{Ａ}","conv":false,"segs":[{"r":"い","s":"{い}","i":0,"moved":false}],"dict_top":"{い}","zenz":"none","resize":0,"ms":10920}
+{"t":1063305,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","how":"typing","text":"{pw〜}{いt}{b３}{gh}{p＿}{あb}{cで}{fg}{h　}","reading":"pw〜いtb３ghp＿あbcでfgh　","keys":"pw~itb3ghp_abcdefgh {SP}{SR}","ctx":"{＞r}{Ａ}{い}","conv":true,"segs":[{"r":"pw〜","s":"{pw〜}","i":0,"moved":false},{"r":"いt","s":"{いt}","i":0,"moved":false},{"r":"b３","s":"{b３}","i":0,"moved":false},{"r":"gh","s":"{gh}","i":0,"moved":false},{"r":"p＿","s":"{p＿}","i":0,"moved":false},{"r":"あb","s":"{あb}","i":0,"moved":false},{"r":"cで","s":"{cで}","i":0,"moved":false},{"r":"fg","s":"{fg}","i":0,"moved":false},{"r":"h　","s":"{h　}","i":0,"moved":false}],"dict_top":"{pw}{〜い}{tb}{３g}{hp}{＿あ}{bc}{でf}{gh}{　}","zenz":"none","resize":1,"ms":25292}
+{"t":1104475,"ev":"commit","seq":6,"app":"com.example.notes","src":"hw","how":"other","text":"{Ａb}{１！}{xy}{zw}{９　}{１３}{いt}{＇s}{　}","reading":"Ａb１！xyzw９　１３いt＇s　","keys":"Ab1!xyzw9 13it's ","ctx":"{いt}{b３}{gh}{p＿}{あb}{cで}{fg}{h　}","conv":false,"segs":[{"r":"Ａb","s":"{Ａb}","i":0,"moved":false},{"r":"１！","s":"{１！}","i":0,"moved":false},{"r":"xy","s":"{xy}","i":0,"moved":false},{"r":"zw","s":"{zw}","i":0,"moved":false},{"r":"９　","s":"{９　}","i":0,"moved":false},{"r":"１３","s":"{１３}","i":0,"moved":false},{"r":"いt","s":"{いt}","i":0,"moved":false},{"r":"＇s","s":"{＇s}","i":0,"moved":false},{"r":"　","s":"{　}","i":0,"moved":false}],"dict_top":"{Ａb}{１！}{xy}{zw}{９　}{１３}{いt}{＇s}{　}","zenz":"none","resize":0,"ms":41170}
+{"t":1156692,"ev":"cancel","seq":7,"app":"com.example.notes","src":"hw","reading":"ーがcb「９」","keys":"{TAB}-_が{R}cb[9{ESC}","how":"esc"}
+{"t":1178667,"ev":"voice","seq":8,"app":"com.example.notes","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":1600}
+{"t":1183678,"ev":"commit","seq":9,"app":"com.example.notes","src":"hw","how":"typing","text":"{だがw}","reading":"だがw","keys":"da>がw{SR}","ctx":"今日は","conv":true,"segs":[{"r":"だがw","s":"{だがw}","i":0,"moved":false}],"dict_top":"{だが}{w}","zenz":"none","resize":1,"ms":21971}
+{"t":1218629,"ev":"commit","seq":10,"app":"com.example.notes","src":"hw","how":"focus","text":"{z」}{mＡ}","reading":"z」mＡ","keys":"z]mA","ctx":"今日は{だがw}","conv":false,"segs":[{"r":"z」","s":"{z」}","i":0,"moved":false},{"r":"mＡ","s":"{mＡ}","i":0,"moved":false}],"dict_top":"{z」}{mＡ}","zenz":"none","resize":0,"ms":34951}
+{"t":1224559,"ev":"commit","seq":11,"app":"com.example.notes","src":"hw","how":"typing","text":"{｛｝}","reading":"｛｝","keys":"{{{SR}","ctx":"今日は{だがw}{z」}{mＡ}","conv":true,"segs":[{"r":"｛｝","s":"{｛｝}","i":0,"moved":false}],"dict_top":"{｛｝}","zenz":"none","resize":0,"ms":5020}
+{"t":1169095,"ev":"direct","seq":1,"app":"com.example.notes","src":"hw","fld":"text","text":"r","end":"switch"}
+{"t":1169095,"ev":"switch","seq":2,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":":r"}
+{"t":1231078,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"select","text":"k２","reading":"k２","keys":"k2{U}{U}{#2}","ctx":"","conv":true,"segs":[{"r":"k２","s":"k２","i":2,"moved":true}],"dict_top":"{k２}","zenz":"none","resize":0,"ms":46051}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1005935,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{Ｚ}","reading":"Ｚ","keys":"Z","ctx":"","conv":false,"segs":[{"r":"Ｚ","s":"{Ｚ}","i":0,"moved":false}],"dict_top":"{Ｚ}","zenz":"none","resize":0,"ms":5015}
+{"t":1023930,"ev":"voice","seq":3,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":1715}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1031083,"ev":"voice","seq":2,"app":"com.example.chat","src":"voice","fld":"message","mode":"listen","model":"small","text":"声の文","audio_ms":2047}
+{"t":1071205,"ev":"cancel","seq":3,"app":"com.example.chat","src":"hw","fld":"message","reading":"｛｝whj","keys":"{DEL}{ENT}{{{R}whj{DEL}{ESC}","how":"esc"}
+{"t":1071225,"ev":"voice_cmd","seq":4,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1082157,"ev":"commit","seq":5,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"＇Ｚ","reading":"＇Ｚ","keys":"'{#2}Z{ENT}","ctx":"","conv":false,"zenz":"none","resize":0,"ms":10942}
+{"t":1113258,"ev":"commit","seq":6,"app":"com.example.chat","src":"hw","fld":"message","how":"mode","text":"おh＞","reading":"おh＞","keys":"{R}{SSP}oh{D}","ctx":"＇Ｚ","conv":false,"zenz":"none","resize":0,"ms":20951}
+{"t":1113258,"ev":"switch","seq":7,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"focus","before":"声の文＇Ｚおh＞"}
+{"t":1166253,"ev":"direct","seq":8,"app":"com.example.chat","src":"hw","fld":"message","text":"og_","end":"punct"}
+{"t":1166253,"ev":"direct","seq":9,"app":"com.example.chat","src":"hw","fld":"message","text":"a","end":"punct"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1023080,"ev":"commit","seq":2,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"いへっぉ　zdg","reading":"いへっぉ　zdg","keys":"ihello {#2}g{L}z","ctx":"","conv":false,"zenz":"none","resize":0,"ms":23060}
+{"t":1040201,"ev":"voice_cmd","seq":3,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1050236,"ev":"commit","seq":4,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"kph","reading":"kph","keys":"{R}kp","ctx":"abc","conv":false,"zenz":"none","resize":0,"ms":15086}
+{"t":1073103,"ev":"voice_cmd","seq":5,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1074028,"ev":"commit","seq":6,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"ー・・９ーが","reading":"ー・・９ーが","keys":"-//{END}9-{DEL}iが","ctx":"abc","conv":false,"zenz":"none","resize":0,"ms":18721}
+{"t":1074043,"ev":"switch","seq":7,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"focus","before":"いへっぉ　zdgkphー・・９ーが"}
+{"t":1096159,"ev":"direct","seq":8,"app":"com.example.chat","src":"hw","fld":"message","text":"tb","end":"punct"}
+{"t":1096159,"ev":"switch","seq":9,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"focus","before":"いへっぉ　zdgkphー・・９ーが tb["}
+{"t":1096219,"ev":"switch","seq":10,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"focus","before":"いへっぉ　zdgkphー・・９ーが tb["}
+{"t":1097189,"ev":"direct","seq":11,"app":"com.example.chat","src":"hw","fld":"message","text":"A","end":"key"}
+{"t":1103099,"ev":"direct","seq":12,"app":"com.example.chat","src":"hw","fld":"message","text":"i","end":"key"}
+{"t":1150217,"ev":"direct","seq":13,"app":"com.example.chat","src":"hw","fld":"message","text":"hello","end":"space"}
+{"t":1155297,"ev":"direct","seq":14,"app":"com.example.chat","src":"hw","fld":"message","text":"g","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1001000,"ev":"commit","seq":2,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"{＞}","reading":"＞","ctx":"","conv":false,"segs":[{"r":"＞","s":"{＞}","i":0,"moved":false}],"dict_top":"{＞}","zenz":"none","resize":0}
+{"t":1035145,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"{・２}{s}","reading":"・２s","ctx":"{＞}","conv":false,"segs":[{"r":"・２","s":"{・２}","i":0,"moved":false},{"r":"s","s":"{s}","i":0,"moved":false}],"dict_top":"{・２}{s}","zenz_top":"{・２}{s}","zenz":"same","resize":0}
+{"t":1076075,"ev":"commit","seq":4,"app":"org.gnome.Terminal","src":"hw","how":"mode","text":"{c}","reading":"c","ctx":"{＞}{・２}{s}","conv":false,"segs":[{"r":"c","s":"{c}","i":0,"moved":false}],"dict_top":"{c}","zenz":"none","resize":0}
+{"t":1076075,"ev":"switch","seq":5,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"key","before":"{＞}{・２}{s}{c}"}
+{"t":1122085,"ev":"voice","seq":6,"app":"org.gnome.Terminal","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":1221}
+{"t":1241121,"ev":"direct","seq":7,"app":"com.example.chat","src":"hw","fld":"message","text":"sr","end":"switch"}
+{"t":1241121,"ev":"switch","seq":8,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":":.sr"}
+{"t":1042432,"ev":"commit","seq":1,"app":"com.example.chat","src":"hw","fld":"message","how":"focus","text":"ー３３っy３Ａb１！xyzw９　gb１","reading":"ー３３っy３Ａb１！xyzw９　gb１","keys":"{HOME}-3","ctx":"","conv":false,"zenz":"none","resize":0,"ms":5080}
+{"t":1097367,"ev":"commit","seq":2,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"。いhbＡpっc","reading":"。いhbＡpっc","keys":".ihbApcc","ctx":"ー３３っy３Ａb１！xyzw９　gb１","conv":false,"zenz":"none","resize":0,"ms":54920}
+{"t":1097377,"ev":"switch","seq":3,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":"ー３３っy３Ａb１！xyzw９　gb１。いhbＡpっc"}
+{"t":1102487,"ev":"direct","seq":4,"app":"com.example.chat","src":"hw","fld":"message","text":"hello","end":"space"}
+{"t":1107487,"ev":"voice_cmd","seq":5,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1113408,"ev":"direct","seq":6,"app":"com.example.chat","src":"hw","fld":"message","text":"s","end":"key"}
+{"t":1123498,"ev":"direct","seq":7,"app":"com.example.chat","src":"hw","fld":"message","text":"ez","end":"field"}
+{"t":1128688,"ev":"direct","seq":8,"app":"com.example.notes","src":"hw","fld":"text","text":"k","end":"switch"}
+{"t":1128688,"ev":"switch","seq":9,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":"k"}
+{"t":1128758,"ev":"voice_cmd","seq":10,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1032056,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"enter","text":"{い}","reading":"い","keys":"i{L}{SL}{ENT}","ctx":"","conv":true,"segs":[{"r":"い","s":"{い}","i":0,"moved":false}],"dict_top":"{い}","zenz_top":"{い}","zenz":"same","resize":0,"ms":27036}
+{"t":1037066,"ev":"voice_cmd","seq":3,"app":"com.example.notes","src":"hw","cmd":"next"}
+{"t":1075178,"ev":"direct","seq":1,"app":"com.example.notes","src":"hw","text":"au","end":"key"}
+{"t":1097018,"ev":"direct","seq":2,"app":"com.example.notes","src":"hw","text":"2","end":"punct"}
+{"t":1107054,"ev":"direct","seq":3,"app":"com.example.notes","src":"hw","text":"m","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1253411,"ev":"direct","seq":2,"app":"com.example.notes","src":"hw","fld":"text","text":"9","end":"flush"}
+{"t":1263421,"ev":"direct","seq":3,"app":"com.example.notes","src":"hw","fld":"text","text":"kb","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1010032,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"other","text":"{。}","reading":"。","ctx":"","conv":false,"segs":[{"r":"。","s":"{。}","i":0,"moved":false}],"dict_top":"{。}","zenz":"none","resize":0,"ms":5011}
+{"t":1028122,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"{んd}{gh}{p＿}{あb}{cで}{fg}{h　}{p}","reading":"んdghp＿あbcでfgh　p","ctx":"{。}","conv":false,"segs":[{"r":"んd","s":"{んd}","i":0,"moved":false},{"r":"gh","s":"{gh}","i":0,"moved":false},{"r":"p＿","s":"{p＿}","i":0,"moved":false},{"r":"あb","s":"{あb}","i":0,"moved":false},{"r":"cで","s":"{cで}","i":0,"moved":false},{"r":"fg","s":"{fg}","i":0,"moved":false},{"r":"h　","s":"{h　}","i":0,"moved":false},{"r":"p","s":"{p}","i":0,"moved":false}],"dict_top":"{んd}{gh}{p＿}{あb}{cで}{fg}{h　}{p}","zenz":"none","resize":0,"ms":13080}
+{"t":1029092,"ev":"voice","seq":4,"app":"org.gnome.Terminal","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":1846}
+{"t":1056113,"ev":"voice","seq":5,"app":"org.gnome.Terminal","src":"voice","mode":"listen","model":"small","text":"声の文","audio_ms":2994}
+{"t":1094223,"ev":"cancel","seq":6,"app":"com.example.notes","src":"hw","reading":"１」chrr","keys":"hry{BS}{ESC}","how":"esc"}
+{"t":1139351,"ev":"commit","seq":7,"app":"com.example.notes","src":"hw","how":"mode","text":"{え：}{sp}{３２}","reading":"え：sp３２","keys":"e:sp3","ctx":"}{んd}{gh}{p＿}{あb}{cで}{fg}{h　}{p}","conv":false,"segs":[{"r":"え：","s":"{え：}","i":0,"moved":false},{"r":"sp","s":"{sp}","i":0,"moved":false},{"r":"３２","s":"{３２}","i":0,"moved":false}],"dict_top":"{え：}{sp}{３２}","zenz":"none","resize":0,"ms":40042}
+{"t":1139351,"ev":"switch","seq":8,"app":"com.example.notes","src":"hw","to":"en","by":"focus","before":"{え：}{sp}{３２}"}
+{"t":1178431,"ev":"direct","seq":9,"app":"com.example.notes","src":"hw","text":"jt","end":"flush"}
+{"t":1190471,"ev":"direct","seq":10,"app":"com.example.chat","src":"hw","fld":"message","text":"b","end":"key"}
+{"t":1191396,"ev":"direct","seq":11,"app":"com.example.chat","src":"hw","fld":"message","text":"g","end":"key"}
+{"t":1216326,"ev":"switch","seq":12,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"focus","before":"bg "}
+{"t":1231408,"ev":"commit","seq":13,"app":"com.example.chat","src":"hw","fld":"message","how":"other","text":"：ん｛｝","reading":"：ん｛｝","keys":":n{{","ctx":"abc","conv":false,"dict_top":"{：ん}{｛｝}","zenz":"none","resize":0,"ms":10071}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1006011,"ev":"commit","seq":2,"app":"com.example.chat","src":"hw","fld":"message","how":"enter","text":"{z：}{＞：}","reading":"z：＞：","keys":"z:>:{ENT}","ctx":"","conv":false,"segs":[{"r":"z：","s":"{z：}","i":0,"moved":false},{"r":"＞：","s":"{＞：}","i":0,"moved":false}],"dict_top":"{z：}{＞：}","zenz":"none","resize":0,"ms":990}
+{"t":1021063,"ev":"cancel","seq":3,"app":"com.example.chat","src":"hw","fld":"message","reading":"」yt１","keys":"]yt1{ESC}","how":"esc"}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1005941,"ev":"voice_cmd","seq":2,"app":"org.gnome.Terminal","src":"hw","cmd":"next"}
+{"t":1041971,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"soft","how":"enter","text":"な","reading":"な","ctx":"","conv":false,"zenz":"none","resize":0}
+{"t":1048882,"ev":"commit","seq":4,"app":"org.gnome.Terminal","src":"soft","how":"other","text":"へっぉ　g","reading":"へっぉ　g","ctx":"な","conv":false,"zenz":"none","resize":0}
+{"t":1053953,"ev":"commit","seq":5,"app":"org.gnome.Terminal","src":"soft","how":"other","text":"w","reading":"w","ctx":"なへっぉ　g","conv":false,"zenz":"none","resize":0}
+{"t":1075989,"ev":"commit","seq":6,"app":"org.gnome.Terminal","src":"soft","how":"mode","text":"Ｚ","reading":"Ｚ","ctx":"なへっぉ　gw","conv":false,"zenz":"none","resize":0}
+{"t":1075989,"ev":"switch","seq":7,"app":"org.gnome.Terminal","src":"soft","to":"en","by":"key","before":"なへっぉ　gwＺ"}
+{"t":1081014,"ev":"switch","seq":8,"app":"org.gnome.Terminal","src":"soft","to":"ja","by":"key","before":"なへっぉ　gwＺ"}
+{"t":1098984,"ev":"commit","seq":9,"app":"org.gnome.Terminal","src":"soft","how":"mode","text":"へっぉ　","reading":"へっぉ　","ctx":"なへっぉ　gwＺ","conv":false,"zenz":"none","resize":0}
+{"t":1098984,"ev":"switch","seq":10,"app":"org.gnome.Terminal","src":"soft","to":"en","by":"key","before":"なへっぉ　gwＺへっぉ　"}
+{"t":1098999,"ev":"voice_cmd","seq":11,"app":"org.gnome.Terminal","src":"soft","cmd":"next"}
+{"t":1127150,"ev":"direct","seq":12,"app":"com.example.notes","src":"soft","fld":"text","text":"b1jj2","end":"key"}
+{"t":1142190,"ev":"switch","seq":13,"app":"com.example.notes","src":"soft","fld":"text","to":"ja","by":"key","before":"b1jj2,"}
+{"t":1164401,"ev":"commit","seq":14,"app":"com.example.notes","src":"soft","fld":"text","how":"other","text":"{１＇。}","reading":"１＇。","keys":"{ENT}{BS}1'.{L}{SR}","ctx":"なへっぉ　gwＺへっぉ　","conv":true,"segs":[{"r":"１＇。","s":"{１＇。}","i":0,"moved":false}],"dict_top":"{１＇}{。}","zenz":"none","resize":1,"ms":22151}
+{"t":1184452,"ev":"commit","seq":15,"app":"com.example.notes","src":"soft","fld":"text","how":"focus","text":"g","reading":"g","keys":"g{L}","ctx":"なへっぉ　gwＺへっぉ　{１＇。}","conv":false,"zenz":"none","resize":0,"ms":15041}
+{"t":1185377,"ev":"fix","seq":16,"app":"com.example.notes","src":"soft","fld":"text","ref":15,"bs":1,"ms":910}
+{"t":1041687,"ev":"commit","seq":1,"app":"com.example.notes","src":"hw","how":"enter","text":"c｛x｝","reading":"c｛x｝","keys":"{ENT}","ctx":"今日は","conv":false,"dict_top":"{c｛}{x｝}","zenz":"none","resize":0,"ms":0}
+{"t":1053648,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","how":"prediction","text":"《kxーy＿z。　か》","reading":"kxーy＿z。　z","keys":"kx-y_z. z{#0}","ctx":"今日は","conv":false,"dict_top":"{kx}{ーy}{＿z}{。　}","zenz":"none","resize":0,"ms":11901}
+{"t":1073658,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","how":"other","text":"{　}","reading":"　","keys":"{D} ","ctx":"","conv":false,"segs":[{"r":"　","s":"{　}","i":0,"moved":false}],"dict_top":"{　}","zenz":"none","resize":0,"ms":15000}
+{"t":1095868,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","how":"enter","text":"〔〕","reading":"〔〕","keys":"{{{D}{ENT}","ctx":"{　}","conv":false,"dict_top":"{〔〕}","zenz":"none","resize":0,"ms":5070}
+{"t":1101878,"ev":"voice_cmd","seq":5,"app":"com.example.notes","src":"soft","cmd":"next"}
+{"t":1101978,"ev":"commit","seq":6,"app":"com.example.chat","src":"soft","fld":"message","how":"mode","text":"{、s}","reading":"、s","keys":",","ctx":"{　}〔〕","conv":false,"segs":[{"r":"、s","s":"{、s}","i":0,"moved":false}],"dict_top":"{、s}","zenz":"none","resize":0,"ms":115}
+{"t":1101978,"ev":"switch","seq":7,"app":"com.example.chat","src":"soft","fld":"message","to":"en","by":"key","before":"{、s}"}
+{"t":1107068,"ev":"direct","seq":8,"app":"com.example.chat","src":"soft","fld":"message","text":"j","end":"key"}
+{"t":1125068,"ev":"direct","seq":9,"app":"com.example.chat","src":"soft","fld":"message","text":"Zy","end":"key"}
+{"t":1140098,"ev":"direct","seq":10,"app":"com.example.chat","src":"soft","fld":"message","text":"g","end":"key"}
+{"t":1151028,"ev":"direct","seq":11,"app":"com.example.chat","src":"soft","fld":"message","text":"w","end":"field"}
+{"t":1133331,"ev":"commit","seq":1,"app":"com.example.notes","src":"hw","how":"mode","text":"{い１}{d}","reading":"い１d","keys":"1","ctx":"{だ}{＞y}{pー}","conv":false,"segs":[{"r":"い１","s":"{い１}","i":0,"moved":false},{"r":"d","s":"{d}","i":0,"moved":false}],"dict_top":"{い１}{d}","zenz":"none","resize":0,"ms":5060}
+{"t":1133331,"ev":"switch","seq":2,"app":"com.example.notes","src":"hw","to":"en","by":"key","before":"{い１}{d}"}
+{"t":1190532,"ev":"direct","seq":3,"app":"com.example.notes","src":"soft","text":"e","end":"punct"}
+{"t":1190532,"ev":"direct","seq":4,"app":"com.example.notes","src":"soft","text":"_An","end":"punct"}
+{"t":1218477,"ev":"direct","seq":5,"app":"com.example.notes","src":"soft","text":"m","end":"key"}
+{"t":1229467,"ev":"direct","seq":6,"app":"com.example.notes","src":"soft","text":"eud","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","to":"ja","by":"key","before":""}
+{"t":1029160,"ev":"cancel","seq":2,"app":"com.example.chat","src":"hw","fld":"message","reading":"dn","keys":"dn{ESC}","how":"esc"}
+{"t":1029185,"ev":"switch","seq":3,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":""}
+{"t":1064275,"ev":"direct","seq":4,"app":"com.example.chat","src":"hw","fld":"message","text":"t","end":"key"}
+{"t":1064450,"ev":"direct","seq":5,"app":"com.example.chat","src":"hw","fld":"message","text":"i","end":"punct"}
+{"t":1064450,"ev":"direct","seq":6,"app":"com.example.chat","src":"hw","fld":"message","text":"c","end":"key"}
+{"t":1074545,"ev":"direct","seq":7,"app":"com.example.chat","src":"hw","fld":"message","text":"x-y_z","end":"punct"}
+{"t":1075525,"ev":"direct","seq":8,"app":"com.example.chat","src":"hw","fld":"message","text":"r","end":"key"}
+{"t":1095671,"ev":"direct","seq":9,"app":"com.example.chat","src":"hw","fld":"message","text":"b","end":"key"}
+{"t":1095741,"ev":"direct","seq":10,"app":"com.example.chat","src":"hw","fld":"message","text":"-","end":"flush"}
+{"t":1142767,"ev":"switch","seq":11,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1072118,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1104063,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"jyー２２","reading":"jyー２２","keys":"{ESC}{{xjy-22","ctx":"９ん","conv":false,"zenz":"none","resize":0,"ms":21015}
+{"t":1114073,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"z","reading":"z","keys":"z","ctx":"９んjyー２２","conv":false,"zenz":"none","resize":0,"ms":5000}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1037060,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"〜","reading":"〜","keys":"{F7}{SL}~{L}{SSP}","ctx":"","conv":true,"segs":[{"r":"〜","s":"〜","i":2,"moved":false}],"dict_top":"{〜}","zenz":"none","resize":0,"ms":37040}
+{"t":1057810,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"。＇{Ａb}{１！}{xy}{zw}{９　}{ー}","reading":"。＇Ａb１！xyzw９　ー","keys":".'Ab1!xyzw9 -{U}","ctx":"🚀は","conv":true,"segs":[{"r":"。＇","s":"。＇","i":2,"moved":false},{"r":"Ａb","s":"{Ａb}","i":0,"moved":false},{"r":"１！","s":"{１！}","i":0,"moved":false},{"r":"xy","s":"{xy}","i":0,"moved":false},{"r":"zw","s":"{zw}","i":0,"moved":false},{"r":"９　","s":"{９　}","i":0,"moved":false},{"r":"ー","s":"{ー}","i":0,"moved":false}],"dict_top":"{。＇}{Ａb}{１！}{xy}{zw}{９　}{ー}","zenz":"none","resize":0,"ms":20750}
+{"t":1070000,"ev":"commit","seq":4,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"{jx}{ーy}{＿z}{。　}{s}","reading":"jxーy＿z。　s","keys":"jx-y_z. s","ctx":"🚀は。＇{Ａb}{１！}{xy}{zw}{９　}{ー}","conv":false,"segs":[{"r":"jx","s":"{jx}","i":0,"moved":false},{"r":"ーy","s":"{ーy}","i":0,"moved":false},{"r":"＿z","s":"{＿z}","i":0,"moved":false},{"r":"。　","s":"{。　}","i":0,"moved":false},{"r":"s","s":"{s}","i":0,"moved":false}],"dict_top":"{jx}{ーy}{＿z}{。　}{s}","zenz":"none","resize":0,"ms":12190}
+{"t":1098041,"ev":"commit","seq":5,"app":"com.example.notes","src":"hw","fld":"text","how":"focus","text":"あ　{えん}","reading":"あ　えん","keys":"{{x{SP}a en{DEL}'{SSP}","ctx":"y}{zw}{９　}{ー}{jx}{ーy}{＿z}{。　}{s}","conv":true,"segs":[{"r":"あ　","s":"あ　","i":2,"moved":false},{"r":"えん","s":"{えん}","i":0,"moved":false}],"dict_top":"{あ　}{えん}","zenz_top":"{あ　}{えん}","zenz":"same","resize":0,"ms":23026}
+{"t":1135103,"ev":"voice","seq":6,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":552}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.notes","src":"hw","fld":"text","to":"ja","by":"key","before":""}
+{"t":1021301,"ev":"commit","seq":2,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"dＡ{b１}{！x}{yz}{w９}{｛x}{｝}","reading":"dＡb１！xyzw９｛x｝","keys":"{#0}dAb1!xyzw9 {{x{END}[{BS}{U}","ctx":"","conv":true,"segs":[{"r":"dＡ","s":"dＡ","i":2,"moved":false},{"r":"b１","s":"{b１}","i":0,"moved":false},{"r":"！x","s":"{！x}","i":0,"moved":false},{"r":"yz","s":"{yz}","i":0,"moved":false},{"r":"w９","s":"{w９}","i":0,"moved":false},{"r":"｛x","s":"{｛x}","i":0,"moved":false},{"r":"｝","s":"{｝}","i":0,"moved":false}],"dict_top":"{dＡ}{b１}{！x}{yz}{w９}{｛x}{｝}","zenz":"none","resize":0,"ms":16220}
+{"t":1040201,"ev":"commit","seq":3,"app":"com.example.notes","src":"hw","fld":"text","how":"typing","text":"{｛x}{zj}{｝}","reading":"｛xzj｝","keys":"'{{xzj{D}","ctx":"dＡ{b１}{！x}{yz}{w９}{｛x}{｝}","conv":true,"segs":[{"r":"｛x","s":"{｛x}","i":0,"moved":false},{"r":"zj","s":"{zj}","i":0,"moved":false},{"r":"｝","s":"{｝}","i":0,"moved":false}],"dict_top":"{｛x}{zj}{｝}","zenz":"none","resize":0,"ms":18900}
+{"t":1076281,"ev":"commit","seq":4,"app":"com.example.notes","src":"soft","fld":"text","how":"mode","text":"へっぉ　ghp＿あbcでfgh　t","reading":"へっぉ　ghp＿あbcでfgh　t","keys":"hello ghp_abcdefgh ","ctx":"１}{！x}{yz}{w９}{｛x}{｝}{｛x}{zj}{｝}","conv":false,"zenz":"none","resize":0,"ms":36080}
+{"t":1076281,"ev":"switch","seq":5,"app":"com.example.notes","src":"soft","fld":"text","to":"en","by":"key","before":"}{｝}{｛x}{zj}{｝}へっぉ　ghp＿あbcでfgh　t"}
+{"t":1081351,"ev":"direct","seq":6,"app":"com.example.notes","src":"soft","fld":"text","text":"e","end":"key"}
+{"t":1098382,"ev":"direct","seq":7,"app":"com.example.notes","src":"soft","fld":"text","text":"i","end":"flush"}
+{"t":1162578,"ev":"switch","seq":8,"app":"org.gnome.Terminal","src":"soft","to":"ja","by":"key","before":""}
+{"t":1162698,"ev":"switch","seq":9,"app":"org.gnome.Terminal","src":"soft","to":"en","by":"key","before":""}
+{"t":1000010,"ev":"switch","seq":1,"app":"com.example.chat","src":"hw","fld":"message","to":"ja","by":"key","before":""}
+{"t":1015991,"ev":"voice_cmd","seq":2,"app":"com.example.chat","src":"hw","fld":"message","cmd":"next"}
+{"t":1039096,"ev":"commit","seq":3,"app":"com.example.chat","src":"hw","fld":"message","how":"mode","text":"m〜{b｛}{x＞}{｝y}{ん}","reading":"m〜b｛x＞｝yん","keys":"m~b{F7}2{{x>{F7}yn","ctx":"","conv":true,"segs":[{"r":"m〜","s":"m〜","i":2,"moved":false},{"r":"b｛","s":"{b｛}","i":0,"moved":false},{"r":"x＞","s":"{x＞}","i":0,"moved":false},{"r":"｝y","s":"{｝y}","i":0,"moved":false},{"r":"ん","s":"{ん}","i":0,"moved":false}],"dict_top":"{m〜}{b｛}{x＞}{｝y}{ん}","zenz":"none","resize":0,"ms":34075}
+{"t":1039096,"ev":"switch","seq":4,"app":"com.example.chat","src":"hw","fld":"message","to":"en","by":"key","before":"m〜{b｛}{x＞}{｝y}{ん}"}
+{"t":1061166,"ev":"direct","seq":5,"app":"com.example.notes","src":"hw","fld":"text","text":"e","end":"flush"}
+{"t":1066176,"ev":"voice","seq":6,"app":"com.example.notes","src":"voice","fld":"text","mode":"listen","model":"small","text":"声の文","audio_ms":740}
+{"t":1076186,"ev":"voice_cmd","seq":7,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1141257,"ev":"voice_cmd","seq":8,"app":"com.example.notes","src":"hw","fld":"text","cmd":"next"}
+{"t":1141267,"ev":"direct","seq":9,"app":"com.example.notes","src":"hw","fld":"text","text":"n","end":"punct"}
+{"t":1141267,"ev":"direct","seq":10,"app":"com.example.notes","src":"hw","fld":"text","text":"e9","end":"key"}
+{"t":1141402,"ev":"direct","seq":11,"app":"com.example.notes","src":"hw","fld":"text","text":"x-y_z","end":"punct"}
+{"t":1141432,"ev":"direct","seq":12,"app":"com.example.notes","src":"hw","fld":"text","text":"a","end":"key"}
+{"t":1151432,"ev":"direct","seq":13,"app":"com.example.notes","src":"hw","fld":"text","text":"z","end":"field"}
+{"t":1167433,"ev":"direct","seq":14,"app":"com.example.notes","src":"hw","fld":"text","text":"ob","end":"key"}
+{"t":1172469,"ev":"direct","seq":15,"app":"com.example.notes","src":"hw","fld":"text","text":"h","end":"key"}
+{"t":1000010,"ev":"switch","seq":1,"app":"org.gnome.Terminal","src":"hw","to":"ja","by":"key","before":""}
+{"t":1023947,"ev":"commit","seq":2,"app":"org.gnome.Terminal","src":"hw","how":"enter","text":"｛mー！ん｝","reading":"｛mー！ん｝","ctx":"","conv":false,"dict_top":"{｛m}{ー！}{ん｝}","zenz":"none","resize":0}
+{"t":1045957,"ev":"commit","seq":3,"app":"org.gnome.Terminal","src":"hw","how":"mode","text":"{う９}","reading":"う９","ctx":"｛mー！ん｝","conv":false,"segs":[{"r":"う９","s":"{う９}","i":0,"moved":false}],"dict_top":"{う９}","zenz":"none","resize":0}
+{"t":1045957,"ev":"switch","seq":4,"app":"org.gnome.Terminal","src":"hw","to":"en","by":"focus","before":"｛mー！ん｝{う９}"}
+{"t":1046027,"ev":"fix","seq":5,"app":"org.gnome.Terminal","src":"hw","ref":3,"bs":1,"ms":10}
+{"t":1183246,"ev":"direct","seq":6,"app":"com.example.notes","src":"hw","fld":"text","text":"tw","end":"key"}
+{"t":1208286,"ev":"direct","seq":7,"app":"com.example.notes","src":"hw","fld":"text","text":"9","end":"key"}
+{"t":1700000000000,"ev":"commit","seq":1,"text":"a\u2028b\u2029c","app":"x\ty\nz\r"}
+{"t":-5,"ev":"ctl","text":"\u0000\u0001\u0002\u0003\u0004\u0005\u0006\u0007\u0008\t\n\u000b\u000c\r\u000e\u000f\u0010\u0011\u0012\u0013\u0014\u0015\u0016\u0017\u0018\u0019\u001a\u001b\u001c\u001d\u001e\u001f\"\\/","empty":""}
+{"t":0,"ev":"emoji","text":"🚀は?","lone":"?x","mixed":"?あ"}
+{"t":9,"ev":"types","n":0,"big":9223372036854775807,"neg":-9223372036854775808,"i":-7,"yes":true,"no":false,"nil":null}
+{"t":10,"ev":"nest","map":{"k\"1":[1,"二",null,[],{}]},"list":[true,{"a":1}]}

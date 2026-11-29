@@ -72,11 +72,24 @@ class GoldenTest {
         assertTrue(scenes >= 319, "engine 層の場面が少ない: $scenes")
     }
 
+    /** 入力の記録の JSON の書き出し（Rust の kanade-log とバイトで比べる元）。手書きの出来事の逃がし方も確かめる */
+    @Test
+    fun logJsonMatchesRecording() {
+        val recorded = File(dir, "log-json.txt").readLines()
+        val now = GoldenLog.jsonLines()
+        assertEquals(recorded.size, now.size)
+        for ((i, pair) in recorded.zip(now).withIndex()) assertEquals(pair.first, pair.second, "log-json $i")
+        assertTrue(now.size > 500, "出来事が少ない: ${now.size}")
+        assertTrue(now.any { it.contains("\\u2028") && it.contains("\\u2029") }, "U+2028 が逃がされていない")
+        assertTrue(now.any { it.contains("\\u001f") && it.contains("\\t") }, "制御文字が逃がされていない")
+        assertTrue(now.any { it.contains("\"lone\":\"?x\"") }, "片割れの代用対が ? にならない")
+    }
+
     @Test
     fun recordingIsStable() {
         // 記録を作り直しても同じ行になる（スレッド・時刻に左右されない）
         val system = GoldenSystem.available()
-        val again = GoldenSeeds.recordLines(GoldenSeeds.seeds()) + GoldenSeeds.recordLines(GoldenSeeds.fuzz()) + GoldenEngine.recordAll() +
+        val again = GoldenSeeds.recordLines(GoldenSeeds.seeds()) + GoldenSeeds.recordLines(GoldenSeeds.fuzz()) + GoldenHost.recordAll() + GoldenEngine.recordAll() +
             (if (system) GoldenEngine.recordScenes(GoldenSystem.scenes()) else emptyList()) +
             (if (GoldenSystem.reconvAvailable()) GoldenEngine.recordScenes(GoldenSystem.reconvScenes()) else emptyList())
         fun byId(ls: List<String>) = ls.map { JSONObject(it) }.associate { (it.getString("layer") + ":" + it.getString("id")) to it.toString() }

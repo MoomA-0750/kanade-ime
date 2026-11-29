@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の設計ができた（docs/RUST-PHASE3A-DESIGN.md）。次は手順 0）
+# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の手順 0（Kotlin）が済んだ。次は手順 1（Rust: kanade-host の土台と golden の host 層））
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -18,10 +18,12 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 宿題 (4)（1e09417）: 全体−ネイティブの物差し。ネイティブの外の時間は Rust が約 2.2 倍速い（0.224ms 対 0.495ms、14 の物差し全部で Rust が短い）。全体は同等。詳細は docs/RUST-PHASE2.md
 - Kotlin の `:core:test :desktop:test`、Rust の `cargo test`・clippy は通る
 
+- フェーズ 3a 手順 0（Kotlin）: `EngineHost.deliverReranked`・`deliverPredictions` の切り出し、Golden の答えのステップ（op `rerank`/`predRank`）・場面の `record`（各ステップに `t`・`log`）・`dict.predict`、新しい記録 `testdata/golden/host-special.jsonl`（31 場面）・`host-afuzz.jsonl`（50 場面×40 操作）・`log-json.txt`（575 行）。既存の seeds・fuzz・engine の記録は `git diff` で不変。`:core:test :desktop:test` 通過、Rust の `golden check` は engine 層 373/373 のまま（新しい host 層は未対応に数える = 手順 1 で流す）。形は docs/GOLDEN.md
+
 ## 次にやること
 フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
-1. **手順 0（Kotlin）**: EngineHost の届ける関数の切り出し、Golden に答えのステップ `rerank`/`predRank` と `record`、host 層の新しい場面（host-special・host-afuzz）、`log-json` の書き出し。既存の seeds・fuzz・engine の記録が git diff で不変、`:core:test :desktop:test` 通過
-2. 手順 1（kanade-text の UTF 関数移動・DictSource を &self・kanade-host の protocol/winkey/host・golden check の host 層）→ **Fable 審査（4 章 R1〜R7・錠の順・5 章の答えのステップ）** → 手順 2（worker・中断の試験・zenz-stress）→ 3（kanade-log）→ 4（kanade-server）→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
+1. （済）手順 0（Kotlin）
+2. **手順 1（次）**（kanade-text の UTF 関数移動・DictSource を &self・kanade-host の protocol/winkey/host・golden check の host 層）→ **Fable 審査（4 章 R1〜R7・錠の順・5 章の答えのステップ）** → 手順 2（worker・中断の試験・zenz-stress）→ 3（kanade-log）→ 4（kanade-server）→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
 3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 
 ## 本人の判断待ち

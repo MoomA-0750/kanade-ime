@@ -436,7 +436,7 @@ object GoldenEngine {
     private val FUZZ_RIGHT = listOf("", "です", "。")
 
     /** 答えの変え方: 混ぜる・逆・空・候補に無い文字・前後が合わない（文節）・重ね */
-    private fun fuzzRanked(rnd: Random, cands: List<String>): List<String> = when (rnd.nextInt(6)) {
+    internal fun fuzzRanked(rnd: Random, cands: List<String>): List<String> = when (rnd.nextInt(6)) {
         0 -> cands.shuffled(rnd)
         1 -> cands.reversed()
         2 -> emptyList()

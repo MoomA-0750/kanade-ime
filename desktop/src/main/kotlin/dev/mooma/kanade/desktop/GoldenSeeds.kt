@@ -112,5 +112,7 @@ object GoldenSeeds {
         File(dir, "seeds.jsonl").writeText(recordLines(seeds()).joinToString("\n", postfix = "\n"))
         File(dir, "fuzz.jsonl").writeText(recordLines(fuzz()).joinToString("\n", postfix = "\n"))
         GoldenEngine.record(dir)
+        GoldenHost.record(dir)
+        GoldenLog.record(dir)
     }
 }

@@ -894,3 +894,12 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - Rust のネイティブの外の時間は Kotlin の約 45%（中央値の平均 0.224ms 対 0.495ms、14 の物差しすべてで Rust が短い）。全体は同等（同じ .so が支配）。関門B の速さの基準（M1 の CPU 時間など）には、この PC の値は数えない
 - 最初の測定は Kotlin の辞書の探索が計測の外だった（Rust は中）ので、Kotlin に辞書の探索の時間を足して測り直した。「公平に比べる」には両言語で同じ範囲を測る必要がある、という教訓
 - 戻し方: `ZenzModel.nativeNanos`・`NativeZenz::native_ns` は計測用の足しだけ（消してよい）
+
+## 2026-11-30 フェーズ 3a 手順 0: host 層の記録の形
+
+- 答えのステップは `{"op":"rerank"|"predRank","id","ranked","out","req"}`（`client`・`send` 無し）。`EngineHost.deliverReranked`・`deliverPredictions` を直に呼ぶ（作業のスレッドと同じ関数）。世代の確かめ（中断）は golden に含めない（Rust の作業のスレッドの試験で別に確かめる）
+- 場面に `record`（入力の記録）と `dict.predict`（偽の辞書の予測）を足した。どちらも true のときだけ JSON に書くので、既存の seeds・fuzz は 1 バイトも変わらない
+- 新しい記録は別ファイル（`host-special`・`host-afuzz`）にし、engine 層への書き出し（`engine-*.jsonl`）には足さなかった（engine 層の記録は不変。host の層の新しい場面が engine の層の物差しにも要るなら 3a の手順 1 で足す）
+- `menu`・`admin` は別のスレッドで返事が来て順が決まらないので場面に入れない
+- `log-json.txt` は手順 3（kanade-log）でバイト一致を取る元。数は整数だけ（Rust の書き手は i64 だけ）
+- 戻し方: `git revert`（Kotlin の足しと記録の追加だけ）

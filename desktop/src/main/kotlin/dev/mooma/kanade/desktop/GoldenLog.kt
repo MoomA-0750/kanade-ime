@@ -284,4 +284,26 @@ object GoldenLog {
         }
         return out
     }
+
+    /**
+     * 手書きの出来事（`JsonLine` の逃がし方の確かめ: U+2028・U+2029・制御文字・タブ・改行・引用符・バックスラッシュ・DEL・絵文字・片割れの代用対）。
+     * 値の型は文字列・整数（Int・Long。負も）・真偽・null・入れ子の Map と List だけ（Rust の書き手は数を i64 だけで持つ）
+     */
+    private fun handWritten(): List<dev.mooma.kanade.core.log.InputEvent> = listOf(
+        dev.mooma.kanade.core.log.InputEvent(1_700_000_000_000L, "commit", linkedMapOf("seq" to 1L, "text" to "a\u2028b\u2029c", "app" to "x\ty\nz\r")),
+        dev.mooma.kanade.core.log.InputEvent(-5L, "ctl", linkedMapOf("text" to (0..0x1f).map { it.toChar() }.joinToString("") + "\u007f\"\\/", "empty" to "")),
+        dev.mooma.kanade.core.log.InputEvent(0L, "emoji", linkedMapOf("text" to "🚀は\uD83D", "lone" to "\uDE80x", "mixed" to "\uD83Dあ")),
+        dev.mooma.kanade.core.log.InputEvent(9L, "types", linkedMapOf("n" to 0, "big" to Long.MAX_VALUE, "neg" to Long.MIN_VALUE, "i" to -7, "yes" to true, "no" to false, "nil" to null)),
+        dev.mooma.kanade.core.log.InputEvent(10L, "nest", linkedMapOf("map" to linkedMapOf("k\"1" to listOf(1, "二", null, listOf<Any?>(), linkedMapOf<String, Any?>())), "list" to listOf(true, linkedMapOf("a" to 1L)))),
+    )
+
+    /** 入力の記録の JSON の書き出し（`log-json.txt`）。上の記録の場面の全出来事と手書きの出来事を `InputEvent.toJson()` にした行（UTF-8 にしたときの片割れの代用対は `?`） */
+    fun jsonLines(): List<String> {
+        val events = scenes().flatMap { s -> GoldenEngine.run(s).flatMap { it.log.orEmpty() } } + handWritten()
+        return events.map { String(it.toJson().toByteArray(Charsets.UTF_8), Charsets.UTF_8) }
+    }
+
+    fun record(dir: java.io.File) {
+        java.io.File(dir, "log-json.txt").writeText(jsonLines().joinToString("\n", postfix = "\n"))
+    }
 }
