@@ -171,6 +171,27 @@ impl Host {
         self.locked(|st| st.mapper.key_style = style);
     }
 
+    /// 設定の読み直し（`zenz_mode`）。作業のスレッドが次の仕事から使う
+    pub fn set_zenz_correct(&self, on: bool) {
+        self.env.jobs.set_correct(on);
+    }
+
+    /// 入力の記録で、確定と切り替えだけ残すアプリ（`input_log_limited_apps`）。次の `field` 行から効く
+    pub fn set_limited_apps(&self, v: &str) {
+        self.locked(|st| st.limited_apps = v.to_string());
+    }
+
+    /// 日本語のオン/オフ（前回の状態を戻すとき。Kotlin の `engine.handle(SetJapanese)`）。出た命令は送らない
+    pub fn set_japanese(&self, on: bool) {
+        self.locked(|st| {
+            st.handle(KeyInput::SetJapanese(on));
+        });
+    }
+
+    pub fn is_japanese(&self) -> bool {
+        self.locked(|st| st.engine().japanese())
+    }
+
     pub fn set_start_mode(&self, mode: &str) {
         self.locked(|st| st.start_mode = mode.to_string());
     }

@@ -99,6 +99,8 @@ struct Inbox {
 #[derive(Default)]
 pub struct Jobs {
     enabled: AtomicBool,
+    /// 文全体の依頼を「確かめて直す」で行うか（設定の読み直しで替わる。`start` で `WorkerConfig.correct` を入れる）
+    correct: AtomicBool,
     inbox: Mutex<Inbox>,
     wake: Condvar,
     rerank_gen: AtomicU64,
@@ -116,6 +118,10 @@ impl Jobs {
     /// 積むだけにする（作業のスレッドなし。単体試験用）
     pub fn enable(&self) {
         self.enabled.store(true, Ordering::SeqCst);
+    }
+
+    pub fn set_correct(&self, on: bool) {
+        self.correct.store(on, Ordering::SeqCst);
     }
 
     pub fn enabled(&self) -> bool {
@@ -193,6 +199,7 @@ impl Jobs {
         if done.is_some() || self.lock().closed {
             return Ok(false);
         }
+        self.correct.store(cfg.correct, Ordering::SeqCst);
         let (tx, rx) = mpsc::channel();
         let jobs = self.clone();
         std::thread::Builder::new()
@@ -386,7 +393,7 @@ impl Worker<'_> {
                     right_context: right_context.clone(),
                     sentence: *sentence,
                 };
-                let ranked = match (&self.cfg.source, self.cfg.correct) {
+                let ranked = match (&self.cfg.source, self.jobs.correct.load(Ordering::SeqCst)) {
                     (Some(s), true) => {
                         let mut c = |p: &[u16]| s.convert_with_prefix(&req.reading, p).map(|c| c.text());
                         r.rerank_request(m, &req, CORRECT_LIMIT, Some(&mut c))?

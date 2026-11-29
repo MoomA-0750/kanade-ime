@@ -99,6 +99,15 @@ pub enum WinToggle {
 impl WinToggle {
     pub const ALL: [WinToggle; 3] = [WinToggle::RightAltTap, WinToggle::CtrlSpace, WinToggle::F13];
 
+    /// 設定・書き出しに書く名前（Kotlin の enum の名前）
+    pub fn name(self) -> &'static str {
+        match self {
+            WinToggle::RightAltTap => "RIGHT_ALT_TAP",
+            WinToggle::CtrlSpace => "CTRL_SPACE",
+            WinToggle::F13 => "F13",
+        }
+    }
+
     /// 記録・設定の名前（Kotlin の enum の名前）
     pub fn parse(s: &str) -> Option<WinToggle> {
         match s {
@@ -119,6 +128,13 @@ pub enum KeyStyle {
 }
 
 impl KeyStyle {
+    pub fn name(self) -> &'static str {
+        match self {
+            KeyStyle::Pc => "PC",
+            KeyStyle::Mac => "MAC",
+        }
+    }
+
     pub fn parse(s: &str) -> Option<KeyStyle> {
         match s {
             "PC" => Some(KeyStyle::Pc),

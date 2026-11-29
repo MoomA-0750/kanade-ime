@@ -1,0 +1,15 @@
+[package]
+name = "kanade-settings"
+description = "デスクトップの設定・ユーザー辞書・スニペット・学習の保存と、Android の書き出しの読み書き（Kotlin の DesktopStore・DesktopSettings・Ui）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kanade-text.workspace = true
+kanade-dict.workspace = true
+kanade-engine.workspace = true
+kanade-host.workspace = true
+serde_json.workspace = true

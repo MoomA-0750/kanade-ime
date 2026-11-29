@@ -3,7 +3,7 @@
 //!
 //! 写していないもの: 打ち間違いの直し（`typoCorrection`。フリック専用で既定オフ、同点の順が Java の HashMap に依存）、
 //! 音声の文へのユーザー辞書の当てはめ（`applyUserWords`。音声と一緒にフェーズ 3b）。
-//! 日付の候補は時刻を外から渡す（[`DateCandidates::new`]。エンジンは時計を持たない。host がフェーズ 3 で今の時刻を渡す）
+//! 日付の候補は時刻を外から渡す（固定なら [`DateCandidates::new`]、常駐するなら引くたびに今を返す [`DateCandidates::with_clock`]。エンジンは時計を持たない）
 
 use crate::types::{CandidateSource, Conversion, Segment};
 use kanade_convert::{ExtraWords, KanaKanjiConverter, Segmenter};
@@ -73,18 +73,31 @@ fn civil_from_days(z: i64) -> (i64, u32, u32) {
 }
 
 /// 日付・時刻の候補（Mozc の DateRewriter と同じ考え方）。時刻が無ければ何も出さない
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct DateCandidates {
     now: Option<DateTime>,
+    /// 引くたびに今の時刻を返す時計（あれば `now` より優先する。常駐するエンジンが日をまたいでも合うように）
+    clock: Option<Arc<dyn Fn() -> Option<DateTime> + Send + Sync>>,
+}
+
+impl std::fmt::Debug for DateCandidates {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("DateCandidates").field("now", &self.now).field("clock", &self.clock.is_some()).finish()
+    }
 }
 
 impl DateCandidates {
     pub fn new(now: Option<DateTime>) -> Self {
-        DateCandidates { now }
+        DateCandidates { now, clock: None }
+    }
+
+    /// 引くたびに `clock` を呼んで今の時刻を得る
+    pub fn with_clock(clock: impl Fn() -> Option<DateTime> + Send + Sync + 'static) -> Self {
+        DateCandidates { now: None, clock: Some(Arc::new(clock)) }
     }
 
     pub fn lookup(&self, reading: &[u16]) -> Vec<U16String> {
-        let Some(t) = self.now else { return Vec::new() };
+        let Some(t) = self.clock.as_ref().map_or(self.now, |c| c()) else { return Vec::new() };
         let r = String::from_utf16_lossy(reading);
         let offset = match r.as_str() {
             "きょう" | "ほんじつ" => Some(0),
@@ -531,6 +544,16 @@ impl CandidateSource for DictSource {
 mod tests {
     use super::*;
     use kanade_text::lossy;
+
+    #[test]
+    fn date_clock_is_asked_every_time() {
+        let day = Arc::new(std::sync::atomic::AtomicU32::new(30));
+        let d2 = day.clone();
+        let d = DateCandidates::with_clock(move || DateTime::parse(&format!("2026-11-{:02}T09:05", d2.load(std::sync::atomic::Ordering::SeqCst))));
+        assert_eq!(lossy(&d.lookup(&u16s("きょう"))[0]), "2026/11/30");
+        day.store(29, std::sync::atomic::Ordering::SeqCst);
+        assert_eq!(lossy(&d.lookup(&u16s("きょう"))[0]), "2026/11/29");
+    }
 
     #[test]
     fn dates_and_times() {

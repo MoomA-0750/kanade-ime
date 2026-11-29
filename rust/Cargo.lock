@@ -271,6 +271,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "kanade-settings"
+version = "0.1.0"
+dependencies = [
+ "kanade-dict",
+ "kanade-engine",
+ "kanade-host",
+ "kanade-text",
+ "serde_json",
+]
+
+[[package]]
 name = "kanade-text"
 version = "0.1.0"
 
