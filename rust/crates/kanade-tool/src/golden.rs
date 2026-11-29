@@ -361,7 +361,7 @@ fn system_source(d: &Value) -> Result<Arc<dyn CandidateSource>, Outcome> {
     let pos = kanade_dict::PosTable::read(&std::fs::read(p.dir.join("pos.kpos")).map_err(io)?)
         .map_err(|e| Outcome::Skipped(format!("pos.kpos: {e:?}")))?;
     let now = d["now"].as_str().and_then(kanade_engine::DateTime::parse);
-    let mut s = kanade_engine::DictSource::new(
+    let s = kanade_engine::DictSource::new(
         converter,
         kanade_convert::Segmenter::new(pos),
         p.symbols.clone(),

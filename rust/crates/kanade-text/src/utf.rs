@@ -1,6 +1,6 @@
 //! UTF-16 と UTF-8 の行き来を Java（Kotlin/JVM）と同じにする
 
-use kanade_text::U16String;
+use crate::u16str::U16String;
 
 /// Kotlin の `String.encodeToByteArray()`（JVM）と同じ: 片割れの代用対は `?`（0x3F）1 バイトにする。
 /// `String::from_utf16_lossy` は U+FFFD（3 バイト）にするので使わない（設計 8 章 3）
@@ -25,7 +25,7 @@ pub fn utf8_to_utf16_lossy(b: &[u8]) -> U16String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kanade_text::u16s;
+    use crate::u16str::u16s;
 
     #[test]
     fn lone_surrogates_become_question_marks() {

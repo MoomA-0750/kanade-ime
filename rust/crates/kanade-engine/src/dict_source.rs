@@ -258,7 +258,7 @@ pub struct DictSource {
     emoji: Arc<SymbolTable>,
     dates: DateCandidates,
     english: EnglishSpelling,
-    user: Vec<(U16String, U16String)>,
+    user: RwLock<Vec<(U16String, U16String)>>,
     learned: Mutex<Learned>,
     reverse: Option<ReverseDictionary>,
     /// 学習しないよう求める入力欄にいるあいだ true
@@ -294,7 +294,7 @@ impl DictSource {
             emoji,
             dates,
             english: EnglishSpelling::new(english),
-            user: Vec::new(),
+            user: RwLock::new(Vec::new()),
             learned: Mutex::new(Learned { history: None, entries: Vec::new(), changed: false }),
             reverse: None,
             learning_paused: Default::default(),
@@ -310,16 +310,17 @@ impl DictSource {
     }
 
     /// ユーザー辞書を差し替える。ラティスにも入れる
-    pub fn set_user_dictionary(&mut self, dict: UserDictionary) {
-        self.converter.get_mut().unwrap_or_else(|e| e.into_inner()).user_dictionary = ExtraWords::new(dict.entries.clone());
-        self.user = dict.entries;
+    /// `&self`（エンジンと作業のスレッドが `Arc` で共有していても、設定の読み直しで呼べる）
+    pub fn set_user_dictionary(&self, dict: UserDictionary) {
+        self.converter.write().unwrap_or_else(|e| e.into_inner()).user_dictionary = ExtraWords::new(dict.entries.clone());
+        *self.user.write().unwrap_or_else(|e| e.into_inner()) = dict.entries;
     }
 
     /// 学習を差し替える（None なら学習しない）
-    pub fn set_learning(&mut self, history: Option<LearningHistory>) {
+    pub fn set_learning(&self, history: Option<LearningHistory>) {
         let entries = history.as_ref().map(|h| h.as_dictionary().entries).unwrap_or_default();
-        self.converter.get_mut().unwrap_or_else(|e| e.into_inner()).learned_dictionary = ExtraWords::new(entries.clone());
-        *self.learned.get_mut().unwrap_or_else(|e| e.into_inner()) = Learned { history, entries, changed: false };
+        self.converter.write().unwrap_or_else(|e| e.into_inner()).learned_dictionary = ExtraWords::new(entries.clone());
+        *self.learned() = Learned { history, entries, changed: false };
     }
 
     pub fn set_reverse(&mut self, reverse: Option<ReverseDictionary>) {
@@ -337,7 +338,7 @@ impl DictSource {
     }
 
     fn user_lookup(&self, reading: &[u16]) -> Vec<U16String> {
-        self.user.iter().filter(|(r, _)| r == reading).map(|(_, s)| s.clone()).collect()
+        self.user.read().unwrap_or_else(|e| e.into_inner()).iter().filter(|(r, _)| r == reading).map(|(_, s)| s.clone()).collect()
     }
 
     fn head_variants(&self, conv: &KanaKanjiConverter, top: Option<&kanade_convert::Candidate>) -> Vec<U16String> {
@@ -366,7 +367,7 @@ impl DictSource {
     }
 
     fn predict_words(&self, prefix: &[u16], n: usize) -> Vec<(U16String, U16String)> {
-        let mut user: Vec<(U16String, U16String)> = with_prefix(&self.user, prefix).collect();
+        let mut user: Vec<(U16String, U16String)> = with_prefix(&self.user.read().unwrap_or_else(|e| e.into_inner()), prefix).collect();
         user.extend(with_prefix(&self.learned().entries, prefix));
         user.sort_by_key(|(r, _)| r.len()); // 安定な並べ替え（Kotlin の sortedBy）
         user.extend(self.conv().predict_words(prefix, n, |id| self.segmenter.predictable(id)));

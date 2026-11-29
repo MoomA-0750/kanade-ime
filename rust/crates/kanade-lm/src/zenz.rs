@@ -4,7 +4,7 @@
 //! - 出力のバイト列はライブラリが確保し、`kz_bytes_free` で返す。長さ 0（ptr が NULL）には `from_raw_parts` を使わない
 
 use crate::prompt::{prompt, reading_item, readings_prompt};
-use crate::utf::{utf16_to_utf8_java, utf8_to_utf16_lossy};
+use kanade_text::{utf16_to_utf8_java, utf8_to_utf16_lossy};
 use crate::{CancelHandle, CancelTarget, LanguageModel, LmError, NativeLm};
 use kanade_text::U16String;
 use libloading::Library;

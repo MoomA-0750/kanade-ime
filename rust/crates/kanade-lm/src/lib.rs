@@ -11,7 +11,6 @@
 pub mod prompt;
 pub mod replay;
 pub mod reranker;
-pub mod utf;
 pub mod zenz;
 
 use kanade_text::U16String;

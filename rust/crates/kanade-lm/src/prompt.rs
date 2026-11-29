@@ -137,7 +137,7 @@ mod tests {
         assert_eq!(p[0], LEFT_MARK);
         assert_eq!(p[1], 0xDE00);
         assert_eq!(p.len(), 1 + 40 + 1 + 1 + 1);
-        let bytes = crate::utf::utf16_to_utf8_java(&p);
+        let bytes = kanade_text::utf16_to_utf8_java(&p);
         assert_eq!(&bytes[3..4], b"?");
     }
 

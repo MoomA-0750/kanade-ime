@@ -4,7 +4,9 @@
 pub mod brackets;
 pub mod romaji;
 pub mod u16str;
+pub mod utf;
 pub mod width;
 
 pub use romaji::{KanaUnit, RomajiConverter, RomajiTable};
 pub use u16str::{esc, lossy, u16s, unesc, U16String};
+pub use utf::{utf16_to_utf8_java, utf8_to_utf16_lossy};
