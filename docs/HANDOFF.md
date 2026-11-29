@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の手順 4（kanade-server: ソケット）が済んだ。次は手順 5（kanade-settings・DesktopApp の役））
+# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の手順 5（kanade-settings・DesktopApp の役）が済んだ。次は手順 6（比較の数・fcitx5 の実機つなぎ））
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -25,13 +25,15 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - フェーズ 3a 手順 2（094f0db と次の commit）: `kanade-host/src/jobs.rs` に受け箱・作業のスレッド・中断の決まり R1〜R7（予測の仕事は取り出した後に並べ替えの世代が進んでも捨てる、を足した）。`Host::start_worker`・`close`・Drop（待たない）。`kanade-lm` に `CancelHandle::from_fn`。単体 `tests/worker.rs` 8 つ（2 万回×種 3 の嵐で最新でない仕事の走り切り 0・最後の依頼は必ず届く、close の嵐、Host::on_line から Client まで ほか。世代の確かめを外すと 3/3 で落ちる）。`kanade-tool zenz-stress`: daily 102 文・依頼 1215 組で **固まり 0・基準と違う答え 0・最後の 1 位の違い 0**、cancel から止まるまで中央値 2.1ms・95% 11.2ms。数と流し方は **docs/RUST-PHASE3A.md**。golden は engine 373/373・host 207/207 不変
 - フェーズ 3a 手順 3（Rust）: 新 `kanade-log`（`encode_event`・`InputLogWriter`。jiff で時刻帯）。**log-json.txt 575 行すべてバイト一致**（`golden check` が比べる）、Kotlin の `InputLogWriterTest` 8 つ＋tail の写し 9、`Host::enable_input_log`・`disable_input_log`・`save_input_log`・`clear_input_log` と試験 1（`tests/input_log.rs`）。cargo test・clippy 通過、golden は engine 373/373・host 207/207 不変。`LogValue::Null` を足した。詳細は decisions.md
 - フェーズ 3a 手順 4（Rust）: 新 `kanade-server`（lib＋bin `kanade-engine`）。`socket.rs`（AF_UNIX・つなぎごとに読みと書きのスレッド・待ち行列 4096・あふれたら切る・`catch_unwind`・必ず `disconnected`）、`resources.rs`（`.kgz` を flate2 で展開）、CLI `serve`・`send`（生の行を送る）・`zenz`。`kanade-tool golden check --socket` で **host の層 207/207 をソケット越しで全件一致**（3 回。engine 373/373 不変）。`tests/socket.rs` 4 つ（CR 区切り・区切り無しの最終行・二重起動の拒否と古いソケットの置き換え・id の一意・読まないつなぎを切って他は動く）。本物の辞書・zenz で `serve` を起こし `send` で hello の返事を受けた。cargo test 全 86 通過・clippy 無警告。詳細は docs/RUST-PHASE3A.md 末尾・decisions.md
-  - **手順 4 の未了**: Windows（uds_windows＋icacls）は未コンパイル・未実行 / `type`・Kotlin 側の `dictool golden socket` は作らず（Kotlin の一致は in-process の GoldenTest で代える。仮決定） / fcitx5 から 1 回つなぐ試しは fcitx5 が動いていないので未実施 / **日付の候補は `serve` が時刻を渡さないので出ない**（`DictSource` が起動時の時刻を 1 つ持つ作り。手順 5 で今の時刻を渡し直す形にする。`DateCandidates` に時計の関数を持たせるのが素直） / 設定は既定の `EngineSettings`（手順 5）
+- フェーズ 3a 手順 5（Rust）: 新 `kanade-settings`（`DesktopSettings`・Java の `Properties.load` の写し・`Store`・`import_android`/`export_android`・`ui`）。**Kotlin で録った見本 `testdata/settings`（props 17・import 9・保存の文面）と全件一致**（Kotlin の `DesktopSettingsGoldenTest` が正本。`KANADE_RECORD=1` で録り直し）、Kotlin の `DesktopStoreTest` 7 つの写し。`kanade-server/src/app.rs` の `DesktopApp`（読み込み・2 秒ごとの見張り・30 秒ごとと終わり（SIGINT/SIGTERM を `ctrlc` で受ける）の保存・入力の記録の付け外し・menu・admin 4 つ）。`DateCandidates::with_clock` で日付の候補に今の時刻（手順 4 の未了 ④ 解消）。`Host` に `set_zenz_correct`・`set_limited_apps`・`set_japanese`・`is_japanese`。`serve --config DIR`。cargo test 全通過・clippy 無警告・golden は engine 373/373・host 207/207（ソケット越しも）不変、Kotlin `:core:test :desktop:test` 通過。詳細は docs/RUST-PHASE3A.md 末尾・decisions.md
+  - **手順 5 の未了**: Windows の表示言語（`Ui`。環境変数だけ）・Windows のコンパイル / 入力の記録の頭の `start` を本物のキーで書かせる通しは手順 6 / 音声の設定の取り付けは 3b。cargo-deny は未実行
+  - **手順 4 の未了（④ は解消済み）**: Windows（uds_windows＋icacls）は未コンパイル・未実行 / `type`・Kotlin 側の `dictool golden socket` は作らず（Kotlin の一致は in-process の GoldenTest で代える。仮決定） / fcitx5 から 1 回つなぐ試しは fcitx5 が動いていないので未実施 / **日付の候補は `serve` が時刻を渡さないので出ない**（`DictSource` が起動時の時刻を 1 つ持つ作り。手順 5 で今の時刻を渡し直す形にする。`DateCandidates` に時計の関数を持たせるのが素直） / 設定は既定の `EngineSettings`（手順 5）
 
 ## 次にやること
 フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
 1. （済）手順 0（Kotlin）
-2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ （済）3（kanade-log）→ （済）4（kanade-server）→ **5（次。settings・DesktopApp の役。日付の時刻の渡し直しも）**→ 6（比較の数。fcitx5 の実機つなぎもここで）。脇 A は宿題 (5) の sherpa-probe
-   - 3（kanade-log。`Host::set_log_sink`・`HostState::set_recording` が書き手の口。いまは golden が使う）→ 4（kanade-server。`Client` の実装・読み書きのスレッド・`LineReader` の使い）→ 5（settings。`Host::locked`・`set_voice_keys` などの口は用意済み）→ 6
+2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ （済）3（kanade-log）→ （済）4（kanade-server）→ （済）5（settings・DesktopApp の役・日付の時計）→ **6（次。比較の数。fcitx5 の実機つなぎもここで）**。脇 A は宿題 (5) の sherpa-probe
+   - 3（kanade-log。`Host::set_log_sink`・`HostState::set_recording` が書き手の口。いまは golden が使う）→ 4（kanade-server。`Client` の実装・読み書きのスレッド・`LineReader` の使い）→ 5（settings）→ 6
 3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 
 ## Fable 審査（済。2026-11-30）

@@ -74,3 +74,16 @@ daily の 102 文を、読みの頭から 1 文字ずつ伸ばして依頼する
 - つなぎごとに読みのスレッド（`LineReader` で行を切って `Host::on_line`。1 行ごとに `catch_unwind`、落ちても必ず `disconnected`）と書きのスレッド（待ち行列 4096 塊。`Client::send` は `try_send` だけで、あふれたら socket を `shutdown` して切る）。読み手が終わっても socket は閉じず、残りの返事を書きのスレッドが書き切ってから閉じる（片方向だけ閉じて返事を待つ道具のため。最初は閉じていて試験で返事が落ちた）
 - 既定のソケットの場所・古いソケットの置き換え・動いているエンジンの確認・engine.log（1MB で捨てる）は Kotlin と同じ
 - **未了**: ① Windows（`uds_windows`＋icacls）はコードだけで、この PC では組んでいない・動かしていない ② `type`（キー列を同じプロセスで流す）と `dictool golden socket`（Kotlin のエンジンに同じ試験を当てる）は未実装。Kotlin 側の一致は、同じ記録を Kotlin の `GoldenTest` が in-process で通していることで代える ③ この PC で fcitx5 から 1 回つなぐ試しは、fcitx5 が動いていないので未実施（手順 6 のとき、または本人の環境で） ④ 日付の候補（「あした」など）は `DictSource` が起動時の時刻を 1 つ持つ作りで、`serve` は時刻を渡さない（出ない）。手順 5 の DesktopApp で今の時刻を渡し直す形にする ⑤ 設定（DesktopApp）は手順 5。今は `EngineSettings::default()`
+
+## 手順 5（kanade-settings・DesktopApp の役）の形
+
+- `kanade-settings`: `DesktopSettings`・`properties`（Java の `Properties.load`）・`Store`（置き場・保存・`import_android`・`export_android`）・`ui`。**Kotlin で録った見本（`testdata/settings`: props 17・import 9・保存の文面）と全件一致**（`rust/crates/kanade-settings/tests/golden.rs`。録り直しは `KANADE_RECORD=1 ./gradlew :desktop:test --tests '*DesktopSettingsGoldenTest*'`）。Kotlin の `DesktopStoreTest` 7 つの写し（`tests/store.rs`）と `properties` の単体 3
+- `kanade-server/src/app.rs` の `DesktopApp`: 設定・ユーザー辞書・スニペット・学習の読み込み（学習は最初だけファイル、あとはエンジンが持つもの）・2 秒ごとの見張り・30 秒ごとと終わりの保存・入力の記録の付け外し（頭の `start`）・menu・admin（`import-android`・`export-android`・`clear-learning`・`clear-input-log`）。単体 10（`tests/app.rs`。`KANADE_DICT_DIR` が要る）: 起動の読み込み（設定・辞書・スニペット・前回の日本語・日付の時計）、見張りが読み直す、壊れた設定は今のまま、admin 4 つ、入力の記録の付け外し、`last_japanese` の保存
+- 日付の候補: `DateCandidates::with_clock`。`serve` は地方時を渡す（手順 4 の未了 ④ は解消）。試験は「きょう」の候補に今年が入ること
+- `serve` を本物の辞書で起こして確かめた: 設定の置き場が作られ（`settings.properties`・`user_dictionary.txt`・`snippets.txt`）、`hello` に返事があり、SIGTERM で「終わる」を書いて exit 0
+- 数: `cargo test` 全通過・clippy 無警告・golden は engine 373/373・host 207/207（ソケット越しも全件）不変
+
+### 手順 5 の未了
+- Windows の表示言語（`Ui`）・Windows のコンパイル（`uds_windows`・`ctrlc`・`jiff`）は未実施
+- 入力の記録の頭の `start` を実際のキーで書かせる通しの試験は無い（`kanade-log` の単体と、付け外しの log の行だけ）。手順 6 で本物のキーを流して確かめる
+- 音声（`voice_*` 設定の host への取り付け・`earcons`）は 3b

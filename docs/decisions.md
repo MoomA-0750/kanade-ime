@@ -934,3 +934,17 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 読みが終わっても socket を閉じない（残りの返事を書き切る）。最初は閉じていて、片方向だけ閉じる道具が返事を失う不具合を試験が捕まえた。戻し方: `socket.rs` の `serve` の末尾に `stream_shutdown` を戻す
 - `golden check --socket`: 場面ごとにサーバーを立て、つなぎごとに 1 本のソケットで流す。期待の行数が届いてから 5ms 静かなら次へ（余分な行は不一致になる。遅い機械では待ちを延ばす）。複数のつなぎに分かれて届いたステップは順が決まらないので並べ替えて比べる。**207/207 全件一致**を 3 回
 - 仮決定: ①`type` と Kotlin 側の `dictool golden socket` は作らず、Kotlin の一致は in-process の `GoldenTest` で代える（ソケット層は Rust の試験で確かめた）。戻し方: 要るなら手順 6 の前に足す ②`serve` の日付候補は手順 5 まで出ない（HANDOFF）
+
+## 2026-11-30 フェーズ 3a 手順 5: kanade-settings と DesktopApp の役
+
+- 新 `kanade-settings`: `properties`（Java の `Properties.load` の写し。継続行・`\uXXXX`（代用対も）・`=`/`:`/空白の区切り・コメント・最後の勝ち・壊れた `\u` は Err）、`settings`（`DesktopSettings`。`loadSettings` の検証をそのまま。保存の文面は Kotlin と同じ）、`store`（`ensure_files`・一時ファイル→置き換え・`version`（更新時刻 ms）・`import_android`・`export_android`・`.bak`）、`ui`（言語）。`serde_json` を使う
+- **Kotlin で録った見本**: `testdata/settings/`（props 17・import 9・保存の文面）。正本は Kotlin の `DesktopSettingsGoldenTest`（`KANADE_RECORD=1` で録り直し）、Rust は `tests/golden.rs` で全件一致（BOM・代用対・CRLF/CR・`+30`・壊れた `\u` を含む）。書き出しの JSON は org.json がキー順を決めないので、意味（`Value`）で比べる（`exportedAt` は 0 に）
+- **日付の候補に今の時刻**: `DateCandidates::with_clock`（引くたびに時計を呼ぶ）。server は `jiff::Zoned::now()` の地方時を渡す（`app::local_now`）。常駐が日をまたいでも合う。Kotlin は起動時に 1 つ持つ作りだったかもしれないが、設計 3 章の「今の時刻を渡し直す」に従った
+- `DesktopApp`（`kanade-server/src/app.rs`）: 起動で `ensure_files`→`apply(first)`、2 秒ごとに `version` を見て読み直し、30 秒ごと（15 回目）に `save`、終わりに `save`（Rust に shutdown hook は無いので、`ctrlc`（termination）で SIGINT/SIGTERM を受けて `shutdown()`: 保存→入力の記録を閉じる→作業のスレッドを止める。Windows は Ctrl+C）。host の口は `Host::set_zenz_correct`（`Jobs` の `AtomicBool`。作業のスレッドが次の仕事から使う）・`set_limited_apps`・`set_japanese`・`is_japanese` を足した。音声（`voice*`・`earcons`・`continuous_idle`）は 3b
+- 仮決定:
+  - 設定が読めない（壊れた `\u`）ときは今の設定のまま・log に 1 行・読み直す目印は進める（直して保存するまで繰り返さない）。Kotlin は例外を握りつぶして次の周期（目印は進んでいるので同じ）。戻し方: 無し（同じ動き）
+  - admin の `import-android` が失敗したとき、Kotlin は例外の `message` を返す（`false to message`）。Rust は同じ文（`Ui.t` の日英）を返す
+  - `Ui` の表示言語は環境変数（`KANADE_LANG`・`LC_ALL`・`LC_MESSAGES`・`LANG` の頭の 2 文字）。**Windows の表示言語の取得は未実装**（無ければ `en`）。Windows は未コンパイルなので 3b の前に `windows-sys` で足す
+  - 設定の画面の実行ファイルは環境変数 `KANADE_SETTINGS`（Kotlin はシステムプロパティ `kanade.settings`）。入力の記録の頭の `build` は `KANADE_BUILD`（同 `kanade.build`）。`serve` に `--config DIR` を足した（既定は `default_dir()`）
+  - `keyList` の「文字か数字」は Rust の `is_alphanumeric`（Java は Unicode の L・Nd）。ASCII のキー名では同じ。`toggles` は `Vec`（並びあり）。Kotlin の `Set` は並びを見ないが、保存の並びは同じ
+  - cargo-deny はこの PC に無く未実行（`ctrlc`・`nix`・`objc2` は MIT/Apache）。戻し方: `ctrlc` を外して `park` に戻す（保存は 30 秒ごとだけ）

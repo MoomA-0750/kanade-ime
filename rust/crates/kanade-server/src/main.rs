@@ -1,20 +1,22 @@
 //! kanade-engine（Rust 版。Kotlin の desktop の Main）
 //!
 //! ```text
-//! kanade-engine serve [--data DIR] [--socket PATH]   DLL を待つ（常駐するエンジン）
+//! kanade-engine serve [--data DIR] [--socket PATH] [--config DIR]   DLL を待つ（常駐するエンジン）
 //! kanade-engine send [--socket PATH] <行>...          動いているエンジンへ、タブ区切りの行をそのまま送り、1 秒のあいだに届いた行を出す
 //! kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す（ネイティブの確認）
 //! ```
-//! `type`（キー列を同じプロセスで流す）は未実装（Kotlin の `KeyScript` の写しが要る）。設定（DesktopApp）は手順 5。今は既定の設定
+//! `type`（キー列を同じプロセスで流す）は未実装（Kotlin の `KeyScript` の写しが要る）。設定・学習・入力の記録は `app`（DesktopApp の役）
 
 use kanade_dict::EmojiShortcodes;
-use kanade_engine::{CandidateSource, Engine, EngineSettings};
+use kanade_engine::{CandidateSource, DateCandidates, DictSource, Engine, EngineSettings};
 use kanade_host::jobs::{default_threads, ModelBox, WorkerConfig};
 use kanade_host::protocol::{self, LineReader};
 use kanade_host::Host;
 use kanade_lm::{Reranker, ZenzModel};
+use kanade_server::app::{local_now, DesktopApp};
 use kanade_server::resources::{default_data_dir, zenz_library, Resources};
 use kanade_server::socket::{default_path, is_alive, SocketServer, UnixStream};
+use kanade_settings::Store;
 use kanade_text::u16s;
 use std::io::{Read, Write};
 use std::path::PathBuf;
@@ -24,7 +26,7 @@ use std::time::{Duration, Instant};
 
 fn usage() -> ExitCode {
     println!(
-        "kanade-engine serve [--data DIR] [--socket PATH]   DLL を待つ（常駐するエンジン）\n\
+        "kanade-engine serve [--data DIR] [--socket PATH] [--config DIR]   DLL を待つ（常駐するエンジン）\n\
          kanade-engine send [--socket PATH] <行>...          タブ区切りの行をそのまま送り、1 秒のあいだに届いた行を出す\n\
          kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す"
     );
@@ -78,8 +80,9 @@ fn main() -> ExitCode {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let data = take_option(&mut args, "--data").map_or_else(default_data_dir, PathBuf::from);
     let socket = take_option(&mut args, "--socket").map_or_else(default_path, PathBuf::from);
+    let store_dir = take_option(&mut args, "--config").map_or_else(kanade_settings::default_dir, PathBuf::from);
     match args.first().map(String::as_str) {
-        Some("serve") => serve(data, socket),
+        Some("serve") => serve(data, socket, store_dir),
         Some("send") => send(socket, &args[1..]),
         Some("zenz") => zenz(data, &args[1..]),
         Some(_) => usage(),
@@ -90,7 +93,7 @@ fn main() -> ExitCode {
     }
 }
 
-fn serve(data: PathBuf, socket: PathBuf) -> ExitCode {
+fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     let log = file_log();
     if is_alive(&socket) {
         log(&format!("別のエンジンが動いている: {}", socket.display()));
@@ -98,7 +101,8 @@ fn serve(data: PathBuf, socket: PathBuf) -> ExitCode {
     }
     let started = Instant::now();
     let res = Resources::new(data);
-    let source: Arc<dyn CandidateSource> = match res.dict_source(None) {
+    // 日付の候補は引くたびに今の時刻を見る（常駐しても日をまたいで合う）
+    let source: Arc<DictSource> = match res.dict_source_with(DateCandidates::with_clock(local_now)) {
         Ok(s) => Arc::new(s),
         Err(e) => {
             log(&format!("辞書を読めない: {e}"));
@@ -106,10 +110,13 @@ fn serve(data: PathBuf, socket: PathBuf) -> ExitCode {
         }
     };
     log(&format!("辞書を読んだ {}ms", started.elapsed().as_millis()));
-    // 設定（DesktopApp）は手順 5。今は既定の設定
-    let engine = Engine::new(EngineSettings::default(), Some(source.clone()), EmojiShortcodes::default_table());
+    // 設定は DesktopApp が読んで入れる（最初は既定の設定で作る）
+    let dyn_source: Arc<dyn CandidateSource> = source.clone();
+    let engine = Engine::new(EngineSettings::default(), Some(dyn_source.clone()), EmojiShortcodes::default_table());
     let host = Arc::new(Host::new(engine));
-    start_zenz(&host, &res, source, &log);
+    let zenz = start_zenz(&host, &res, dyn_source, &log);
+    let app = DesktopApp::new(Store::new(store_dir), host.clone(), source, log.clone(), log_file(), zenz);
+    app.start();
     let server = SocketServer::new(socket.clone(), host.clone(), log.clone());
     match server.start() {
         Ok(true) => {}
@@ -122,24 +129,39 @@ fn serve(data: PathBuf, socket: PathBuf) -> ExitCode {
             return ExitCode::from(1);
         }
     }
-    loop {
-        std::thread::park();
+    // SIGINT・SIGTERM（Windows は Ctrl+C）で、学習・入力の記録を保存して終わる（Kotlin の shutdown hook）
+    let (tx, rx) = std::sync::mpsc::channel::<()>();
+    if let Err(e) = ctrlc::set_handler(move || {
+        let _ = tx.send(());
+    }) {
+        log(&format!("終了の知らせを受けられない: {e}"));
     }
+    let _ = rx.recv();
+    log("終わる");
+    app.shutdown();
+    ExitCode::SUCCESS
 }
 
-fn start_zenz(host: &Arc<Host>, res: &Resources, source: Arc<dyn CandidateSource>, log: &Log) {
+/// 作業のスレッドを起こせたか
+fn start_zenz(host: &Arc<Host>, res: &Resources, source: Arc<dyn CandidateSource>, log: &Log) -> bool {
     let lib = zenz_library();
     let Some(model) = res.zenz_model().filter(|_| lib.exists()) else {
         log(&format!("zenz なし（{}、モデル {:?}）", lib.display(), res.zenz_model()));
-        return;
+        return false;
     };
     let threads = default_threads();
     let open = Box::new(move || ZenzModel::open(&lib, &model, threads).map(|m| Box::new(m) as ModelBox));
     let wlog = log.clone();
     let cfg = WorkerConfig { correct: true, source: Some(source), reranker: Reranker::default(), log: wlog };
     match host.start_worker(open, cfg) {
-        Ok(_) => log(&format!("zenz の作業のスレッドを起こした（スレッド数 {threads}）")),
-        Err(e) => log(&format!("作業のスレッドを起こせない: {e}")),
+        Ok(_) => {
+            log(&format!("zenz の作業のスレッドを起こした（スレッド数 {threads}）"));
+            true
+        }
+        Err(e) => {
+            log(&format!("作業のスレッドを起こせない: {e}"));
+            false
+        }
     }
 }
 

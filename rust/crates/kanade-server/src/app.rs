@@ -1,0 +1,312 @@
+//! デスクトップのアプリの役（Kotlin の `DesktopApp`）: 設定・ユーザー辞書・スニペット・学習をエンジンに入れ、変わったら読み直し、
+//! 学習を保存する。入力の記録の付け外し。設定の画面（menu）・admin の頼みごとを受ける。日付の候補に今の時刻を渡す時計も作る
+
+use kanade_engine::{DateTime, DictSource, LogValue, InputEvent};
+use kanade_host::Host;
+use kanade_log::InputLogWriter;
+use kanade_settings::store::write_atomic;
+use kanade_settings::{ui, DesktopSettings, Store};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::time::Duration;
+
+pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
+
+/// 今の地方時（日付の候補に使う。引くたびに時計を見る）
+pub fn local_now() -> Option<DateTime> {
+    let z = jiff::Zoned::now();
+    Some(DateTime { year: z.year() as i32, month: z.month() as u32, day: z.day() as u32, hour: z.hour() as u32, minute: z.minute() as u32 })
+}
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+pub struct DesktopApp {
+    store: Store,
+    host: Arc<Host>,
+    source: Arc<DictSource>,
+    log: Log,
+    /// エンジンの記録（engine.log）のファイル（メニューの「記録」で開く）
+    log_file: PathBuf,
+    /// zenz の作業のスレッドを起こしたか（入力の記録の頭の `start` に書く）
+    zenz: bool,
+    known: Mutex<Vec<i64>>,
+    settings: Arc<Mutex<DesktopSettings>>,
+    /// 入力の記録の書き手（設定の input_log がオンのあいだだけ）。付け外しと保存を 1 つずつ行う錠を兼ねる
+    log_writer: Mutex<Option<Arc<InputLogWriter>>>,
+    /// 設定の画面を開く実行ファイル（`KANADE_SETTINGS`）。無ければファイルをエディタで開く
+    settings_exe: Option<PathBuf>,
+}
+
+impl DesktopApp {
+    pub fn new(store: Store, host: Arc<Host>, source: Arc<DictSource>, log: Log, log_file: PathBuf, zenz: bool) -> Arc<Self> {
+        Arc::new(DesktopApp {
+            store,
+            host,
+            source,
+            log,
+            log_file,
+            zenz,
+            known: Mutex::new(Vec::new()),
+            settings: Arc::new(Mutex::new(DesktopSettings::default())),
+            log_writer: Mutex::new(None),
+            settings_exe: std::env::var_os("KANADE_SETTINGS").map(PathBuf::from),
+        })
+    }
+
+    pub fn store(&self) -> &Store {
+        &self.store
+    }
+
+    pub fn settings(&self) -> DesktopSettings {
+        lock(&self.settings).clone()
+    }
+
+    /// 最初の読み込み・host への口の取り付け・2 秒ごとの見張りのスレッドを始める
+    pub fn start(self: &Arc<Self>) {
+        if let Err(e) = self.store.ensure_files() {
+            (self.log)(&format!("設定の置き場を作れない: {e}"));
+        }
+        let weak = Arc::downgrade(self);
+        self.host.set_on_admin({
+            let w: Weak<DesktopApp> = weak.clone();
+            move |c, a| match w.upgrade() {
+                Some(app) => app.handle_admin(c, a),
+                None => (false, "終わりかけです".to_string()),
+            }
+        });
+        self.host.set_on_menu({
+            let w = weak.clone();
+            move |a| {
+                if let Some(app) = w.upgrade() {
+                    app.handle_menu(a);
+                }
+            }
+        });
+        self.apply(true);
+        let w = weak;
+        let spawned = std::thread::Builder::new().name("store".into()).spawn(move || {
+            let mut tick = 0u64;
+            loop {
+                std::thread::sleep(Duration::from_secs(2));
+                let Some(app) = w.upgrade() else { return };
+                let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    if app.store.version() != *lock(&app.known) {
+                        app.apply(false);
+                    }
+                    tick += 1;
+                    if tick % 15 == 0 {
+                        app.save();
+                    }
+                }));
+                if r.is_err() {
+                    (app.log)("設定の読み直し・保存: 落ちた");
+                }
+            }
+        });
+        if let Err(e) = spawned {
+            (self.log)(&format!("見張りのスレッドを起こせない: {e}"));
+        }
+    }
+
+    /// 設定・辞書を読んでエンジンに入れる。学習は最初の 1 回だけファイルから読む（あとはエンジンが持つものを保存する）。
+    /// 設定が読めなければ（`\u` の形が壊れているなど）今のまま。読み直す目印は進める（直すまで繰り返さない）
+    pub fn apply(&self, first: bool) {
+        *lock(&self.known) = self.store.version();
+        let s = match self.store.load_settings() {
+            Ok(s) => s,
+            Err(e) => {
+                (self.log)(&format!("設定を読めない（今のまま）: {e}"));
+                return;
+            }
+        };
+        *lock(&self.settings) = s.clone();
+        ui::apply(&s.ui_language);
+        let dictionary = kanade_dict::UserDictionary::parse(&self.store.read(&self.store.user_dictionary_file()));
+        let snippets = kanade_dict::Snippets::parse(&self.store.read(&self.store.snippets_file()));
+        let learning = if !s.learning {
+            Some(None)
+        } else if first || self.source.learning_text().is_none() {
+            Some(Some(kanade_dict::LearningHistory::parse(&self.store.read(&self.store.learning_file()), 5000)))
+        } else {
+            None
+        };
+        self.host.locked(|st| {
+            st.set_settings(s.engine_settings());
+            self.source.set_user_dictionary(dictionary);
+            st.set_snippets(snippets);
+            if let Some(l) = learning {
+                self.source.set_learning(l);
+            }
+        });
+        if first && s.last_japanese {
+            self.host.set_japanese(true);
+        }
+        self.host.set_toggles(s.toggles.clone());
+        self.host.set_key_style(s.key_style);
+        self.host.set_zenz_correct(s.zenz_mode == "CORRECT");
+        self.host.set_start_mode(&s.start_mode);
+        self.host.set_mac_switch_keys(&s.mac_switch_keys);
+        self.host.set_remote_apps(&s.remote_apps);
+        self.host.set_voice_keys(&s.voice_hold_keys, &s.voice_toggle_key);
+        self.host.set_limited_apps(&s.input_log_limited_apps);
+        self.apply_input_log(&s);
+        (self.log)(if first { "設定を読んだ" } else { "設定を読み直した" });
+    }
+
+    /// 設定に合わせて、入力の記録の書き手を付け外しする
+    fn apply_input_log(&self, s: &DesktopSettings) {
+        let mut slot = lock(&self.log_writer);
+        if s.input_log && slot.is_none() {
+            let shared = self.settings.clone();
+            let days = shared.clone();
+            let mb = shared.clone();
+            let w = Arc::new(InputLogWriter::with(
+                self.store.input_log_dir(),
+                Box::new(move || lock(&days).input_log_days as i64),
+                Box::new(move || lock(&mb).input_log_max_mb as u64 * 1024 * 1024),
+                jiff::tz::TimeZone::system(),
+                true,
+            ));
+            let zenz = self.zenz;
+            let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "mac" } else { "linux" };
+            let build = std::env::var("KANADE_BUILD").unwrap_or_default();
+            w.set_header(Some(Box::new(move || {
+                let (mode, live) = {
+                    let st = lock(&shared);
+                    (st.zenz_mode.clone(), st.live_conversion)
+                };
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+                InputEvent {
+                    t: now,
+                    ev: "start",
+                    fields: vec![
+                        ("v", 1i64.into()),
+                        ("os", os.into()),
+                        ("front", "desktop".into()),
+                        ("build", build.as_str().into()),
+                        ("zenz", LogValue::Bool(zenz)),
+                        ("zenz_mode", mode.as_str().into()),
+                        ("live", LogValue::Bool(live)),
+                    ],
+                }
+            })));
+            self.host.enable_input_log(w.clone());
+            *slot = Some(w);
+            (self.log)(&format!("入力の記録を始めた: {}", self.store.input_log_dir().display()));
+        } else if !s.input_log && slot.is_some() {
+            *slot = None;
+            self.host.disable_input_log();
+            (self.log)("入力の記録をやめた");
+        }
+    }
+
+    /// 学習と、前回の日本語のオン/オフを保存する（変わったときだけ）。入力の記録の溜まりも書く
+    pub fn save(&self) {
+        let learning = if self.source.take_learning_changed() { self.source.learning_text() } else { None };
+        self.host.save_input_log();
+        if let Some(l) = learning {
+            if let Err(e) = write_atomic(&self.store.learning_file(), &l) {
+                (self.log)(&format!("学習を保存できない: {e}"));
+            }
+        }
+        let japanese = self.host.is_japanese();
+        let changed = {
+            let mut st = lock(&self.settings);
+            (japanese != st.last_japanese).then(|| {
+                st.last_japanese = japanese;
+                st.clone()
+            })
+        };
+        if let Some(s) = changed {
+            match self.store.save_settings(&s) {
+                Ok(()) => *lock(&self.known) = self.store.version(),
+                Err(e) => (self.log)(&format!("設定を保存できない: {e}")),
+            }
+        }
+    }
+
+    /// 終わるとき: 保存して、入力の記録の書き手を閉じ、作業のスレッドを止める
+    pub fn shutdown(&self) {
+        self.save();
+        *lock(&self.log_writer) = None;
+        self.host.disable_input_log();
+        self.host.close();
+    }
+
+    /// タスクバーの入力の表示の右クリックのメニュー（DLL から届く）。設定の画面を、選んだものの画面で開く
+    pub fn handle_menu(&self, action: &str) {
+        let page = match action {
+            "settings" => "input",
+            "voice" => "voice",
+            "user-dictionary" => "dictionary",
+            "snippets" => "snippets",
+            "import-android" => "backup",
+            "log" => {
+                self.open(&self.log_file);
+                return;
+            }
+            _ => return,
+        };
+        if let Some(exe) = self.settings_exe.as_ref().filter(|e| e.exists()) {
+            if let Err(e) = std::process::Command::new(exe).arg(page).spawn() {
+                (self.log)(&format!("設定の画面を開けない: {} {e}", exe.display()));
+            }
+        } else {
+            // 設定の画面がない（開発中など）ときは、ファイルをエディタで開く
+            (self.log)(&format!("設定の画面がない: {:?}", self.settings_exe));
+            self.open(&match page {
+                "dictionary" => self.store.user_dictionary_file(),
+                "snippets" => self.store.snippets_file(),
+                _ => self.store.settings_file(),
+            });
+        }
+    }
+
+    /// 設定の画面からの頼みごと
+    pub fn handle_admin(&self, command: &str, argument: &str) -> (bool, String) {
+        match command {
+            "import-android" => match self.store.import_android(Path::new(argument)) {
+                Ok(r) => {
+                    self.apply(false);
+                    (true, if ui::english() {
+                        format!("Imported {} settings and {} dictionary/snippet files", r.settings, r.files)
+                    } else {
+                        format!("設定 {} 件、ユーザー辞書・スニペット {} 件を読み込みました", r.settings, r.files)
+                    })
+                }
+                Err(e) => (false, e),
+            },
+            "export-android" => match self.store.export_android(Path::new(argument)) {
+                Ok(()) => (true, format!("{}{argument}", ui::t("書き出しました: ", "Exported: "))),
+                Err(e) => (false, e),
+            },
+            "clear-learning" => {
+                self.source.clear_learning(5000);
+                self.save();
+                (true, ui::t("覚えたものを消しました", "Cleared the learned conversions").to_string())
+            }
+            "clear-input-log" => {
+                // 書き手が動いていなくても、ファイルは消す
+                let n = self.host.clear_input_log(&self.store.input_log_dir());
+                (true, if ui::english() { format!("Cleared the input log ({n} days)") } else { format!("入力の記録を消しました（{n} 日分）") })
+            }
+            _ => (false, format!("{}{command}", ui::t("知らない頼みごとです: ", "Unknown request: "))),
+        }
+    }
+
+    /// エディタで開く（保存するとエンジンが読み直す）
+    fn open(&self, file: &Path) {
+        let r = if cfg!(windows) {
+            std::process::Command::new("notepad.exe").arg(file).spawn()
+        } else if cfg!(target_os = "macos") {
+            std::process::Command::new("open").arg("-t").arg(file).spawn()
+        } else {
+            std::process::Command::new("xdg-open").arg(file).spawn()
+        };
+        if let Err(e) = r {
+            (self.log)(&format!("開けない: {} {e}", file.display()));
+        }
+    }
+}

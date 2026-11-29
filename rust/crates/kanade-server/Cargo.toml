@@ -22,6 +22,10 @@ kanade-engine.workspace = true
 kanade-lm.workspace = true
 kanade-host.workspace = true
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+ctrlc = { version = "3.5.3", features = ["termination"] }
+jiff = { version = "0.2.46", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo", "tzdb-concatenated"] }
+kanade-settings.workspace = true
+kanade-log.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 uds_windows = "1"

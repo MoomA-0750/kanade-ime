@@ -109,6 +109,11 @@ impl Resources {
 
     /// 辞書の候補（Kotlin の `candidateSource`）。日付の候補の時刻は呼ぶ側が渡す（`None` なら出さない）
     pub fn dict_source(&self, now: Option<kanade_engine::DateTime>) -> io::Result<DictSource> {
+        self.dict_source_with(DateCandidates::new(now))
+    }
+
+    /// 日付の候補の出し方（固定の時刻か、引くたびの時計か）を渡す
+    pub fn dict_source_with(&self, dates: DateCandidates) -> io::Result<DictSource> {
         let converter = KanaKanjiConverter::new(
             SystemDictionary::open(self.file("system.kdic")?)?,
             ConnectionMatrix::open(self.file("connection.kcon")?)?,
@@ -120,7 +125,7 @@ impl Resources {
             Segmenter::new(pos),
             self.table("symbol.ksym"),
             self.table("emoji.ksym"),
-            DateCandidates::new(now),
+            dates,
             self.table("english.ksym"),
         ))
     }

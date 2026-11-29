@@ -340,6 +340,16 @@ impl DictSource {
         self.reverse = reverse;
     }
 
+    /// 学習を空にする（学習しているときだけ。保存したほうがよい印を付ける）。学習していなければ false
+    pub fn clear_learning(&self, max_entries: usize) -> bool {
+        if self.learned().history.is_none() {
+            return false;
+        }
+        self.set_learning(Some(LearningHistory::new(max_entries)));
+        self.learned().changed = true;
+        true
+    }
+
     /// 学習が変わったか（保存したほうがよい）。読むと下ろす
     pub fn take_learning_changed(&self) -> bool {
         std::mem::take(&mut self.learned().changed)
