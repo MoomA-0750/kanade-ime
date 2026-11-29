@@ -81,3 +81,15 @@ ssh では前面ウィンドウが取れないので、ログオン中のセッ�
 - エンジン（javaw、11/27 23:06 起動）は健全: hello の返事 0〜1ms（lock は取れる）、CPU 0、全スレッド待機、thread dump に lock の待ちなし。つまり**エンジンの lock 説は今回の固まりには当てはまらない**。
 - 応答しないウィンドウは `SystemSettings`（UWP の Settings）のみ。ただし全スレッド `Wait/Suspended`・WS 4MB の一時停止で、kanade_tsf も未読み込み。正常な状態で、固まりではない。
 - 結論: この時点では**どのプロセスも「応答しない」とは検出されなかった**。メッセージを回し続けているのにキーだけ効かない状態（ShowMenu のモーダルループがキーを取っている疑い）や、入力が TSF の途中で止まっている状態は、Hung 判定では見えない。explorer のダンプ（約 900MB、to-fu の `C:\Users\MoomA\kanade-freeze-it\`）の全スレッドのスタックを cdb で解析して `TrackPopupMenu`・`kanade_tsf` の有無を見る。
+
+### 解析の結果（explorer のダンプ、cdb、81 スレッド）
+
+- Kanade の DLL のフレームがあるのは 1 スレッドだけで、`ws2_32!recv` で待つ**読み取りのスレッド**（`EngineClient::ReadLoop`）。通常の姿。
+- explorer のメインスレッドは `SHProcessMessagesUntilEventEx` で普通にメッセージを待っている。`TrackPopupMenu`・`ShowMenu` のフレームは無く、**ShowMenu のモーダルループには入っていない**。DLL の入力スレッド側のフレームも無い（ダンプ時点でキー処理の途中ではない）。
+- explorer には Windhawk（`windhawk.dll`、グローバルフックの改造ツール）も注入されている。Kanade との関係は不明だが、explorer・各アプリに第三者の注入があることは記録しておく。
+- エンジンの `client-N` スレッドは約 17 本が残っているが全部 `runnable`（読み待ち）で、古い接続が閉じずに残っている（DLL を読み込んだプロセスが生きている限り接続が残るので自然）。
+
+### 結論（この時点）
+
+固まっている最中の採取で、**Kanade の DLL・エンジンのどちらにも止まりを示す証拠は無かった**（応答しないウィンドウは正常な一時停止の Settings のみ）。固まりが採取の前に解けていたか、Hung 判定に出ない種類（アプリ側が入力を受けていない・別のアプリが前面・TSF 以前の層）の可能性がある。ShowMenu 説・エンジンの lock 説とも、この採取では支持も否定もされていない（lock 説は、いまのエンジンは健全なので否定的）。
+次に必要な情報: 固まった瞬間に前面だったアプリ、Esc・外側のクリックで戻ったか、`-Arm` 後の DLL の記録（`%LOCALAPPDATA%\Kanade\tsf-log`）。
