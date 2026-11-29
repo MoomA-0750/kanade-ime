@@ -43,8 +43,14 @@ object Golden {
         }
     }
 
-    /** 1つのステップ。`input`（KeyScript）か `send`（生の行）のどちらかで作る */
-    data class Step(val client: Int = 1, val input: String? = null, val send: List<String> = emptyList())
+    /** 作業のスレッドの並べ替えの答え（答えのステップ。[kind] は `rerank`・`predRank`） */
+    data class Answer(val kind: String, val id: Long, val ranked: List<String>)
+
+    /**
+     * 1つのステップ。`input`（KeyScript）か `send`（生の行）か [answer]（並べ替えの答えが届いた）のどれかで作る。
+     * [t] は入力の記録を取る場面（[Scene.record]）の時刻（ms。正の値）
+     */
+    data class Step(val client: Int = 1, val input: String? = null, val send: List<String> = emptyList(), val answer: Answer? = null, val t: Long = 0)
 
     class Scene(
         val id: String,
@@ -57,15 +63,26 @@ object Golden {
         val toggles: Set<WinToggle> = WinToggle.entries.toSet(),
         val snippets: String = "",
         val steps: List<Step>,
+        /** 入力の記録を取るか（取るなら各ステップに `t`・`log` を書く。docs/GOLDEN.md） */
+        val record: Boolean = false,
+        /** 偽の辞書が予測も出すか（`dict` の `predict`） */
+        val predict: Boolean = false,
+    ) {
+        fun withSteps(steps: List<Step>) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict)
+    }
+
+    class StepResult(
+        val client: Int, val input: String?, val send: List<String>, val out: List<String>, val req: List<JSONObject>, val view: JSONObject?,
+        val answer: Answer? = null, val t: Long = 0, val log: List<JSONObject>? = null,
     )
 
-    class StepResult(val client: Int, val input: String?, val send: List<String>, val out: List<String>, val req: List<JSONObject>, val view: JSONObject?)
-
     /** 場面1つ分の流す環境 */
-    private class Run(val scene: Scene) {
-        val engine = InputEngine(scene.settings, FakeSource()).apply {
+    internal class Run(val scene: Scene) {
+        val engine = InputEngine(scene.settings, FakeSource(scene.predict)).apply {
             if (scene.snippets.isNotEmpty()) snippets = Snippets.parse(scene.snippets)
         }
+        var now = 0L
+        val events = mutableListOf<dev.mooma.kanade.core.log.InputEvent>()
         val host = EngineHost(engine).also {
             it.keyStyle = scene.keyStyle
             it.startMode = scene.startMode
@@ -81,6 +98,10 @@ object Golden {
 
         init {
             require(scene.dict == "fake") { "辞書 ${scene.dict} はまだ流せない" }
+            if (scene.record) {
+                engine.clock = { now }
+                engine.recorder = { events += it }
+            }
             host.engineTap = { calls += it }
             host.requestListener = { c ->
                 requests += when (c) {
@@ -110,13 +131,25 @@ object Golden {
         }
 
         fun step(s: Step): StepResult {
-            out.clear(); requests.clear(); sent.clear()
+            out.clear(); requests.clear(); sent.clear(); events.clear()
+            now = s.t
+            val a = s.answer
+            if (a != null) {
+                when (a.kind) {
+                    "rerank" -> host.deliverReranked(a.id, a.ranked)
+                    "predRank" -> host.deliverPredictions(a.id, a.ranked)
+                    else -> error("知らない答え: ${a.kind}")
+                }
+                return StepResult(s.client, null, emptyList(), out.toList(), requests.toList(), null, a, s.t, logOf())
+            }
             val (client, dll) = client(s.client)
             if (s.input != null) dll.type(s.input) else s.send.forEach { host.onLine(client, it) }
             val send = if (s.input != null) sent.toList() else s.send
             val view = if (s.input != null) view(dll) else null
-            return StepResult(s.client, s.input, send, out.toList(), requests.toList(), view)
+            return StepResult(s.client, s.input, send, out.toList(), requests.toList(), view, null, s.t, logOf())
         }
+
+        private fun logOf() = if (scene.record) events.map { GoldenEngine.eventJson(it) } else null
 
         fun view(dll: FakeDll) = JSONObject().put("text", dll.document.toString()).put("comp", dll.composition)
             .put("cands", JSONArray(if (dll.candidates.isEmpty()) emptyList<Any>() else listOf<Any>(dll.selectedCandidate) + dll.candidates))
@@ -132,10 +165,7 @@ object Golden {
     }
 
     /** 記録した場面の `send` だけをそのまま流して、`out` と `req` を返す（Rust 版が行うのと同じ流し方） */
-    fun replay(scene: Scene): List<StepResult> = run(Scene(
-        scene.id, scene.spec, scene.note, scene.dict, scene.settings, scene.keyStyle, scene.startMode, scene.toggles, scene.snippets,
-        scene.steps.map { Step(it.client, null, it.send) },
-    ))
+    fun replay(scene: Scene): List<StepResult> = run(scene.withSteps(scene.steps.map { Step(it.client, null, it.send, it.answer, it.t) }))
 
     // ---- JSON ----
 
@@ -156,17 +186,25 @@ object Golden {
         val steps = JSONArray()
         for (r in results) {
             val o = JSONObject()
-            if (r.input != null) o.put("in", r.input)
-            o.put("client", r.client).put("send", JSONArray(r.send)).put("out", JSONArray(r.out)).put("req", JSONArray(r.req))
-            if (r.view != null) o.put("view", r.view)
+            val a = r.answer
+            if (a != null) {
+                o.put("op", a.kind).put("id", a.id).put("ranked", JSONArray(a.ranked)).put("out", JSONArray(r.out)).put("req", JSONArray(r.req))
+            } else {
+                if (r.input != null) o.put("in", r.input)
+                o.put("client", r.client).put("send", JSONArray(r.send)).put("out", JSONArray(r.out)).put("req", JSONArray(r.req))
+                if (r.view != null) o.put("view", r.view)
+            }
+            if (scene.record) o.put("t", r.t).put("log", JSONArray(r.log.orEmpty()))
             steps.put(o)
         }
-        return JSONObject().put("v", VERSION).put("id", scene.id).put("spec", scene.spec).put("note", scene.note).put("layer", "host")
-            .put("dict", JSONObject().put("kind", scene.dict)).put("settings", settingsJson(scene.settings))
+        val json = JSONObject().put("v", VERSION).put("id", scene.id).put("spec", scene.spec).put("note", scene.note).put("layer", "host")
+            .put("dict", JSONObject().put("kind", scene.dict).also { if (scene.predict) it.put("predict", true) }).put("settings", settingsJson(scene.settings))
             .put("host", JSONObject().put("keyStyle", scene.keyStyle.name).put("startMode", scene.startMode)
                 .put("toggles", JSONArray(scene.toggles.map { it.name }.sorted())))
             .put("snippets", JSONArray(scene.snippets.lines().filter { it.isNotEmpty() })).put("userDict", JSONArray())
-            .put("steps", steps).toString()
+            .put("steps", steps)
+        if (scene.record) json.put("record", true)
+        return json.toString()
     }
 
     /** 記録の1行を、`send` だけの場面と、記録した結果に分ける */
@@ -180,15 +218,23 @@ object Golden {
         val arr = j.getJSONArray("steps")
         for (i in 0 until arr.length()) {
             val s = arr.getJSONObject(i)
+            val t = s.optLong("t", 0L)
+            val log = s.optJSONArray("log")?.objects()
+            if (s.has("op")) {
+                val a = Answer(s.getString("op"), s.getLong("id"), s.getJSONArray("ranked").strings())
+                steps += Step(answer = a, t = t)
+                recorded += StepResult(1, null, emptyList(), s.getJSONArray("out").strings(), s.getJSONArray("req").objects(), null, a, t, log)
+                continue
+            }
             val send = s.getJSONArray("send").strings()
-            steps += Step(s.optInt("client", 1), null, send)
+            steps += Step(s.optInt("client", 1), null, send, null, t)
             recorded += StepResult(s.optInt("client", 1), s.optString("in").takeIf { it.isNotEmpty() }, send, s.getJSONArray("out").strings(),
-                s.getJSONArray("req").objects(), s.optJSONObject("view"))
+                s.getJSONArray("req").objects(), s.optJSONObject("view"), null, t, log)
         }
         val scene = Scene(
             j.getString("id"), j.optString("spec"), j.optString("note"), j.getJSONObject("dict").getString("kind"), settingsOf(j.getJSONObject("settings")),
             KeyStyle.valueOf(h.getString("keyStyle")), h.getString("startMode"), h.getJSONArray("toggles").strings().map { WinToggle.valueOf(it) }.toSet(),
-            j.getJSONArray("snippets").strings().joinToString("\n"), steps,
+            j.getJSONArray("snippets").strings().joinToString("\n"), steps, j.optBoolean("record", false), j.getJSONObject("dict").optBoolean("predict", false),
         )
         return scene to recorded
     }

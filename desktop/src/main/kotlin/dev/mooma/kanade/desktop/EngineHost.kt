@@ -402,11 +402,28 @@ class EngineHost(
         rerankExecutor.execute {
             if (ticket != latestRerank.get()) return@execute
             val ranked = runCatching { service.rerank(request) }.getOrNull() ?: return@execute
-            synchronized(lock) {
-                val target = active ?: return@execute
-                val commands = run(engine.onReranked(request.id, ranked).also { engineTap?.invoke(EngineCall.Reranked(request.id, ranked, it)) })
-                if (commands.isNotEmpty()) target.send(reply(0, commands, false))
-            }
+            deliverReranked(request.id, ranked)
+        }
+    }
+
+    /**
+     * 並べ替えの答えを届ける（作業のスレッドと、共通試験の答えのステップが呼ぶ。docs/GOLDEN.md）。
+     * いまの [active] へ id 0 で送る。[active] が無ければ捨てる。古い id はエンジンが捨てる
+     */
+    internal fun deliverReranked(id: Long, ranked: List<String>) {
+        synchronized(lock) {
+            val target = active ?: return
+            val commands = run(engine.onReranked(id, ranked).also { engineTap?.invoke(EngineCall.Reranked(id, ranked, it)) })
+            if (commands.isNotEmpty()) target.send(reply(0, commands, false))
+        }
+    }
+
+    /** 予測の並べ替えの答えを届ける（[deliverReranked] と同じ） */
+    internal fun deliverPredictions(id: Long, ranked: List<String>) {
+        synchronized(lock) {
+            val target = active ?: return
+            val commands = run(engine.onPredictionsRanked(id, ranked).also { engineTap?.invoke(EngineCall.PredictionsRanked(id, ranked, it)) })
+            if (commands.isNotEmpty()) target.send(reply(0, commands, false))
         }
     }
 
@@ -414,11 +431,7 @@ class EngineHost(
         val service = reranker ?: return
         rerankExecutor.execute {
             val ranked = runCatching { service.rankPredictions(request) }.getOrNull() ?: return@execute
-            synchronized(lock) {
-                val target = active ?: return@execute
-                val commands = run(engine.onPredictionsRanked(request.id, ranked).also { engineTap?.invoke(EngineCall.PredictionsRanked(request.id, ranked, it)) })
-                if (commands.isNotEmpty()) target.send(reply(0, commands, false))
-            }
+            deliverPredictions(request.id, ranked)
         }
     }
 

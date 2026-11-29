@@ -24,6 +24,7 @@ class GoldenTest {
             for ((i, pair) in recorded.zip(now).withIndex()) {
                 assertEquals(pair.first.out, pair.second.out, "${scene.id} step $i out")
                 assertEquals(pair.first.req.map { it.toString() }, pair.second.req.map { it.toString() }, "${scene.id} step $i req")
+                assertEquals(pair.first.log?.map { it.toString() }, pair.second.log?.map { it.toString() }, "${scene.id} step $i log")
             }
             scenes++
         }
@@ -35,8 +36,8 @@ class GoldenTest {
         for (line in lines("host")) {
             val (scene, recorded) = Golden.parse(line)
             val inputs = Golden.inputs(line)
-            val steps = scene.steps.mapIndexed { i, s -> if (inputs[i] != null) Golden.Step(s.client, inputs[i], emptyList()) else s }
-            val now = Golden.run(Golden.Scene(scene.id, scene.spec, scene.note, scene.dict, scene.settings, scene.keyStyle, scene.startMode, scene.toggles, scene.snippets, steps))
+            val steps = scene.steps.mapIndexed { i, s -> if (inputs[i] != null) s.copy(input = inputs[i], send = emptyList()) else s }
+            val now = Golden.run(scene.withSteps(steps))
             for ((i, pair) in recorded.zip(now).withIndex()) {
                 assertEquals(pair.first.send, pair.second.send, "${scene.id} step $i send")
                 assertEquals(pair.first.view?.toString(), pair.second.view?.toString(), "${scene.id} step $i view")
