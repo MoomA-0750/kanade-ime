@@ -881,3 +881,10 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 版（辞書・gguf・llama.cpp）は記録の頭の `meta` 行。違えば失敗にする（古い gguf・辞書で比べた合格を防ぐ）。引けない環境（gguf が無いなど）も失敗にする
 - eval の件数は「照らした文の数 = 文の数」を合格の条件にした（Kotlin の記録に無い方式・文があれば失敗。以前は黙って飛ばしていた）
 - 戻し方: `git revert` で extra・meta・`set_profile` が消える
+
+## 2026-11-30 再変換・typo の記録の形（宿題 (3)）
+
+- 既存の場面・記録を書き換えないよう、新しい op（`reconvert`・`readingOf`）と dict の欄（`reverse`・`typo`）は足すだけにし（`v` は据え置き）、別ファイル `engine-reconv.jsonl` にした。Rust は新しい欄を見たら「未対応」にする（黙って欄を無視して偽の不一致を出さない）
+- `readingOf` の答えは step の `ret`（null は読めない）。`reconvert` は `consumed` で null かどうかを表す
+- typo の同点の順は Kotlin の HashMap 依存なので、辞書の層の記録（typo-*.tsv）も作った。Rust に写すときの正本
+- host の層の答えのステップは 3a で足す（kanade-host の時機・スレッドの順が先に要る）。戻し方: `git revert`

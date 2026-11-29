@@ -52,7 +52,7 @@ class GoldenTest {
         for (line in lines("engine")) {
             val (scene, recorded) = GoldenEngine.parse(line)
             // 本物の辞書の場面は辞書（KANADE_DICT_DIR）があるときだけ流す。飛ばした数は出す
-            if (scene.dict.kind == "system" && !GoldenSystem.available()) {
+            if (scene.dict.kind == "system" && (!GoldenSystem.available() || (scene.dict.reverse && !GoldenSystem.reconvAvailable()))) {
                 skipped++
                 continue
             }
@@ -61,6 +61,8 @@ class GoldenTest {
             for ((i, pair) in recorded.zip(now).withIndex()) {
                 assertEquals(pair.first.cmds.map { it.toString() }, pair.second.cmds.map { GoldenEngine.cmdJson(it).toString() }, "${scene.id} step $i cmds")
                 assertEquals(pair.first.consumed, pair.second.consumed, "${scene.id} step $i consumed")
+                assertEquals(pair.first.ret?.value, pair.second.ret?.value, "${scene.id} step $i ret")
+                assertEquals(pair.first.ret == null, pair.second.ret == null, "${scene.id} step $i ret の有無")
                 assertEquals(pair.first.log?.map { it.toString() }, pair.second.log?.map { GoldenEngine.eventJson(it).toString() }, "${scene.id} step $i log")
             }
             scenes++
@@ -74,9 +76,10 @@ class GoldenTest {
         // 記録を作り直しても同じ行になる（スレッド・時刻に左右されない）
         val system = GoldenSystem.available()
         val again = GoldenSeeds.recordLines(GoldenSeeds.seeds()) + GoldenSeeds.recordLines(GoldenSeeds.fuzz()) + GoldenEngine.recordAll() +
-            (if (system) GoldenEngine.recordScenes(GoldenSystem.scenes()) else emptyList())
+            (if (system) GoldenEngine.recordScenes(GoldenSystem.scenes()) else emptyList()) +
+            (if (GoldenSystem.reconvAvailable()) GoldenEngine.recordScenes(GoldenSystem.reconvScenes()) else emptyList())
         fun byId(ls: List<String>) = ls.map { JSONObject(it) }.associate { (it.getString("layer") + ":" + it.getString("id")) to it.toString() }
-        val recorded = byId(allLines().filter { system || JSONObject(it).getJSONObject("dict").getString("kind") != "system" })
+        val recorded = byId(allLines().filter { l -> JSONObject(l).getJSONObject("dict").let { d -> (system || d.getString("kind") != "system") && (GoldenSystem.reconvAvailable() || !d.optBoolean("reverse", false)) } })
         val now = byId(again)
         assertEquals(recorded.keys, now.keys)
         for ((id, json) in recorded) assertEquals(json, now[id], "記録が毎回同じにならない: $id")

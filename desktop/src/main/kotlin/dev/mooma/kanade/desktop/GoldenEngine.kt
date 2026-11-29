@@ -48,6 +48,12 @@ object GoldenEngine {
         data class VoiceCmd(val cmd: String) : Op
         /** `resetDirectTyped` */
         data object ResetDirect : Op
+
+        // 再変換（`dict.reverse` で逆引きの辞書を付けた場面。Rust はフェーズ 3 まで未対応）
+        /** `reconvert(text)`。null なら `consumed=false` で命令なし、そうでなければ `consumed=true` と命令 */
+        data class Reconvert(val text: String) : Op
+        /** `readingOf(text)`。答えは step の `ret`（読み、読めなければ null） */
+        data class ReadingOf(val text: String) : Op
     }
 
     /**
@@ -60,6 +66,10 @@ object GoldenEngine {
         val sha256: Map<String, String> = emptyMap(),
         val now: String = "",
         val userDict: List<String> = emptyList(),
+        /** 逆引きの辞書（`reverse.kdic`）を付ける（`sha256` にも入る）。Rust はフェーズ 3 まで未対応 */
+        val reverse: Boolean = false,
+        /** 打ち間違いの直し（`typoCorrection`。フリック専用）を付ける。Rust はフェーズ 3 まで未対応 */
+        val typo: Boolean = false,
     )
 
     class Scene(
@@ -79,7 +89,13 @@ object GoldenEngine {
     )
 
     /** [consumed] は `handle` のときだけ（ほかは null）。[log] は記録を取る場面だけ（取らなければ null） */
-    class Step(val op: Op, val cmds: List<ImeCommand>, val consumed: Boolean?, val t: Long = 0, val log: List<InputEvent>? = null)
+    class Step(
+        val op: Op, val cmds: List<ImeCommand>, val consumed: Boolean?, val t: Long = 0, val log: List<InputEvent>? = null,
+        /** `readingOf` の答え（op が `ReadingOf` のときだけ非 null。中の値が null なら読めない） */
+        val ret: Ret? = null,
+    )
+
+    class Ret(val value: String?)
 
     /** エンジンと、時計・記録の受け口 */
     class Box(val engine: InputEngine, val record: Boolean) {
@@ -107,7 +123,7 @@ object GoldenEngine {
         box.now = t
         box.events.clear()
         val s = apply(box.engine, op)
-        return Step(op, s.cmds, s.consumed, t, if (box.record) box.events.toList() else null)
+        return Step(op, s.cmds, s.consumed, t, if (box.record) box.events.toList() else null, s.ret)
     }
 
     fun apply(engine: InputEngine, op: Op): Step = when (op) {
@@ -131,6 +147,8 @@ object GoldenEngine {
         is Op.Voice -> Step(op, emptyList<ImeCommand>().also { engine.logVoice(op.mode, op.model, op.text, op.audioMs) }, null)
         is Op.VoiceCmd -> Step(op, emptyList<ImeCommand>().also { engine.logVoiceCommand(op.cmd) }, null)
         Op.ResetDirect -> Step(op, emptyList<ImeCommand>().also { engine.resetDirectTyped() }, null)
+        is Op.Reconvert -> engine.reconvert(op.text).let { Step(op, it.orEmpty(), it != null) }
+        is Op.ReadingOf -> Step(op, emptyList(), null, ret = Ret(engine.readingOf(op.text)))
     }
 
     /** 素の [InputEngine] に op を流す */
@@ -198,6 +216,8 @@ object GoldenEngine {
         fun input(i: KeyInput) = op(Op.Input(i))
         fun rerank(id: Long, ranked: List<String>) = op(Op.Rerank(id, ranked))
         fun predRank(id: Long, ranked: List<String>) = op(Op.PredRank(id, ranked))
+        fun reconvert(text: String) = op(Op.Reconvert(text))
+        fun readingOf(text: String) = op(Op.ReadingOf(text))
         val lastRerank get() = reranks.last()
         val lastPred get() = preds.last()
 
@@ -552,10 +572,13 @@ object GoldenEngine {
             is Op.Voice -> JSONObject().put("op", "voice").put("mode", op.mode).put("model", op.model).put("text", op.text).put("audioMs", op.audioMs)
             is Op.VoiceCmd -> JSONObject().put("op", "voiceCmd").put("cmd", op.cmd)
             Op.ResetDirect -> JSONObject().put("op", "resetDirect")
+            is Op.Reconvert -> JSONObject().put("op", "reconvert").put("text", op.text)
+            is Op.ReadingOf -> JSONObject().put("op", "readingOf").put("text", op.text)
         }
         if (s.t != 0L) o.put("t", s.t)
         o.put("cmds", JSONArray(s.cmds.map { cmdJson(it) }))
         if (s.consumed != null) o.put("consumed", s.consumed)
+        if (s.ret != null) o.put("ret", s.ret.value ?: JSONObject.NULL)
         if (s.log != null) o.put("log", JSONArray(s.log.map { eventJson(it) }))
         return o
     }
@@ -579,6 +602,8 @@ object GoldenEngine {
         if (scene.dict.kind == "fake") dict.put("predict", scene.dict.predict)
         if (scene.dict.kind == "system") {
             dict.put("sha256", JSONObject(scene.dict.sha256.toSortedMap())).put("now", scene.dict.now).put("userDict", JSONArray(scene.dict.userDict))
+            if (scene.dict.reverse) dict.put("reverse", true)
+            if (scene.dict.typo) dict.put("typo", true)
         }
         val o = JSONObject().put("v", Golden.VERSION).put("id", scene.id).put("spec", scene.spec).put("note", scene.note).put("layer", "engine")
             .put("dict", dict).put("settings", Golden.settingsJson(scene.settings)).put("snippets", JSONArray(scene.snippets))
@@ -592,7 +617,7 @@ object GoldenEngine {
         val sha = d.optJSONObject("sha256")
         return Dict(
             d.getString("kind"), d.optBoolean("predict", false), sha?.keySet()?.associateWith { sha.getString(it) }.orEmpty(),
-            d.optString("now"), d.optJSONArray("userDict")?.strings().orEmpty(),
+            d.optString("now"), d.optJSONArray("userDict")?.strings().orEmpty(), d.optBoolean("reverse", false), d.optBoolean("typo", false),
         )
     }
 
@@ -619,6 +644,8 @@ object GoldenEngine {
         "voice" -> Op.Voice(s.getString("mode"), s.getString("model"), s.getString("text"), s.getLong("audioMs"))
         "voiceCmd" -> Op.VoiceCmd(s.getString("cmd"))
         "resetDirect" -> Op.ResetDirect
+        "reconvert" -> Op.Reconvert(s.getString("text"))
+        "readingOf" -> Op.ReadingOf(s.getString("text"))
         else -> error("知らない op: $op")
     }
 
@@ -626,7 +653,7 @@ object GoldenEngine {
     fun parseScene(line: String): Scene = parse(line).first
 
     /** 記録したステップ（`cmds`・`log` は JSON のまま。`log` は記録を取る場面だけ） */
-    class Recorded(val cmds: List<JSONObject>, val consumed: Boolean?, val log: List<JSONObject>?)
+    class Recorded(val cmds: List<JSONObject>, val consumed: Boolean?, val log: List<JSONObject>?, val ret: Ret? = null)
 
     /** 記録の 1 行を、場面と、記録したステップに分ける */
     fun parse(line: String): Pair<Scene, List<Recorded>> {
@@ -644,7 +671,8 @@ object GoldenEngine {
             times += s.optLong("t", 0L)
             val cmds = s.getJSONArray("cmds")
             val log = s.optJSONArray("log")?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
-            recorded += Recorded((0 until cmds.length()).map { cmds.getJSONObject(it) }, if (s.has("consumed")) s.getBoolean("consumed") else null, log)
+            recorded += Recorded((0 until cmds.length()).map { cmds.getJSONObject(it) }, if (s.has("consumed")) s.getBoolean("consumed") else null, log,
+                if (s.has("ret")) Ret(if (s.isNull("ret")) null else s.getString("ret")) else null)
         }
         val record = j.optBoolean("record", false)
         val scene = Scene(
@@ -677,6 +705,7 @@ object GoldenEngine {
         write("engine-log.jsonl", recordScenes(GoldenLog.scenes()))
         // 本物の辞書の場面は、辞書があるとき（KANADE_DICT_DIR）だけ作り直す。無ければ前の記録を残す
         if (GoldenSystem.available()) write("engine-system.jsonl", recordScenes(GoldenSystem.scenes()))
+        if (GoldenSystem.reconvAvailable()) write("engine-reconv.jsonl", recordScenes(GoldenSystem.reconvScenes()))
     }
 
     /** 記録を作り直したときの行（毎回同じになるかを確かめる） */

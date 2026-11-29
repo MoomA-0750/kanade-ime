@@ -85,8 +85,10 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 | `flush` / `resetDirect` | なし | `flushLog` / `resetDirectTyped` |
 | `source` / `by` | `src` / `by` | `logSource` / `logBy`（Rust は `set_log_source`・`set_log_by`） |
 | `voice` / `voiceCmd` | `mode`・`model`・`text`・`audioMs` / `cmd` | `logVoice` / `logVoiceCommand` |
+| `reconvert` / `readingOf` | `text` | `reconvert`（`consumed` は結果が null でないか、`cmds` は結果）/ `readingOf`（答えは `ret`。読めなければ null）。**Rust はフェーズ 3 まで未対応** |
 
 - 本物の辞書（`dict: system`、`engine-system.jsonl`。作るのは `desktop/GoldenSystem.kt`）: `KANADE_DICT_DIR`（`scripts/rust-dict-prepare.sh` で展開したもの）の `system.kdic`・`connection.kcon`・`pos.kpos`・`symbol.ksym`・`emoji.ksym`・`english.ksym` で、デスクトップ版と同じ `DictionaryCandidateSource` を組む。`sha256` が今の辞書と違えば失敗。`now` は日付の候補の時刻（固定）、`userDict` はユーザー辞書の行、学習は空から場面の中だけ。打ち間違いの直しと逆引きは入れない。辞書が無いとき、Kotlin は飛ばして数を出し（`./gradlew :desktop:test` を辞書なしで流せるように）、Rust は飛ばしに数えて失敗にする。記録の作り直し（`golden record`）は辞書があるときだけこのファイルを書き直す
+- 再変換・打ち間違いの直し（`engine-reconv.jsonl`、`GoldenSystem.reconvScenes()`。24 場面）: `dict` に `"reverse":true`（逆引きの `reverse.kdic` を付け、`sha256` にも入る）、`"typo":true`（`typoCorrection`。フリック専用）。Kotlin の動きの正本として先に記録した。Rust はこの 2 つの欄がある場面と `reconvert`・`readingOf` の op を「未対応」に数える（実装はフェーズ 3）。typo の同点の順は Java の HashMap に依存するので、写すときは `testdata/nbest/typo-*.tsv`（`typo-dump`。`T 読み 件数`・`Y コスト 表記`）も照らす
 - 各ステップの `cmds` はそのとき出た命令の全部（言語モデルへの依頼も命令の 1 つとして順に入る。`req` は無い）。`handle` の op だけ `consumed` を持つ。命令は全欄を既定値なしで書く:
   - `{"c":"compose","text","segs":[…],"focus","cursor"}`（-1 もそのまま）、`{"c":"commit","text"}`、`{"c":"mode","on"}`、`{"c":"hidecands"}`
   - `{"c":"cands","candidates":[…],"selected","anchor","labels":[…],"prediction"}`（`labels` は空の配列と、`null` を含む配列を区別する）

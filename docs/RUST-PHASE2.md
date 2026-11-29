@@ -128,10 +128,17 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 - engine 層の未対応 0 は、host の層を流せるようになってから（今は host の 126 が未対応のまま。フェーズ 3a の出口）
 - 記録の作り直し: 上の「流し方」の `lm-record`（`daily2.tsv` を渡すと extra も書く）
 
+## フェーズ 3 の入口の宿題 (3)（2026-11-30）: 未移植の領域の Kotlin の記録
+
+- 再変換: golden の `reconvert`・`readingOf` の op と、場面の `dict.reverse`（逆引きの辞書）。`testdata/golden/engine-reconv.jsonl` の 12 場面（逆引きで読む文 12・覚えた文・できない状態（空・入力中・変換中・日本語オフ・300 字・読めない）・漢字かな英数の混在）
+- 打ち間違いの直し: 場面の `dict.typo`。同じ engine-reconv の 9 場面（打ち間違いのあるローマ字 8 ＋ 直しが無い対照）。加えて辞書の層の記録 `testdata/nbest/typo-{daily,tests,typed-daily,typed-daily2,random}.tsv`（`typoCorrections` の結果を順に。typed-* は daily の読みにフリックの打ち間違いを入れたもの。`scripts/rust-phase1-dump.sh`）。同点の順が Java の HashMap の順に依存する正本
+- 日付は (1) の前半で済み。Rust はこれらを「未対応 150」に数える（host の 126＋新しい 24。合格に含めない）。engine 層 373/373 は変わらず、既存の記録は 1 行も変わらない
+- host の層の答えのステップは、フェーズ 3a で kanade-host を作るときに足す（engine の層には `rerank`・`predRank` の答えが既にある）。記録の口は GOLDEN.md「答えのステップ」
+
 ## 次にやること
 
-1. 宿題 (3)〜(4)（decisions.md 2026-11-27 関門A の判断）
-2. フェーズ 3（kanade-host）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
+1. 宿題 (4)（decisions.md 2026-11-27 関門A の判断）
+2. フェーズ 3（kanade-host。Rust への再変換・typo の移植を含む）: 並べ替えのスレッド、新しい依頼で古い依頼を止める（`CancelHandle` と `kz_clear_cancel`）
 
 ## 実機（Fold 7、arm64 Android）での確かめ（2026-11-28）
 

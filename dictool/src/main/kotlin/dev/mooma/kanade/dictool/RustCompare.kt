@@ -73,8 +73,23 @@ private fun randomReadings(seed: Long, count: Int): List<String> {
     }
 }
 
-/** 読みの出どころ。`<tsv>:<列>`（# の行は飛ばす）、`lines:<ファイル>`、`random:<種>:<数>` */
+/** 読みの出どころ。`<tsv>:<列>`（# の行は飛ばす）、`lines:<ファイル>`、`random:<種>:<数>`、`typoed:<種>:<tsv>:<列>`（その列の読みに、フリックの打ち間違いを 1〜2 か所入れたもの） */
 private fun readingsOf(source: String): List<String> = when {
+    source.startsWith("typoed:") -> source.split(':', limit = 3).let { f ->
+        val r = Random(f[1].toLong())
+        readingsOf(f[2]).map { reading ->
+            val cs = reading.toCharArray()
+            repeat(1 + r.nextInt(2)) {
+                val at = cs.indices.filter { dev.mooma.kanade.core.convert.FlickTypos.alternatives(cs[it]).isNotEmpty() }
+                if (at.isNotEmpty()) {
+                    val i = at[r.nextInt(at.size)]
+                    val alt = dev.mooma.kanade.core.convert.FlickTypos.alternatives(cs[i])
+                    cs[i] = alt[r.nextInt(alt.length)]
+                }
+            }
+            String(cs)
+        }
+    }
     source.startsWith("random:") -> source.split(':').let { randomReadings(it[1].toLong(), it[2].toInt()) }
     source.startsWith("lines:") -> File(source.removePrefix("lines:")).readLines().filter { it.isNotEmpty() && !it.startsWith("#") }
     else -> {

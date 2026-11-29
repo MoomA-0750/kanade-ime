@@ -296,7 +296,15 @@ fn new_engine(j: &Value) -> Result<Engine, Outcome> {
         Some("fake") => Some(Arc::new(FakeSource::new(
             j["dict"]["predict"].as_bool().unwrap_or(false),
         ))),
-        Some("system") => Some(system_source(&j["dict"])?),
+        Some("system") => {
+            // 逆引き・打ち間違いの直しを付ける場面（再変換・typo。Kotlin の記録だけ作ってある）はフェーズ 3 まで未対応
+            if j["dict"]["reverse"].as_bool().unwrap_or(false)
+                || j["dict"]["typo"].as_bool().unwrap_or(false)
+            {
+                return Err(bad("逆引き・打ち間違いの直し（再変換・typo）".into()));
+            }
+            Some(system_source(&j["dict"])?)
+        }
         other => return Err(bad(format!("辞書 {other:?}"))),
     };
     let settings = settings_of(&j["settings"]).map_err(bad)?;
@@ -648,6 +656,7 @@ fn run_scene(file: &str, j: &Value, allowed: &Allowed) -> Outcome {
             "voiceCmd",
             "resetDirect",
         ];
+        // 再変換の op（reconvert・readingOf）は known に入れない: 未対応のまま
         if !known.contains(&op) {
             return Outcome::Unsupported(format!("知らない op {op}"));
         }
