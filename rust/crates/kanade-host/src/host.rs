@@ -12,10 +12,11 @@ use kanade_engine::{Engine, ImeCommand, KeyInput, LogField, MAX_CONTEXT};
 use kanade_text::{u16s, U16String};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
-/// つながっている DLL（アプリのプロセスごとに 1 つ）。`id` はつなぎごとに別（つなぎの目印に使う）
+/// つながっている DLL（アプリのプロセスごとに 1 つ）。`id` はプロセスの寿命のあいだ一意（使い回さない。つなぎの同一視に使う）
 pub trait Client: Send + Sync {
     fn id(&self) -> u32;
-    /// 1 行ずつ送る（改行は送る側が足す）。待たせない（待ち行列に積むだけ）
+    /// 1 行ずつ送る（改行は送る側が足す）。**host の錠の中で呼ばれる**ので、待たない（待ち行列に積むだけ。
+    /// 上限を超えたら積み続けずに切る）・host を呼び返さない（`disconnected` は書き手のスレッドから呼ぶ）
     fn send(&self, lines: Vec<String>);
 }
 
@@ -236,14 +237,17 @@ impl Host {
                 let (a, b) = (arg(2).unwrap_or("").to_string(), arg(3).unwrap_or("").to_string());
                 let f = self.on_admin.read().unwrap_or_else(|e| e.into_inner()).clone();
                 let client = client.clone();
-                std::thread::Builder::new()
-                    .name("admin".into())
-                    .spawn(move || {
-                        let (ok, message) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&a, &b)))
-                            .unwrap_or_else(|_| (false, "失敗".to_string()));
-                        client.send(vec![protocol::encode(&["admin", &id, if ok { "1" } else { "0" }, &message])]);
-                    })
-                    .ok();
+                let reply_to = client.clone();
+                let rid = id.clone();
+                let spawned = std::thread::Builder::new().name("admin".into()).spawn(move || {
+                    let (ok, message) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| f(&a, &b)))
+                        .unwrap_or_else(|_| (false, "失敗".to_string()));
+                    client.send(vec![protocol::encode(&["admin", &id, if ok { "1" } else { "0" }, &message])]);
+                });
+                if spawned.is_err() {
+                    // 設定の画面が返事を待ち続けないように
+                    reply_to.send(vec![protocol::encode(&["admin", &rid, "0", "失敗"])]);
+                }
             }
             "bye" => self.disconnected(client),
             _ => {}

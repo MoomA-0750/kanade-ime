@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の手順 1（Rust: kanade-host の土台と golden の host 層）が済んだ。次は Fable 審査 → 手順 2）
+# 引き継ぎ（今の状態、2026-11-30・フェーズ 3a の手順 1（kanade-host の土台と golden の host 層）と Fable 審査が済んだ。次は手順 2（worker・中断））
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -25,17 +25,12 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 ## 次にやること
 フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
 1. （済）手順 0（Kotlin）
-2. （済）手順 1 → **Fable 審査（次。下の依頼）** → 手順 2（worker・中断の試験・zenz-stress）→ 3（kanade-log）→ 4（kanade-server）→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
+2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ **手順 2（次。Opus 推し）**（worker・中断の試験・zenz-stress）→ 3（kanade-log）→ 4（kanade-server）→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
    - 手順 2（worker・中断の試験・zenz-stress。Opus 推し）→ 3（kanade-log。`Host::set_log_sink`・`HostState::set_recording` が書き手の口。いまは golden が使う）→ 4（kanade-server。`Client` の実装・読み書きのスレッド・`LineReader` の使い）→ 5（settings。`Host::locked`・`set_voice_keys` などの口は用意済み）→ 6
 3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 
-## Fable 審査の依頼（fable-reviewer へ。計画 docs/RUST-PHASE3A-DESIGN.md で了承済みの 1 回）
-読み取り専用。渡すもの: docs/RUST-PHASE3A-DESIGN.md の 3・4・5 章、`rust/crates/kanade-host/src/`（`jobs.rs`・`state.rs`・`host.rs`）、`desktop/src/main/kotlin/dev/mooma/kanade/desktop/EngineHost.kt`・`Golden.kt`、`docs/GOLDEN.md` の「答えのステップ」。本体の結論は渡さず、次を独立に見てもらう。
-1. 4 章の R1〜R7 は、手順 2 で作る前に穴が無いか（R2 の「世代を上げてから cancel」と R3 の「clear_cancel してから世代を読む」の順で取りこぼし・空振りが本当に無いか。止める対象の決め方。R4 の `Interrupted`／`Failed` を答えなしにする扱い。R6 のモデルを最初の仕事で開く・開けなければ以後答えなし。R7 の終わり方。`Drop` と作業のスレッドの競り合い）
-2. 錠の順（host の錠 → 受け箱の錠 → CancelHandle の錠。作業は受け箱の錠を放してから host の錠を取る。辞書の錠は host の錠なしで取る）で輪ができないか。`Host::deliver_*` が host の錠を取るので、`Client::send`（錠の中で呼ぶ。待ち行列に積むだけの約束）が実際の実装（手順 4）で待たないか。`Host::on_line` の `admin`・`menu` のスレッドが錠を持たずに `client.send` するのは順を壊さないか
-3. 5 章の答えのステップ（`deliver_*` を直に呼ぶ・世代の確かめを通らない）で、作業のスレッドの実際の経路（世代の確かめ → `deliver_*`）との差が、golden の合格を「作業側の不具合を隠す」ものにしていないか。`Jobs` の受け箱（種類ごとに最新だけ・並べ替えを先に取る）が Kotlin の FIFO（予測は切符なし）と違うことによる、届く行の違い
-4. 手順 1 の実装が Kotlin の `onLine` と食い違う所（golden が踏まない経路）: 下の「仮決定」の 2 つ、`hello` の fcitx のつなぎの重複登録、`field` の kind が無いとき、`ctx` の UTF-16 での切り詰め、`select` の条件、`test` の分岐。voice 行を何もしないことで、3b で `VoiceSession` を足すとき錠・`esc_taken` の作りが破綻しないか
-返してほしい形: 重い順の不具合と危うい所、各項目に「直す／直さない」の推し。直しは設計文書の本文（4・5 章）に反映してから手順 2 へ。
+## Fable 審査（済。2026-11-30）
+結論: 手順 1 の実装に重い不具合なし。手順 2 の設計の穴 A1〜A6・B1・C2 を 4 章へ反映した（HANDOFF の次の項目参照）。手順 1 側の直し（`Client` の注釈・`admin` のスレッド作れない時の返事・`voice_keys` など 3 欄を非公開）は commit 済み。手順 3・4 に回したもの: つなぎの読み手の `catch_unwind` と落ちても `disconnected`、捨てた行を engine.log に 1 行。未検証: 入力中に並べ替えと予測の依頼が同時に出る経路（id 0 の行の順）
 
 ## 手順 1 の仮決定（戻せる）
 - `on_line` は、数に直せない欄（`key` の id・`test`・`key` のキーの欄、`commitall` の id、`select` の添字）を持つ行を**黙って無視**する。Kotlin は `NumberFormatException` を投げる（`SocketServer` 側の扱いは未確認）。戻し方: `host.rs` の `let Some(..) else { return }` を返事付きにする。壊れた行は DLL が送らないので golden には出ない

@@ -51,9 +51,9 @@ impl Host {
 ```
 
 - **エンジンを呼ぶのは `HostState::call(|e| …)` の 1 か所だけ**。中で `now_ms` を時計から取り、呼んだ後に `drain_events()` を書き手へ（`record` は待たない）、依頼の命令を受け箱へ（Kotlin の `run`）、golden の記録の口（依頼の知らせ）へ。漏れを型で防ぐため `engine` の欄は `HostState` の外から触れない
-- 錠は再入しない（Kotlin の `synchronized` は再入する）。公開の関数が 1 回だけ取り、中の関数は `&mut HostState` を受ける。3b の VoiceSession も `&mut HostState` を受ける形にする
+- 錠は再入しない（Kotlin の `synchronized` は再入する）。公開の関数が 1 回だけ取り、中の関数は `&mut HostState` を受ける。3b の VoiceSession も `&mut HostState` を受ける形にする。ただし VoiceSession を `HostState` の欄に置くと `st.voice.down(&mut st)` が二重借用になる（審査 C2）。3b で「`Option<VoiceSession>` を take して呼び戻す」か「エンジンの部分と音声の部分を別の構造体に分けて同じ錠に入れる」かを決める。音声の差し込み口（`voicePending` の 5 か所・focus の `blur`・`disconnected`・test と key の先頭）は、手順 2 のついでに「命令に後付けする口（今は何も足さない関数）」を 1 つ通しておく
 - 錠の順: host の錠 → 受け箱の錠 → CancelHandle の錠。作業のスレッドは受け箱の錠を放してから host の錠を取る。辞書の錠（`DictSource` の `RwLock`・`Mutex`）は、作業のスレッドが `convert_with_prefix` で取るが host の錠を持たずに取るので、輪にならない
-- 送りは `Client::send` がつなぎごとの書き手の待ち行列に積むだけ（錠の中で積むので、キーの返事と id 0 の行の順は Kotlin と同じ）。書けなくなったつなぎは切る（Kotlin は錠を持ったまま書くので、固まったつなぎが全体を止めうる。それは写さない）
+- 送りは `Client::send` がつなぎごとの書き手の待ち行列に積むだけ（錠の中で積むので、キーの返事と id 0 の行の順は Kotlin より固い。Kotlin は key・test の返事を錠の外で送る）。書けなくなったつなぎは切る（Kotlin は錠を持ったまま書くので、固まったつなぎが全体を止めうる。それは写さない）
 - `test` 行の `mapper.onKeyDown` で状態を進める癖、`ctx` は入力中なら捨てる、`select` は変換中で相手が `active` のときだけ、`focus` の始めのモード（`logBy="focus"`）、別のつなぎから来たら reset、`bye`／切断で reset、`menu`・`admin` は別のスレッド（`admin` の返事 `admin id 1|0 文`）。Kotlin の `onLine` を上から写す
 
 ## 4. 並べ替えの作業と中断の決まり（宿題 (6)）
@@ -71,14 +71,19 @@ impl Host {
 - R3 作業のスレッド: 取り出す（並べ替えを先に）→ `clear_cancel()` → **その後で** `gen` を読み、取り出した仕事の世代でなければ捨てる → 走らせる。R2 の cancel が `clear_cancel` より前なら世代の確かめで捨て、後なら旗が残って止まる。どちらでも新しい依頼の後に古い仕事が最後まで走ることは無い
 - R4 `Interrupted` は `?` で仕事全体を抜ける（Kotlin の 3 の「合間の cancel を取りこぼす」「generate の中断の後も走る」は写さない。どちらも答えは古い id でエンジンが捨てるので、届く行は変わらない）。`Failed` も答えなし、engine.log に 1 行（続けて同じなら数だけ）
 - R5 届けるのは `deliver_*`（錠を取る → `active` が無ければ捨てる → `on_reranked(id, ranked, now)` → 依頼が出ればまた受け箱へ → 記録を流す → `active` へ id 0）。世代は届ける前には見ない（Kotlin と同じく、id の確かめはエンジンに任せる）
+- R2 の補足（審査 A1）: **cancel は受け箱の錠を持ったまま呼ぶ**。host 側の「積む・gen+1・走っている種類を読む・cancel」と、作業側の「取り出す・走っている種類を書く」は同じ受け箱の錠の中。外で cancel すると、J2 を取り出して走り始めた後に遅れて届いた cancel が最新の仕事を止め、答えが永久に来ない。錠の順（受け箱→CancelHandle）は変わらない（cancel は旗を立てるだけで短い）
+- R5 の補足（審査 A5）: `deliver_*` は仕事の**最後の動作**にする（deliver が出した依頼の push が「走っている自分の仕事」に旗を立てる。次の取り出しの `clear_cancel` で消えるので今は無害だが、届けた後にモデルを使う仕事を足さない）
+- R6 の補足（審査 A4）: 開いた後の順は「開く → 取っ手（CancelHandle）を受け箱の錠の中で置く → `clear_cancel` → 世代を読む」。開けなければ受け箱を `enabled=false` に戻して積むのもやめる
 - R6 モデルは最初の仕事のときに作業のスレッドで開く（Kotlin と同じく起動を遅くしない）。開けなければ以後は答えなし。開いたら `CancelHandle` を受け箱の横に置く（host はそれで止める）。スレッド数は `min(2, CPU 数)`、`KANADE_ZENZ_THREADS` で替えられる
-- R7 終わり: 閉じた印 → cancel → 作業のスレッドを 1 秒まで待つ → モデルを落とす（`Drop` は生死の旗を倒してから free。Phase 2 の 8 章 8）。ライブラリは閉じない
+- R7 終わり（Fable 審査 A2・A3 で改訂）: **明示の `close()`**（Kotlin と同じ）。`close()` は host の錠を持たずに、閉じた印を**受け箱の錠の中で**立て（condvar で寝ている作業を起こす）→ cancel → 作業のスレッドの終わりを 1 秒まで待つ（std に時間切れつきの join が無いので終わりの知らせは channel か condvar）。**モデルは作業のスレッドが持ち、落とすのも作業のスレッドだけ**。時間切れなら待つのをやめて放っておく（使用中のモデルを別のスレッドから free しない。ライブラリは閉じないのと同じ考え）。`Host` の `Drop` は閉じた印と cancel だけで待たない。作業のスレッドは `Arc<Host>` を持たない（輪になって Drop が走らない）。`deliver_*` を呼ぶ口は作業の側へ `Weak` で渡し、upgrade した Arc を作業のスレッドで落とさない（落とすと Drop が作業のスレッド上で自分を待つ）か、`deliver` 用の小さな口（`Arc<dyn Deliver>`、Host の錠の外の殻）だけを渡す
 - 確かめて直す（`zenz_mode=CORRECT`）の呼び返しは `|prefix| source.convert_with_prefix(&req.reading, prefix).map(|c| c.text())`。`source` は `Arc<DictSource>`（エンジンと同じもの）
 
 ### 中断の試験（手順 2 で作る）
 1. 単体（`cargo test`、偽の `NativeLm`）: 旗を見ながら回る偽の `score`。host 役と作業役のスレッドで依頼と中断を 2 万回、乱数（種固定）の間合いで混ぜる。確かめ: (a) 最後の依頼は必ず最後まで走って届く、(b) 最新でない仕事が「最後まで走って届く」回数が 0、(c) 手が空いているときの cancel の後の仕事は止まらない、(d) 落としている最中の cancel で落ちない
 2. 本物の zenz（`kanade-tool zenz-stress`。`KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL`）: daily の 102 文を「依頼 → 0〜80ms の乱数の後に次の依頼」で流し、各文の最後の依頼だけ待つ。確かめ: (a) 固まらない（1 仕事 2 秒で失敗）、(b) 止めた仕事が部分の答えを返さない、(c) 止めた後の仕事の並びが、止めずに流した Rust の並び（`eval-zenzai` と同じ方式）と同じ文の数。1 位の違いは 2 文まで（関門と同じ物差し）で、違った文は書き出す。止めた回数・止まるまでの時間（cancel から戻るまで）の中央値と 95% も出す
 3. Kotlin の側は変えない（JNI の旗の扱いはそのまま。基準値を動かさない）
+4. 単体の追加（審査 B1。golden は受け箱を enable しないので作業側の経路を通らない）: 本物の `Host::on_line` から入って Client に届く行まで通し、(e) 種類ごとに正しい deliver が呼ばれ id が合う・`sentence` が依頼に載る、(f) deliver が出した依頼がまた走る、を確かめる。zenz-stress は「止めた予測の数」も出す（新しい並べ替えに巻き添えで止まった予測は Rust では消える。Kotlin は JNI が旗を消してたいてい走り切る）
+5. 錠・Client（審査 A6）: `Client::send` は待たない・host を呼び返さない（`disconnected` は書き手のスレッドから）。手順 3・4 の書き手の試験に「send の中から disconnected を呼ばない」を入れる。つなぎの読み手は `catch_unwind` し、落ちても `disconnected` を呼ぶ（手順 4。Kotlin の `SocketServer` と同じ）。数に直せない欄の行を捨てたときは engine.log に 1 行出す（手順 4。いまは黙って無視）
 
 ## 5. golden の host 層（宿題 (3) の続き）
 

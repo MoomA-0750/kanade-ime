@@ -43,9 +43,9 @@ pub struct HostState {
     /// 録音を取り消した Esc を取ったか（音声は 3b。3a では常に false）
     pub(crate) esc_taken: bool,
     pub start_mode: String,
-    pub voice_keys: (String, String),
-    pub mac_switch_keys: String,
-    pub remote_apps: String,
+    pub(crate) voice_keys: (String, String),
+    pub(crate) mac_switch_keys: String,
+    pub(crate) remote_apps: String,
     pub limited_apps: String,
 }
 
