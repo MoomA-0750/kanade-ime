@@ -1,0 +1,219 @@
+//! host の錠の中の状態。**エンジンを呼ぶのはこのファイルの関数だけ**（`engine` の欄はこのモジュールの外から触れない）。
+//! 呼ぶたびに、時計から `now_ms` を取り、出来事を記録の口へ流し、依頼の命令を受け箱へ回す（Kotlin の `run`）
+
+use crate::host::Client;
+use crate::jobs::Jobs;
+use crate::winkey::{KeyStyle, WinKeyMapper};
+use kanade_engine::{Engine, FieldKind, ImeCommand, InputEvent, KeyInput, LogField};
+use kanade_text::U16String;
+use std::collections::HashMap;
+use std::sync::{Arc, RwLock};
+
+pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
+pub type RequestListener = Box<dyn Fn(&ImeCommand) + Send + Sync>;
+pub type LogSink = Box<dyn FnMut(Vec<InputEvent>) + Send>;
+
+/// 標準の「確定と切り替えだけ残す」アプリ（名前に含まれていれば当たる。小文字で比べる。Kotlin の `LogField.DEFAULT_LIMITED_APPS`）
+pub const DEFAULT_LIMITED_APPS: &str = "terminal,iterm,alacritty,kitty,wezterm,konsole,foot,ghostty,warp,windowsterminal,cmd.exe,powershell,pwsh,putty,termux,tmux,1password,bitwarden,keepass,lastpass,dashlane,enpass,proton.pass";
+
+pub fn is_limited_app(app: &str, list: &str) -> bool {
+    if app.is_empty() {
+        return false;
+    }
+    let a = app.to_lowercase();
+    list.split(',').map(|s| s.trim().to_lowercase()).filter(|s| !s.is_empty()).any(|s| a.contains(&s))
+}
+
+/// 錠の外から差し替えられる、エンジンを呼ぶときの周り
+pub(crate) struct Env {
+    pub clock: Clock,
+    pub jobs: Arc<Jobs>,
+    pub listener: RwLock<Option<RequestListener>>,
+}
+
+pub struct HostState {
+    engine: Engine,
+    env: Arc<Env>,
+    sink: Option<LogSink>,
+    pub(crate) mapper: WinKeyMapper,
+    pub(crate) active: Option<Arc<dyn Client>>,
+    pub(crate) fields: HashMap<u32, LogField>,
+    /// fcitx5・macOS のつなぎ（録音キーを教える相手。入った順）
+    pub(crate) fcitx: Vec<Arc<dyn Client>>,
+    /// 録音を取り消した Esc を取ったか（音声は 3b。3a では常に false）
+    pub(crate) esc_taken: bool,
+    pub start_mode: String,
+    pub voice_keys: (String, String),
+    pub mac_switch_keys: String,
+    pub remote_apps: String,
+    pub limited_apps: String,
+}
+
+impl HostState {
+    pub(crate) fn new(engine: Engine, env: Arc<Env>) -> Self {
+        HostState {
+            engine,
+            env,
+            sink: None,
+            mapper: WinKeyMapper::new(),
+            active: None,
+            fields: HashMap::new(),
+            fcitx: Vec::new(),
+            esc_taken: false,
+            start_mode: "LAST".into(),
+            // DesktopSettings の既定（録音キー）
+            voice_keys: ("F12,Alt_R".into(), "Control+Alt+space".into()),
+            mac_switch_keys: "KANADE".into(),
+            remote_apps: String::new(),
+            limited_apps: DEFAULT_LIMITED_APPS.into(),
+        }
+    }
+
+    pub fn key_style(&self) -> KeyStyle {
+        self.mapper.key_style
+    }
+
+    pub fn set_log_sink(&mut self, sink: Option<LogSink>) {
+        self.sink = sink;
+    }
+
+    // ---- 読むだけ ----
+
+    pub fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
+    // ---- エンジンの状態を変える呼び出し（この下だけがエンジンを呼ぶ） ----
+
+    fn now(&self) -> i64 {
+        (self.env.clock)()
+    }
+
+    /// 呼んだ後の共通の片付け: 出来事を記録の口へ
+    fn after(&mut self) {
+        let ev = self.engine.drain_events();
+        if !ev.is_empty() {
+            if let Some(s) = &mut self.sink {
+                s(ev);
+            }
+        }
+    }
+
+    /// 命令のうち、DLL に送らずエンジンで済ませるもの（並べ替えの依頼）を片付け、残りを返す
+    fn run(&self, commands: Vec<ImeCommand>) -> Vec<ImeCommand> {
+        commands
+            .into_iter()
+            .filter(|c| match c {
+                ImeCommand::RequestRerank { .. } => {
+                    self.notify(c);
+                    self.env.jobs.push_rerank(c.clone());
+                    false
+                }
+                ImeCommand::RequestPredictionRank { .. } => {
+                    self.notify(c);
+                    self.env.jobs.push_prediction(c.clone());
+                    false
+                }
+                _ => true,
+            })
+            .collect()
+    }
+
+    fn notify(&self, c: &ImeCommand) {
+        if let Some(l) = self.env.listener.read().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            l(c);
+        }
+    }
+
+    /// `handle`。依頼は片付けた後の命令と `consumed`
+    pub(crate) fn handle(&mut self, input: KeyInput) -> (Vec<ImeCommand>, bool) {
+        let now = self.now();
+        let r = self.engine.handle(input, now);
+        self.after();
+        (self.run(r.commands), r.consumed)
+    }
+
+    pub(crate) fn commit_all(&mut self) -> Vec<ImeCommand> {
+        let now = self.now();
+        let c = self.engine.commit_all("focus", now);
+        self.after();
+        self.run(c)
+    }
+
+    pub(crate) fn reset(&mut self) {
+        let now = self.now();
+        self.engine.reset(now);
+        self.after();
+    }
+
+    pub(crate) fn set_context(&mut self, left: U16String, right: U16String) {
+        self.engine.set_context(left, right);
+    }
+
+    pub(crate) fn on_reranked(&mut self, id: i64, ranked: Vec<U16String>) -> Vec<ImeCommand> {
+        let now = self.now();
+        let c = self.engine.on_reranked(id, ranked, now);
+        self.after();
+        self.run(c)
+    }
+
+    pub(crate) fn on_predictions_ranked(&mut self, id: i64, ranked: Vec<U16String>) -> Vec<ImeCommand> {
+        let now = self.now();
+        let c = self.engine.on_predictions_ranked(id, ranked, now);
+        self.after();
+        self.run(c)
+    }
+
+    pub(crate) fn set_log_field(&mut self, field: LogField) {
+        let now = self.now();
+        self.engine.set_log_field(field, now);
+        self.after();
+    }
+
+    pub(crate) fn flush_log(&mut self) {
+        let now = self.now();
+        self.engine.flush_log(now);
+        self.after();
+    }
+
+    /// 入力の切り替えのきっかけ（`switch` の `by`）を替えて `handle` する（`focus` の始めのモード）
+    pub(crate) fn handle_by(&mut self, by: &str, input: KeyInput) -> Vec<ImeCommand> {
+        self.engine.set_log_by(by);
+        let (c, _) = self.handle(input);
+        self.engine.set_log_by("key");
+        c
+    }
+
+    /// 入力の記録の付け外し（書き手を付けるのは手順 3。いまは golden が使う）
+    pub fn set_recording(&mut self, on: bool) {
+        self.engine.set_recording(on);
+    }
+
+    pub fn flush_and_set_recording(&mut self, on: bool) {
+        self.flush_log();
+        self.engine.set_recording(on);
+    }
+
+    /// 設定を差し替える（並べ替えの覚えも捨てる）
+    pub fn set_settings(&mut self, s: kanade_engine::EngineSettings) {
+        self.engine.set_settings(s);
+    }
+
+    pub fn set_snippets(&mut self, s: kanade_dict::Snippets) {
+        self.engine.set_snippets(s);
+    }
+
+    pub fn clear_rerank_cache(&mut self) {
+        self.engine.clear_rerank_cache();
+    }
+
+    /// この入力欄の種類を作る（`field` 行）
+    pub(crate) fn field_of(&self, kind: Option<&str>, app: &str, fld: &str) -> LogField {
+        LogField {
+            kind: FieldKind::parse(kind.unwrap_or("")),
+            app: app.to_string(),
+            fld: fld.to_string(),
+            limited: is_limited_app(app, &self.limited_apps),
+        }
+    }
+}

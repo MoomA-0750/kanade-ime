@@ -1,4 +1,4 @@
-//! 共通試験（docs/GOLDEN.md）の engine の層が Kotlin の記録と全件一致すること。本物の辞書の場面に KANADE_DICT_DIR が要る（無ければ飛ばしで失敗）
+//! 共通試験（docs/GOLDEN.md）の engine の層と host の層が Kotlin の記録と全件一致すること。本物の辞書の場面に KANADE_DICT_DIR が要る（無ければ飛ばしで失敗）
 
 use kanade_tool::golden::*;
 use kanade_tool::repo_root;
@@ -9,6 +9,7 @@ fn engine_layer_matches_kotlin() {
     let allowed = Allowed::load(&root).unwrap();
     let files = golden_files(&root);
     let (mut scenes, mut matched, mut unsupported) = (0, 0, 0);
+    let (mut host_scenes, mut host_matched) = (0, 0);
     let mut diffs = Vec::new();
     let mut log_scenes = 0;
     for f in &files {
@@ -18,6 +19,8 @@ fn engine_layer_matches_kotlin() {
         }
         scenes += rep.scenes;
         matched += rep.matched;
+        host_scenes += rep.host_scenes;
+        host_matched += rep.host_matched;
         unsupported += rep.unsupported;
         assert_eq!(rep.skipped, 0, "{}", rep.summary());
         diffs.extend(rep.diffs.iter().map(|d| format!("{}\n{d}", rep.summary())));
@@ -31,6 +34,8 @@ fn engine_layer_matches_kotlin() {
         "一致しない場面がある:\n{}",
         diffs.join("\n")
     );
-    // host の層（seeds・fuzz）は未対応として数える（フェーズ 3）
-    assert!(unsupported >= 126, "host の層の場面の数: {unsupported}");
+    // host の層（seeds 26・fuzz 100・host-special 31・host-afuzz 50）。再変換の 24 は未対応のまま（脇 B）
+    assert!(host_scenes >= 207, "host の層の場面が少ない: {host_scenes}");
+    assert_eq!(host_matched, host_scenes, "host の層に一致しない場面がある:\n{}", diffs.join("\n"));
+    assert!(unsupported >= 24, "未対応の場面の数: {unsupported}");
 }

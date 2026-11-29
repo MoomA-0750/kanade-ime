@@ -1,0 +1,13 @@
+[package]
+name = "kanade-host"
+description = "デスクトップの入力のホスト（Kotlin の EngineHost・Protocol・WinKeyMapper）。つなぎから届く行を処理し、エンジンの命令を行にして返す"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kanade-text.workspace = true
+kanade-engine.workspace = true
+kanade-dict.workspace = true

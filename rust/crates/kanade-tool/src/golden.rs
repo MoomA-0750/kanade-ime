@@ -1,5 +1,5 @@
 //! 共通試験（docs/GOLDEN.md）の engine の層を Rust のエンジンで流し、記録と比べる（`kanade-tool golden check`）。
-//! host の層はフェーズ 3 まで流せないので「未対応」として数える（飛ばしとは分ける。合格にも含めない）。
+//! host の層は `golden_host` が kanade-host で流す。知らない op・辞書の場面は「未対応」として数える（飛ばしとは分ける。合格にも含めない）。
 //! 本物の辞書の場面（`dict: system`）は KANADE_DICT_DIR の辞書で流す。辞書が無ければ「飛ばし」に数える（試験は失敗にする）
 
 use kanade_dict::{EmojiShortcodes, Snippets};
@@ -27,18 +27,22 @@ pub struct GoldenReport {
     pub unsupported: usize,
     /// 飛ばし（辞書が無いなど。今は無い）
     pub skipped: usize,
+    /// host の層の場面の数・一致した数・比べたステップの数
+    pub host_scenes: usize,
+    pub host_matched: usize,
+    pub host_steps: usize,
     pub diffs: Vec<String>,
 }
 
 impl GoldenReport {
     pub fn ok(&self) -> bool {
-        self.scenes == self.matched && self.skipped == 0
+        self.scenes == self.matched && self.host_scenes == self.host_matched && self.skipped == 0
     }
 
     pub fn summary(&self) -> String {
         format!(
-            "{}: engine の層 {}/{} 場面一致（ステップ {}、許した違い {}）。未対応 {}（host の層など）、飛ばし {}",
-            self.name, self.matched, self.scenes, self.steps, self.allowed, self.unsupported, self.skipped
+            "{}: engine の層 {}/{} 場面一致（ステップ {}、許した違い {}）、host の層 {}/{} 場面一致（ステップ {}）。未対応 {}、飛ばし {}",
+            self.name, self.matched, self.scenes, self.steps, self.allowed, self.host_matched, self.host_scenes, self.host_steps, self.unsupported, self.skipped
         )
     }
 }
@@ -89,7 +93,7 @@ impl Allowed {
     }
 }
 
-enum Outcome {
+pub(crate) enum Outcome {
     Match { steps: usize, allowed: bool },
     Differ { steps: usize, diff: String },
     Unsupported(String),
@@ -110,32 +114,55 @@ pub fn check_golden_file(path: &Path, allowed: &Allowed) -> Result<GoldenReport,
     {
         let j: Value =
             serde_json::from_str(line).map_err(|e| format!("{name} {} 行目: {e}", n + 1))?;
-        if j["layer"] != "engine" {
+        let host = j["layer"] == "host";
+        if j["layer"] != "engine" && !host {
             rep.unsupported += 1;
             continue;
         }
-        rep.scenes += 1;
-        match run_scene(&name, &j, allowed) {
+        if host {
+            rep.host_scenes += 1;
+        } else {
+            rep.scenes += 1;
+        }
+        let outcome = if host { crate::golden_host::run_scene(&name, &j) } else { run_scene(&name, &j, allowed) };
+        match outcome {
             Outcome::Match { steps, allowed } => {
-                rep.matched += 1;
-                rep.steps += steps;
+                if host {
+                    rep.host_matched += 1;
+                    rep.host_steps += steps;
+                } else {
+                    rep.matched += 1;
+                    rep.steps += steps;
+                }
                 rep.allowed += allowed as usize;
             }
             Outcome::Differ { steps, diff } => {
-                rep.steps += steps;
+                if host {
+                    rep.host_steps += steps;
+                } else {
+                    rep.steps += steps;
+                }
                 if rep.diffs.len() < 20 {
                     rep.diffs.push(diff);
                 }
             }
             Outcome::Skipped(why) => {
-                rep.scenes -= 1;
+                if host {
+                    rep.host_scenes -= 1;
+                } else {
+                    rep.scenes -= 1;
+                }
                 rep.skipped += 1;
                 if rep.diffs.len() < 20 {
                     rep.diffs.push(format!("飛ばし {}: {why}", j["id"]));
                 }
             }
             Outcome::Unsupported(why) => {
-                rep.scenes -= 1;
+                if host {
+                    rep.host_scenes -= 1;
+                } else {
+                    rep.scenes -= 1;
+                }
                 rep.unsupported += 1;
                 if rep.diffs.len() < 20 {
                     rep.diffs.push(format!("未対応 {}: {why}", j["id"]));
@@ -289,7 +316,7 @@ pub fn cmd_json(c: &ImeCommand) -> Value {
     }
 }
 
-fn new_engine(j: &Value) -> Result<Engine, Outcome> {
+pub(crate) fn new_engine(j: &Value) -> Result<Engine, Outcome> {
     let bad = |e: String| Outcome::Unsupported(e);
     let source: Option<Arc<dyn CandidateSource>> = match j["dict"]["kind"].as_str() {
         Some("none") => None,

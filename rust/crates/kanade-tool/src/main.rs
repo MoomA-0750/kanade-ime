@@ -76,7 +76,7 @@ fn romaji(root: &std::path::Path) -> Result<bool, String> {
     Ok(ok && !files.is_empty())
 }
 
-/// 共通試験の engine の層を流す（host の層は未対応として数える）
+/// 共通試験の engine の層と host の層を流す
 fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
     let files: Vec<PathBuf> = if files.is_empty() {
         golden::golden_files(root)
@@ -85,6 +85,7 @@ fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
     };
     let allowed = golden::Allowed::load(root)?;
     let (mut scenes, mut matched, mut unsupported, mut skipped, mut allowed_n) = (0, 0, 0, 0, 0);
+    let (mut host_scenes, mut host_matched) = (0, 0);
     let mut ok = true;
     for f in &files {
         let rep = golden::check_golden_file(f, &allowed)?;
@@ -94,12 +95,14 @@ fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
         }
         scenes += rep.scenes;
         matched += rep.matched;
+        host_scenes += rep.host_scenes;
+        host_matched += rep.host_matched;
         unsupported += rep.unsupported;
         skipped += rep.skipped;
         allowed_n += rep.allowed;
         ok &= rep.ok();
     }
-    println!("計: engine の層 {matched}/{scenes} 場面一致（許した違い {allowed_n}）。未対応 {unsupported}（host の層など。合格に含めない）、飛ばし {skipped}");
+    println!("計: engine の層 {matched}/{scenes}、host の層 {host_matched}/{host_scenes} 場面一致（許した違い {allowed_n}）。未対応 {unsupported}（再変換など。合格に含めない）、飛ばし {skipped}");
     Ok(ok && scenes > 0)
 }
 

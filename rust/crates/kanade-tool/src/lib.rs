@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 pub mod golden;
+mod golden_host;
 pub mod lm;
 
 /// リポジトリの根（rust/crates/kanade-tool から3つ上）。実機など別の場所で流すときは KANADE_REPO_ROOT で指す

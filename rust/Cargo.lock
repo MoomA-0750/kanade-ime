@@ -112,6 +112,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kanade-host"
+version = "0.1.0"
+dependencies = [
+ "kanade-dict",
+ "kanade-engine",
+ "kanade-text",
+]
+
+[[package]]
 name = "kanade-lm"
 version = "0.1.0"
 dependencies = [
@@ -131,6 +140,7 @@ dependencies = [
  "kanade-convert",
  "kanade-dict",
  "kanade-engine",
+ "kanade-host",
  "kanade-lm",
  "kanade-text",
  "serde_json",
