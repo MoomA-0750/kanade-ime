@@ -72,3 +72,12 @@ AF_UNIX（Winsock）単体の実測。`EngineClient` の通信部分は、少な
 
 - 本人の実機で `-Arm` してから、固まったときに採取（上）。
 - エンジンに、lock を一定時間（例 2 秒）持ち続けたスレッドを検知して、全スレッドのスタックを `engine.log` に書く見張りを足す案（診断だけ。入れるなら版が変わる。本人に確認）。
+
+## 2026-11-29 20:15 本人の PC（to-fu）で固まっている最中の採取
+
+ssh では前面ウィンドウが取れないので、ログオン中のセッションでスケジュールタスク（Interactive）から `freeze-capture.ps1 -Dump` を動かした（再起動・終了・IME 切り替えはしていない）。結果:
+
+- 前面は explorer（`Downloads - File Explorer`、pid 27260、kanade_tsf を読み込み）。`IsHungAppWindow=False`、`WM_NULL` は 0ms で応答。タスクバー（`Shell_TrayWnd`）も 0ms で応答。
+- エンジン（javaw、11/27 23:06 起動）は健全: hello の返事 0〜1ms（lock は取れる）、CPU 0、全スレッド待機、thread dump に lock の待ちなし。つまり**エンジンの lock 説は今回の固まりには当てはまらない**。
+- 応答しないウィンドウは `SystemSettings`（UWP の Settings）のみ。ただし全スレッド `Wait/Suspended`・WS 4MB の一時停止で、kanade_tsf も未読み込み。正常な状態で、固まりではない。
+- 結論: この時点では**どのプロセスも「応答しない」とは検出されなかった**。メッセージを回し続けているのにキーだけ効かない状態（ShowMenu のモーダルループがキーを取っている疑い）や、入力が TSF の途中で止まっている状態は、Hung 判定では見えない。explorer のダンプ（約 900MB、to-fu の `C:\Users\MoomA\kanade-freeze-it\`）の全スレッドのスタックを cdb で解析して `TrackPopupMenu`・`kanade_tsf` の有無を見る。
