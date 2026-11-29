@@ -556,6 +556,7 @@ fn log_value(v: &LogValue) -> Value {
         LogValue::Str(s) => Value::String(st(s)),
         LogValue::Int(n) => json!(n),
         LogValue::Bool(b) => json!(b),
+        LogValue::Null => Value::Null,
         LogValue::List(l) => Value::Array(l.iter().map(log_value).collect()),
         LogValue::Map(m) => Value::Object(m.iter().map(|(k, v)| (k.to_string(), log_value(v))).collect()),
     }
@@ -574,7 +575,7 @@ pub fn event_json(e: &InputEvent) -> Value {
 }
 
 /// ステップ 1 つを流して、(cmds, consumed) を返す。知らない op は Err
-fn apply(e: &mut Engine, s: &Value) -> Result<(Vec<ImeCommand>, Option<bool>), String> {
+pub(crate) fn apply(e: &mut Engine, s: &Value) -> Result<(Vec<ImeCommand>, Option<bool>), String> {
     let t = s["t"].as_i64().unwrap_or(0);
     Ok(exec(e, parse_op(s)?, t))
 }
@@ -741,4 +742,9 @@ fn run_scene(file: &str, j: &Value, allowed: &Allowed) -> Outcome {
         steps: steps.len(),
         allowed: used_allowed,
     }
+}
+
+/// `log-json.txt` を Rust の書き手とバイトで比べる（log_json.rs）
+pub fn log_json_check(root: &Path) -> Result<(usize, Vec<String>), String> {
+    crate::log_json::check(root)
 }

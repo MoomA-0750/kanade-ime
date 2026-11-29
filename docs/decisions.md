@@ -918,3 +918,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 試験の偽のモデルのため `kanade-lm` に `CancelHandle::from_fn` を足した
 - 単体の「最新でない仕事が走り切った」の判定は、最初「clear_cancel の後に積み終えた依頼があれば」にしたが、その仕事自身の依頼（積み終えの数を足す前に取り出されて走り切る）を数えて偽の失敗になった。今は「同じ種類のより新しい id を積み終えていたら」と「clear_cancel の後に積み始めて積み終えた依頼」の 2 つ。どちらも受け箱の錠の順から、決まりが守られていれば起きない
 - 試験の強さを壊して確かめた: 世代の確かめを外すと 3/3 で落ちる（偽のモデルの `clear_cancel` の前に乱数で数 µs 待たせて、取り出しから旗を下ろすまでの間を広げた）。cancel を受け箱の錠の外に出す壊し方は、間に `yield_now` を挟むと 3 回中 2 回落ちるが、挟まないと間が数 ns で落ちない（この壊し方は試験でなく、錠の中で呼ぶ作りとコードの注釈で守る）
+
+## 2026-11-30 フェーズ 3a 手順 3: kanade-log
+
+- 新 `kanade-log`: `json::encode_event`（手書き。UTF-16 のまま逃がし、片割れの代用対は `?`、U+2028/2029・制御文字は `\u%04x`）と `InputLogWriter`（Kotlin 版と 1:1。待ち行列 4096・256 件か 2 秒・`dropped`・日ごとのファイル・古い日と容量の刈り込み・今日は消さない・1 日 20MB・0600/0700・`clear_all`・`stats`・`tail`・`close` は 1 秒待って flush）
+- 時刻帯は `jiff`（設計どおり。`TimeZone::system()`）。cargo-deny はこの PC に無く未実行（jiff は MIT/Unlicense）。戻し方: kanade-log を消し、host の `enable_input_log` 群を消す
+- `LogValue` に `Null` を足した（エンジンは出さない。Kotlin の `JsonLine` が null を書くので、log-json.txt の手書きの出来事を同じ形で作るため）
+- `kanade-tool golden check`（全ファイル指定のとき）が engine-log.jsonl の場面を流した出来事＋手書き 5 を `encode_event` にして log-json.txt と**バイト**で比べる（575 行一致。U+2028 の逃がしを外すと落ちる）
+- host の付け外し: `enable_input_log` は錠の中で口を付けて記録をオン。`disable_input_log` は錠の中で `flush_and_set_recording(false)` してから錠の外で `close()`。`save_input_log` は錠の中で一続きを流し、書き手を flush。`clear_input_log` は書き手が無くても消す。頭の `start` は呼ぶ側（手順 5 の DesktopApp）が `set_header` で決める

@@ -1,0 +1,15 @@
+[package]
+name = "kanade-log"
+description = "入力の記録の書き手（Kotlin の InputLogWriter・JsonLine）。日ごとの YYYY-MM-DD.jsonl に追記する"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kanade-text.workspace = true
+kanade-engine.workspace = true
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo", "tzdb-concatenated"] }
+
+[dev-dependencies]

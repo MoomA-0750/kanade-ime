@@ -79,6 +79,7 @@ fn romaji(root: &std::path::Path) -> Result<bool, String> {
 
 /// 共通試験の engine の層と host の層を流す
 fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
+    let files_all = files.is_empty();
     let files: Vec<PathBuf> = if files.is_empty() {
         golden::golden_files(root)
     } else {
@@ -102,6 +103,14 @@ fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
         skipped += rep.skipped;
         allowed_n += rep.allowed;
         ok &= rep.ok();
+    }
+    if files_all {
+        let (n, diffs) = golden::log_json_check(root)?;
+        println!("log-json.txt: {n} 行をバイトで比べた。違い {}", diffs.len());
+        for d in &diffs {
+            println!("  {d}");
+        }
+        ok &= diffs.is_empty() && n > 0;
     }
     println!("計: engine の層 {matched}/{scenes}、host の層 {host_matched}/{host_scenes} 場面一致（許した違い {allowed_n}）。未対応 {unsupported}（再変換など。合格に含めない）、飛ばし {skipped}");
     Ok(ok && scenes > 0)

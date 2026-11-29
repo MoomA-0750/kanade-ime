@@ -13,6 +13,7 @@ use std::time::Instant;
 
 pub mod golden;
 mod golden_host;
+mod log_json;
 pub mod lm;
 pub mod stress;
 

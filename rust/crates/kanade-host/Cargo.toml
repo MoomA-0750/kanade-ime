@@ -12,3 +12,4 @@ kanade-text.workspace = true
 kanade-engine.workspace = true
 kanade-dict.workspace = true
 kanade-lm.workspace = true
+kanade-log.workspace = true

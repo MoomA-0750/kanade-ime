@@ -16,3 +16,4 @@ kanade-engine.workspace = true
 serde_json.workspace = true
 kanade-lm.workspace = true
 kanade-host.workspace = true
+kanade-log.workspace = true

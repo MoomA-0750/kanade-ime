@@ -10,6 +10,7 @@ use crate::state::{Clock, Env, HostState, LogSink, RequestListener};
 use crate::winkey::{vk, KeyStyle, WinKey, WinToggle};
 use kanade_engine::{Engine, ImeCommand, KeyInput, LogField, MAX_CONTEXT};
 use kanade_text::{u16s, U16String};
+use kanade_log::InputLogWriter;
 use std::sync::{Arc, Mutex, MutexGuard, RwLock, Weak};
 use std::time::Duration;
 
@@ -29,6 +30,8 @@ pub struct Host {
     env: Arc<Env>,
     on_menu: RwLock<Menu>,
     on_admin: RwLock<Admin>,
+    /// 入力の記録の書き手（付いている間だけ）。錠の順: host の錠 → これ（host の錠の中でこれを取る側は無い。取る側は host の錠を持たずに取る）
+    log_writer: Mutex<Option<Arc<InputLogWriter>>>,
 }
 
 fn same(a: &Arc<dyn Client>, b: &Arc<dyn Client>) -> bool {
@@ -66,6 +69,7 @@ impl Host {
             env,
             on_menu: RwLock::new(Arc::new(|_| {})),
             on_admin: RwLock::new(Arc::new(|_, _| (false, "できません".to_string()))),
+            log_writer: Mutex::new(None),
         }
     }
 
@@ -94,6 +98,52 @@ impl Host {
 
     pub fn set_log_sink(&self, sink: Option<LogSink>) {
         self.locked(|st| st.set_log_sink(sink));
+    }
+
+    /// 入力の記録を始める（設定の `input_log` がオンになったとき）。すでに付いていれば先に外す。
+    /// 錠の中で書き手の口を付けて記録をオンにする（頭の `start` は `writer.set_header` で呼ぶ側が決める）
+    pub fn enable_input_log(&self, writer: Arc<InputLogWriter>) {
+        self.disable_input_log();
+        let w = writer.clone();
+        self.locked(|st| {
+            st.set_log_sink(Some(Box::new(move |events| {
+                for e in events {
+                    w.record(e);
+                }
+            })));
+            st.set_recording(true);
+        });
+        *self.log_writer.lock().unwrap_or_else(|e| e.into_inner()) = Some(writer);
+    }
+
+    /// 入力の記録を止める。錠の中で溜まりを流してから記録をオフにし、錠の外で書き手を閉じる（残りを書く）
+    pub fn disable_input_log(&self) {
+        let w = self.log_writer.lock().unwrap_or_else(|e| e.into_inner()).take();
+        self.locked(|st| {
+            st.flush_and_set_recording(false);
+            st.set_log_sink(None);
+        });
+        if let Some(w) = w {
+            w.close();
+        }
+    }
+
+    /// 保存の時（30 秒ごと・終わり）: エンジンが溜めている一続きを流して、書き手の待ち行列を書く
+    pub fn save_input_log(&self) {
+        let w = self.log_writer.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        if let Some(w) = w {
+            self.locked(|st| st.flush_log());
+            w.flush();
+        }
+    }
+
+    /// 記録を全部消す（書き手が無くても。Kotlin の `clear-input-log`）。消したファイルの数
+    pub fn clear_input_log(&self, dir: &std::path::Path) -> usize {
+        let w = self.log_writer.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        match w {
+            Some(w) => w.clear_all(),
+            None => InputLogWriter::with(dir, Box::new(|| 90), Box::new(|| u64::MAX), jiff_utc(), false).clear_all(),
+        }
     }
 
     pub fn set_on_menu(&self, f: impl Fn(&str) + Send + Sync + 'static) {
@@ -445,4 +495,8 @@ impl Drop for Host {
     fn drop(&mut self) {
         self.env.jobs.shutdown();
     }
+}
+
+fn jiff_utc() -> kanade_log::TimeZone {
+    kanade_log::TimeZone::UTC
 }

@@ -23,11 +23,12 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - フェーズ 3a 手順 1（Rust、c339a61 まで）: `kanade-text` に `utf16_to_utf8_java`・`utf8_to_utf16_lossy`（lm から移した）。`DictSource::set_user_dictionary`・`set_learning` を `&self` に（`user` は `RwLock`）。新 `kanade-host`（`protocol`＝逃がし・Java の `readLine` と同じ `LineReader`・`java_str`、`winkey`＝`WinKeyMapper`、`state`＝エンジンを呼ぶ唯一の場所の `HostState`、`host`＝`Host::on_line`・`deliver_reranked`・`deliver_predictions`、`jobs`＝受け箱の偽物）。`kanade-tool golden check` が host の層を流す（`golden_host.rs`）: **host の層 207/207（seeds 26・fuzz 100・host-special 31・host-afuzz 50。ステップ 5770）、engine 層 373/373 不変**、再変換 24 は未対応のまま。記録を壊したコピーで落ちることも確かめた。`cargo test`（kanade-host の単体 10＝Protocol 5・winkey 3・jobs 2）・clippy は通る
 
 - フェーズ 3a 手順 2（094f0db と次の commit）: `kanade-host/src/jobs.rs` に受け箱・作業のスレッド・中断の決まり R1〜R7（予測の仕事は取り出した後に並べ替えの世代が進んでも捨てる、を足した）。`Host::start_worker`・`close`・Drop（待たない）。`kanade-lm` に `CancelHandle::from_fn`。単体 `tests/worker.rs` 8 つ（2 万回×種 3 の嵐で最新でない仕事の走り切り 0・最後の依頼は必ず届く、close の嵐、Host::on_line から Client まで ほか。世代の確かめを外すと 3/3 で落ちる）。`kanade-tool zenz-stress`: daily 102 文・依頼 1215 組で **固まり 0・基準と違う答え 0・最後の 1 位の違い 0**、cancel から止まるまで中央値 2.1ms・95% 11.2ms。数と流し方は **docs/RUST-PHASE3A.md**。golden は engine 373/373・host 207/207 不変
+- フェーズ 3a 手順 3（Rust）: 新 `kanade-log`（`encode_event`・`InputLogWriter`。jiff で時刻帯）。**log-json.txt 575 行すべてバイト一致**（`golden check` が比べる）、Kotlin の `InputLogWriterTest` 8 つ＋tail の写し 9、`Host::enable_input_log`・`disable_input_log`・`save_input_log`・`clear_input_log` と試験 1（`tests/input_log.rs`）。cargo test・clippy 通過、golden は engine 373/373・host 207/207 不変。`LogValue::Null` を足した。詳細は decisions.md
 
 ## 次にやること
 フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
 1. （済）手順 0（Kotlin）
-2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ **3（次。kanade-log。Sonnet でよい）**→ 4（kanade-server）→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
+2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ （済）3（kanade-log）→ **4（次。kanade-server）**→ 5（settings）→ 6（比較の数）。脇 A は宿題 (5) の sherpa-probe
    - 3（kanade-log。`Host::set_log_sink`・`HostState::set_recording` が書き手の口。いまは golden が使う）→ 4（kanade-server。`Client` の実装・読み書きのスレッド・`LineReader` の使い）→ 5（settings。`Host::locked`・`set_voice_keys` などの口は用意済み）→ 6
 3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 

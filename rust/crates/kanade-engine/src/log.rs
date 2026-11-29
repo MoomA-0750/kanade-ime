@@ -57,6 +57,8 @@ pub enum LogValue {
     Str(U16String),
     Int(i64),
     Bool(bool),
+    /// エンジンは出さない（JSON の書き出しの試験用。Kotlin の `JsonLine` が null を書くので）
+    Null,
     List(Vec<LogValue>),
     Map(Vec<(&'static str, LogValue)>),
 }

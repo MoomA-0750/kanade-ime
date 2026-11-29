@@ -9,6 +9,7 @@
 | 0（Kotlin） | 届ける関数の切り出し、golden の答えのステップ・`record`・予測、host-special・host-afuzz・log-json の記録 | `:core:test :desktop:test`、既存の記録は不変 |
 | 1 | kanade-host（protocol・winkey・state・host）、golden の host 層 | host の層 207/207、engine 層 373/373（再変換 24 は未対応） |
 | 2 | 並べ替えの作業のスレッドと中断（`jobs.rs`、R1〜R7）、`kanade-tool zenz-stress` | 下の「中断の試験」 |
+| 3 | `kanade-log`（`InputLogWriter`・`encode_event`）、`Host::enable_input_log`・`disable_input_log`・`save_input_log`・`clear_input_log`、`golden check` の log-json.txt | **log-json.txt 575 行すべてバイト一致**（壊すと落ちることも確認）、Kotlin `InputLogWriterTest` 8 つ＋`tail` の写し 9、host の付け外し 1（`kanade-host/tests/input_log.rs`） |
 
 ## 流し方
 
