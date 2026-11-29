@@ -538,7 +538,7 @@ pub fn nbest_files(root: &Path) -> Vec<PathBuf> {
         .unwrap_or_default();
     v.retain(|p| {
         let n = p.file_name().unwrap().to_string_lossy();
-        n.ends_with(".tsv") && !n.starts_with("reverse-") && n != "tables.tsv"
+        n.ends_with(".tsv") && !n.starts_with("reverse-") && !n.starts_with("typo-") && n != "tables.tsv"
     });
     v.sort();
     v
