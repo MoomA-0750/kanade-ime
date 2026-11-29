@@ -115,26 +115,42 @@ unsafe impl Send for CancelTarget {}
 /// `cancel` は錠を取って生きていれば旗を上げ、モデルの `Drop` は錠を取って死んだ印を書いてから free する。
 /// 推論の錠（`&mut self`）は待たない
 #[derive(Clone)]
-pub struct CancelHandle(Option<Arc<Mutex<Option<CancelTarget>>>>);
+pub struct CancelHandle(Cancel);
+
+#[derive(Clone)]
+enum Cancel {
+    None,
+    Native(Arc<Mutex<Option<CancelTarget>>>),
+    Func(Arc<dyn Fn() + Send + Sync>),
+}
 
 impl CancelHandle {
     /// 何もしない取っ手（再生のモデルなど）
     pub fn none() -> CancelHandle {
-        CancelHandle(None)
+        CancelHandle(Cancel::None)
     }
 
     pub(crate) fn new(target: CancelTarget) -> (CancelHandle, Arc<Mutex<Option<CancelTarget>>>) {
         let cell = Arc::new(Mutex::new(Some(target)));
-        (CancelHandle(Some(cell.clone())), cell)
+        (CancelHandle(Cancel::Native(cell.clone())), cell)
+    }
+
+    /// 関数を呼ぶ取っ手（試験の偽のモデル。関数はどのスレッドからでも呼べること）
+    pub fn from_fn(f: impl Fn() + Send + Sync + 'static) -> CancelHandle {
+        CancelHandle(Cancel::Func(Arc::new(f)))
     }
 
     /// 実行中の推論を止める。モデルが閉じた後なら何もしない
     pub fn cancel(&self) {
-        if let Some(cell) = &self.0 {
-            let guard = cell.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(t) = guard.as_ref() {
-                // SAFETY: 錠を持っている間はハンドルが生きている（Drop は錠を取って None にしてから free する）
-                unsafe { (t.cancel)(t.handle) }
+        match &self.0 {
+            Cancel::None => {}
+            Cancel::Func(f) => f(),
+            Cancel::Native(cell) => {
+                let guard = cell.lock().unwrap_or_else(|e| e.into_inner());
+                if let Some(t) = guard.as_ref() {
+                    // SAFETY: 錠を持っている間はハンドルが生きている（Drop は錠を取って None にしてから free する）
+                    unsafe { (t.cancel)(t.handle) }
+                }
             }
         }
     }

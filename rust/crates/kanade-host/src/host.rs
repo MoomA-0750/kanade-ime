@@ -2,15 +2,16 @@
 //! 1 つのエンジンをすべてのつなぎで共有する（日本語のオン/オフもアプリをまたいで共通）。入力中の文字は、いまフォーカスのあるつなぎ（`active`）だけが持つ。
 //! 別のつなぎからキーが来たら、前の入力は捨てる。命令の形は docs/WINDOWS-PROTOCOL.md。
 //!
-//! 3a の範囲: 音声は無い（Kotlin の `voice == null` と同じ動き）。作業のスレッドは手順 2
+//! 3a の範囲: 音声は無い（Kotlin の `voice == null` と同じ動き）。並べ替えの作業のスレッドは [`Host::start_worker`]（jobs.rs）
 
-use crate::jobs::Jobs;
+use crate::jobs::{Deliver, Jobs, OpenModel, WorkerConfig};
 use crate::protocol::{self, java_str};
 use crate::state::{Clock, Env, HostState, LogSink, RequestListener};
 use crate::winkey::{vk, KeyStyle, WinKey, WinToggle};
 use kanade_engine::{Engine, ImeCommand, KeyInput, LogField, MAX_CONTEXT};
 use kanade_text::{u16s, U16String};
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock, Weak};
+use std::time::Duration;
 
 /// つながっている DLL（アプリのプロセスごとに 1 つ）。`id` はプロセスの寿命のあいだ一意（使い回さない。つなぎの同一視に使う）
 pub trait Client: Send + Sync {
@@ -70,6 +71,20 @@ impl Host {
 
     pub fn jobs(&self) -> &Arc<Jobs> {
         &self.env.jobs
+    }
+
+    /// 並べ替えの作業のスレッドを起こす（Kotlin の `reranker` を渡すのと同じ。起こすまで依頼は捨てる）。
+    /// モデルは最初の仕事のときに作業のスレッドで開く。作業のスレッドには `Weak` だけを渡す（輪にしない。R7）
+    pub fn start_worker(self: &Arc<Self>, open: OpenModel, cfg: WorkerConfig) -> std::io::Result<bool> {
+        let me: Arc<dyn Deliver> = self.clone();
+        let weak: Weak<dyn Deliver> = Arc::downgrade(&me);
+        drop(me);
+        self.env.jobs.start(open, cfg, weak)
+    }
+
+    /// 作業のスレッドを止めて、終わりを 1 秒まで待つ（R7。host の錠は持たない）。終わったら true
+    pub fn close(&self) -> bool {
+        self.env.jobs.close(Duration::from_secs(1))
     }
 
     /// エンジンが出した言語モデルへの依頼を、同じスレッドですぐ知らせる（共通試験用）
@@ -414,4 +429,20 @@ fn encode(c: &ImeCommand) -> Option<Vec<String>> {
         ImeCommand::HideCandidates => vec!["hidecands".into()],
         ImeCommand::RequestRerank { .. } | ImeCommand::RequestPredictionRank { .. } => return None,
     })
+}
+
+impl Deliver for Host {
+    fn reranked(&self, id: i64, ranked: Vec<U16String>) {
+        self.deliver_reranked(id, ranked);
+    }
+    fn predictions(&self, id: i64, ranked: Vec<U16String>) {
+        self.deliver_predictions(id, ranked);
+    }
+}
+
+impl Drop for Host {
+    /// 閉じた印と cancel だけ（待たない。作業のスレッドの上で落ちても自分を待たない。R7）
+    fn drop(&mut self) {
+        self.env.jobs.shutdown();
+    }
 }
