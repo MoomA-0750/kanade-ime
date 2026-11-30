@@ -158,6 +158,12 @@ class EngineHost(
                 if (active === client) engine.logField = LogField() else engine.flushLog()
                 if (f.getOrNull(1) == "1") {
                     activate(client)
+                    // 入力欄が替わったので、前の欄の左右の文脈を捨てる（新しい ctx が届くまで、変換・確定の記録の ctx は空）
+                    if (engine.leftContext.isNotEmpty() || engine.rightContext.isNotEmpty()) {
+                        engine.leftContext = ""
+                        engine.rightContext = ""
+                        engineTap?.invoke(EngineCall.Context("", ""))
+                    }
                     // 入力欄に入るたびに、設定の始めのモード（日本語・英字）にそろえる（LAST は前のまま）
                     val want = when (startMode) { "JAPANESE" -> true; "ENGLISH" -> false; else -> null }
                     if (want != null && engine.japanese != want) {

@@ -20,7 +20,7 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 | `test	<id>	<d\|u>	<vk>	<char>	<mods>	<repeat>` | （前の版の DLL だけが使う）OnTestKeyDown/Up。返事 `done	<id>	<1\|0>`（1 なら OnKeyDown/Up に回してほしい）。今の DLL は OnTestKeyDown の時点で `key` を送る（下） |
 | `key	<id>	<d\|u>	<vk>	<char>	<mods>	<repeat>` | OnKeyDown/Up。返事は命令の行と `done	<id>	<consumed>`。consumed が 0 なら DLL はキーを食べずにアプリへ渡す（OnKeyDown で `*pfEaten = FALSE`） |
 | `commitall	<id>` | 入力中の文字を確定してほしい（マウスで入力欄を触ったなど） |
-| `ctx	<左の文>	<右の文>` | 入力を始める前の、カーソルの前後の文（zenz の文脈）。入力中でなければ受け取る |
+| `ctx	<左の文>	<右の文>` | 入力を始める前の、カーソルの前後の文（zenz の文脈）。入力中でなければ受け取る。エンジンは `focus 1` で前の欄の文脈を捨てる（次の `ctx` までは空） |
 | `reset` | アプリが入力中の文字を終わらせた（OnCompositionTerminated）。エンジンは入力を捨てる |
 | `focus	<1\|0>` | フォーカスを得た/失った。得たら、エンジンはこの DLL を「いまの相手」にして `mode` を返す |
 | `field	<normal\|plain\|secret\|nolearn>	<app>	<fld>` | 今の入力欄の種類（入力の記録のため）。`focus 1` の直後に送り、入力中に変わったと分かったときにも送る。`app` は Windows は exe 名・fcitx5 は program・macOS は bundle id（分からなければ空）、`fld` は `url`・`email` などに丸めたもの（なければ空）。エンジンは相手ごとに種類を持ち、`focus` を受けたら「分からない」に戻して、`field` が届くまで何も記録しない（古いフロントは送らないので記録されない）。`normal`・`plain` 以外では出来事を作らない。`plain`（秘密の印が無いだけ。ふつうの欄と確かめられない）では日本語オフで打った語を記録しない。読めなかったときは `secret` を送る。見るもの: Windows は InputScope（`IS_PASSWORD`・`IS_NUMERIC_PASSWORD`・`IS_NUMERIC_PIN`・`IS_ALPHANUMERIC_PIN`・`IS_ALPHANUMERIC_PIN_SET`）、fcitx5 は `capabilityFlags()` の `Password`・`Sensitive`、macOS は `IsSecureEventInputEnabled()`。形は docs/INPUT-LOG.md の 3 |

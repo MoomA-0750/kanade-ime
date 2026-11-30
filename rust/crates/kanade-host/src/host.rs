@@ -272,6 +272,8 @@ impl Host {
                 }
                 if arg(1) == Some("1") {
                     activate(&mut st, client);
+                    // 入力欄が替わったので、前の欄の左右の文脈を捨てる（新しい ctx が届くまで、変換・確定の記録の ctx は空）
+                    st.set_context(Vec::new(), Vec::new());
                     // 入力欄に入るたびに、設定の始めのモード（日本語・英字）にそろえる（LAST は前のまま）
                     let want = match st.start_mode.as_str() {
                         "JAPANESE" => Some(true),

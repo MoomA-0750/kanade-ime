@@ -410,6 +410,22 @@ object GoldenHost {
             send(Protocol.encode("bye"), client = 2)
             send(Protocol.encode("bye"), client = 1)
         }.build())
+        add(Builder("host-ctx-focus", "9-1", "入力欄が替わったら（focus 1）前の欄の左の文脈を捨てる。新しい ctx が届くまで、依頼と確定の記録の ctx に前の欄の文を入れない（同じつなぎ・別のつなぎ）", record = true).apply {
+            prelude(1, field = listOf("normal", "com.example.mail", ""))
+            send(Protocol.encode("ctx", "前の欄の秘密の文", "右の文"))
+            keys(JA + "kana{Space}")
+            keys("{Enter}")
+            send(Protocol.encode("focus", 0))
+            send(Protocol.encode("focus", 1), Protocol.encode("field", "normal", "com.example.chat", ""))
+            keys("kana{Space}")
+            keys("{Enter}")
+            send(Protocol.encode("ctx", "新しい欄", ""))
+            keys("ki{Space}")
+            keys("{Enter}")
+            prelude(2, field = listOf("normal", "com.example.notes", ""))
+            keys("ku{Space}", client = 2)
+            keys("{Enter}", client = 2)
+        }.build())
     }
 
     private val FUZZ_KEYS = listOf(

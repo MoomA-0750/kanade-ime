@@ -1027,3 +1027,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 ## 2026-11-30 push 前レビューの直し（5）: 落ちた行を engine.log に丸ごと書かない
 - 指摘: 1 行の処理が落ちたとき、受けた行を丸ごと engine.log に書いていた（Rust socket.rs、Kotlin SocketServer.kt）。key・文字・パスを含む
 - 直し: `protocol::redact`（Rust）・`Protocol.redact`（Kotlin）で、先頭の種類名（英数字 16 字まで。ほかは `?`）と長さ（文字の数）だけにする。Kotlin は例外の文も行を含みうるので型の名前だけ書く。行の種類を問わず伏せる（種類ごとに選ぶと漏れが出るので）
+
+## 2026-11-30 push 前レビューの直し（6）: 入力欄が替わったら左の文脈を捨てる
+- 指摘: 入力欄が替わっても左右の文脈（ctx）が残り、新しい欄の変換の依頼と確定の記録の `ctx` に前の欄の文が入る（前の欄が秘密の欄でも、普通の欄の記録に流れうる）
+- 直し（Kotlin `EngineHost`・Rust `Host` の `focus`）: `focus 1` を受けたら左右の文脈を空にする。新しい `ctx` が届けばそれを使う。もともと空なら何もしない（engine 層の記録へ要らない op を増やさないため）
+- 共通試験: `host-ctx-focus`（同じつなぎの focus 0→1・別のつなぎ）を足し、host-special・host-afuzz（13 場面）・host-voice（4 場面）を録り直した。Rust は host 208/208・engine 374/374 一致
+- 確定のあとに足す左の文（`append_left`）は同じ欄の文なので残す
