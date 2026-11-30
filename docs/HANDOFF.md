@@ -1,5 +1,8 @@
 # 引き継ぎ（今の状態、2026-12-01・3b 手順 5 まで・壊れたモデル／辞書で落ちない作り（3'''''）まで commit 済み。残りは手順 6。push は本人の了承待ち）
 
+## 本人の追認（2026-12-01）
+- 3b 手順 3 の仮決定・(a)〜(j)・手順 4 後半の 3 点を追認（推しのとおり）。手順 4 後半の 3 点は直した（再度の start は前の回を続ける／マイクが消えたら表示も off／確定のモデルを放す既定 60 秒・`KANADE_VOICE_UNLOAD_SECONDS`）。詳細は decisions.md 末尾 2 節。push は未了承
+
 ## CR②（push 前レビュー 2 回目。2026-12-01）
 - change-reviewer 3 本（音声系・壊れたモデル対策・3a 全体）の指摘を直した（bbd7a66 と次の commit）。直したものと**残したもの（本人の判断待ち）**は decisions.md 2026-12-01 の「CR②」2 節。重いのは ONNX の長さのあふれ（無限ループ）・設定の同時書き込みで消える・save の錠・認識した文を engine.log に書く、の 4 つで、すべて直した
 - 確かめ: `cargo test --workspace`（辞書つき）合格（`kanade-host --test worker` の嵐の試験が、clippy と同時に走らせたときだけ 2 秒の待ちで 1 回落ちた。単独は 3 回合格＝負荷による揺れ）・clippy 無警告。audio feature 付きの再ビルドは ALSA の開発用ファイルが無く未実施（mic.rs の cpal::ErrorKind の分岐のみ。`scripts/alsa-dev-prepare.sh` で確かめる）

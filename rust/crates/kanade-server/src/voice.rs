@@ -139,7 +139,7 @@ impl Models {
         Ok(Box::new(SherpaFinal { rec }))
     }
 
-    /// 使わなくなったので全部放す（5 分使わなかったとき。作業のスレッドから呼ぶ）
+    /// 使わなくなったので全部放す（使わない時間が続いたとき。作業のスレッドから呼ぶ）
     pub fn unload(&mut self) {
         self.loaded.clear();
     }

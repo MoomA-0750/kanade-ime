@@ -31,6 +31,8 @@ struct Mic {
     pattern: Arc<Vec<f32>>,
     /// 塊ごとに待つ時間（実時間より速く流す）
     pace: Duration,
+    /// 0 以外なら、その数の塊を流したあと機器が消える（`Read::Gone`）
+    gone_after: Arc<AtomicU32>,
 }
 
 impl Mic {
@@ -42,6 +44,7 @@ impl Mic {
             opened: Arc::new(AtomicU32::new(0)),
             pattern: Arc::new(pattern),
             pace,
+            gone_after: Arc::new(AtomicU32::new(0)),
         }
     }
     fn set_delay(&self, d: Option<Duration>) {
@@ -52,11 +55,17 @@ impl Mic {
 struct MicSource {
     mic: Mic,
     at: usize,
+    chunks: u32,
 }
 
 impl AudioSource for MicSource {
     fn read(&mut self) -> Read {
         std::thread::sleep(self.mic.pace);
+        let gone = self.mic.gone_after.load(Ordering::SeqCst);
+        if gone != 0 && self.chunks >= gone {
+            return Read::Gone("偽の機器が消えた".into());
+        }
+        self.chunks += 1;
         let p = &self.mic.pattern;
         let c: Vec<f32> = (0..CHUNK).map(|i| p[(self.at + i) % p.len()]).collect();
         self.at += CHUNK;
@@ -83,7 +92,7 @@ impl AudioInput for Mic {
         }
         self.open_now.fetch_add(1, Ordering::SeqCst);
         self.opened.fetch_add(1, Ordering::SeqCst);
-        Ok(Box::new(MicSource { mic: self.clone(), at: 0 }))
+        Ok(Box::new(MicSource { mic: self.clone(), at: 0, chunks: 0 }))
     }
 }
 
@@ -409,4 +418,91 @@ fn start_stop_storm_never_hangs_and_leaves_mic_closed() {
         assert!(r.settle(Duration::from_secs(3)));
         assert!(r.close() < Duration::from_millis(1100));
     }
+}
+
+/// 録音の途中でマイクが消えたら、録音を閉じて表示（voicestate）も録音していない状態に戻す（押している間・聞き続けるモードの両方）
+#[test]
+fn mic_lost_during_recording_returns_state_to_off() {
+    for (down, up_state) in [(["voice", "down", "ja"], "hold"), (["voice", "toggle", "ja"], "listen")] {
+        let mic = Mic::new(speech(), Duration::from_millis(5));
+        mic.gone_after.store(100, Ordering::SeqCst); // 約 0.5 秒後に消える
+        let r = Rig::new(mic, rec(0));
+        r.line(&down);
+        assert!(wait_until(Duration::from_secs(2), || r.front.state() == up_state), "{up_state}: {:?}", lock(&r.log));
+        assert!(wait_until(Duration::from_secs(3), || r.front.state() == "off"), "{up_state} のまま: {:?}", lock(&r.log));
+        assert!(r.settle(Duration::from_secs(3)), "片付かない: {:?}", lock(&r.log));
+        assert!(lock(&r.log).iter().any(|l| l.contains("録音の機器が消えた")));
+        // 押し直せばまた録れる（消えた回を引きずらない）
+        r.mic.gone_after.store(0, Ordering::SeqCst);
+        r.line(&down);
+        assert!(wait_until(Duration::from_secs(2), || r.front.state() == up_state), "再開できない: {:?}", lock(&r.log));
+        if up_state == "hold" {
+            std::thread::sleep(Duration::from_millis(400)); // 300ms 未満で離すと「軽く押した」扱いで聞き続けるモードに入る
+            r.line(&["voice", "up"]);
+        } else {
+            r.line(&["voice", "toggle", "ja"]);
+        }
+        assert!(
+            r.settle(Duration::from_secs(5)),
+            "{up_state}: pending={} active={} open_now={} state={}",
+            r.voice.pending(),
+            r.voice.active_rec(),
+            r.mic.open_now.load(Ordering::SeqCst),
+            r.front.state()
+        );
+        assert!(r.close() < Duration::from_millis(1100));
+    }
+}
+
+/// 録音中に次の start が来たら、Kotlin と同じく前の回を続ける（番号だけ付け替わり、止めると今の番号で答える）
+#[test]
+fn start_while_recording_continues_previous_take() {
+    use kanade_server::voice::VoiceSink;
+    use kanade_voice::session::{VoiceEvent, VoiceService};
+    struct Sink(Mutex<Vec<VoiceEvent>>);
+    impl VoiceSink for Sink {
+        fn voice_event(&self, ev: VoiceEvent) {
+            lock(&self.0).push(ev);
+        }
+    }
+    let sink = Arc::new(Sink(Mutex::new(Vec::new())));
+    let weak: std::sync::Weak<dyn VoiceSink> = Arc::downgrade(&(sink.clone() as Arc<dyn VoiceSink>));
+    let mic = Mic::new(speech(), Duration::from_millis(2));
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let l = log.clone();
+    let parts = VoiceParts {
+        input: Box::new(mic.clone()),
+        slots: Box::new(FakeSlots { rec: rec(0), loaded: false }),
+        partial: Box::new(NoPartial),
+        log: Arc::new(move |s: &str| lock(&l).push(s.to_string())),
+        data: std::env::temp_dir(),
+        config: VoiceConfig { spoken_punctuation: false, ..VoiceConfig::default() },
+        hold_wav: None,
+    };
+    let (voice, mut service, _sched) = DesktopVoice::start(weak, parts).unwrap();
+    assert!(service.start(false, 1));
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(service.start(false, 2), "続けるので true");
+    assert_eq!(mic.opened.load(Ordering::SeqCst), 1, "マイクを開き直さない");
+    assert_eq!(voice.active_rec(), 2);
+    std::thread::sleep(Duration::from_millis(200));
+    service.stop(2);
+    assert!(wait_until(Duration::from_secs(3), || lock(&sink.0).iter().any(|e| matches!(e, VoiceEvent::HoldText { rec: 2, text: Some(_) }))), "{:?}", lock(&log));
+    assert!(!lock(&sink.0).iter().any(|e| matches!(e, VoiceEvent::HoldText { rec: 1, .. })));
+    assert!(wait_until(Duration::from_secs(2), || mic.open_now.load(Ordering::SeqCst) == 0));
+    assert!(voice.close(Instant::now() + Duration::from_secs(1)));
+}
+
+/// 使わない時間が続いたら確定のモデルを放す（録音中は放さない）
+#[test]
+fn idle_model_is_unloaded_after_configured_time() {
+    let r = Rig::new(Mic::new(speech(), Duration::from_millis(2)), rec(0));
+    r.voice.set_config(|c| c.unload_after = Some(Duration::from_millis(600)));
+    r.line(&["voice", "down", "ja"]);
+    assert!(wait_until(Duration::from_secs(2), || r.front.state() == "hold"));
+    std::thread::sleep(Duration::from_millis(400));
+    r.line(&["voice", "up"]);
+    assert!(r.settle(Duration::from_secs(3)));
+    assert!(wait_until(Duration::from_secs(5), || lock(&r.log).iter().any(|l| l.contains("音声のモデルを放した"))), "{:?}", lock(&r.log));
+    assert!(r.close() < Duration::from_millis(1100));
 }

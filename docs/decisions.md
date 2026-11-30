@@ -1145,3 +1145,13 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - 音声系: 認識した文を engine.log に書かない（文字数だけ。Kotlin の `DesktopVoice` は書いているが Rust は違える。Kotlin も合わせるかは本人の判断）／マイクを開いた行から機器名を落とす／cpal の Xrun・DeviceChanged・RealtimeDenied では録音を閉じない／`pending` が送れなかったとき数えていない仕事を引かない
 - 3a 全体: `write_atomic` の一時名を一意にし、本体を消してからやり直す退路をやめた（同時書き込みで設定が消える）／`DesktopApp` に `save_lock`（save と apply を 1 つずつ。Kotlin の `@Synchronized` の写し漏れ）／accept の誤りで受け付けを止めない（100ms 待って続ける）／ctrlc の登録に失敗しても即終わらない／macOS のキャッシュを `~/Library/Caches/Kanade` に（Kotlin と合わせた。旧い直下の展開物は残る）／辞書の展開に失敗したら `.part` を消す／zenz の作業の panic で `running` が残らないよう `catch_unwind`
 - 残した（本人の判断待ち）: 読めない設定ファイルを、日本語オン/オフの保存で古いメモリの設定で上書きする（Kotlin 由来。読めない間は書かない／`last_japanese` の行だけ差し替え／`.bak` のどれか）／設定の画面（C#・GTK）の一時名も一意にするか／`trim` が聞き続けるモードで頭の 100ms×(まとめた数−1) を欠く（送りのスレッドで塊ごとに錠→届ける形にする案。golden に出ない）／Windows で終わるときの時間切れの扱い／本番でも `KANADE_VOICE_*WAV` を読む
+
+## 2026-12-01 3b 手順 4 後半の仮決定 3 点を本人が追認し、直した
+本人の返事（取りまとめ役経由）: 3 点を含めて追認。(1) 再現できるなら Kotlin どおり、(2) 表示も録音していない状態に直し試験を足す、(3) 実測して既定を決め、設定にできるならする。
+1. **録音中に次の `start`**: Kotlin どおり前の回を続けるようにした（`Rec.id` を `AtomicU32` にし、番号だけ付け替える。`active_rec` も同じ。英語かどうかは前のまま＝Kotlin と同じ。マイクは開き直さない）。費用は小さかった（Rec の `.id` を `.id()` に替えただけ）。付け替えの瞬間に飛んでいた古い番号の塊・途中の文字は session が捨てる（1 塊ぶん欠けうる）。session は録音中に start を呼ばないので、ふだんは通らない。試験 `start_while_recording_continues_previous_take`（`VoiceService` を直接）
+2. **録音中にマイクが消えたとき**: 録音を閉じるだけでなく host に知らせるようにした。`VoiceEvent::Lost { rec }` を足し（Kotlin には無い・Rust だけ）、録音のスレッドは `Rec.lost` を立てて終え、送りのスレッドが host へ届ける（録音のスレッドは host を呼ばない＝V6 のまま）。session の `on_lost`: 押している間（Pressed/Hold）は録った分を捨てて状態を off・`voicestate off`・「🎤 マイクが使えなくなりました」を 1.5 秒、聞き続けるモードはためた音まで文字にして止める（`stop_listening(keep)`）。今の回の番号でなければ無視。試験 `mic_lost_during_recording_returns_state_to_off`（両方のモードで off に戻り、押し直せば録れる）
+3. **確定のモデルを放す時間**: 実測（`kanade-engine voice`、ページが温かい状態。この PC は sudo が無く冷えた状態は測れていない）: whisper-small は読み込み 0.28 秒・最大 RSS 330MB（モデル 190MB ほど）、whisper-kotoba は読み込み 0.94 秒・最大 RSS 634MB（モデル 540MB ほど）。録音を始めると先読み（`Job::Preload`）が話している間に読み直すので、短くても待たされにくい（読み直しより短い録音を離したときだけ待つ）。**既定を 5 分 → 60 秒にした**（放すと常駐が 190〜540MB 減る）。設定: `VoiceConfig.unload_after`（既定は環境変数 `KANADE_VOICE_UNLOAD_SECONDS`、0 なら放さない）。設定の画面・設定ファイルの項目にはしていない（`DesktopStore`・Windows `Store.cs`・設定の画面 4 つ・見本 testdata/settings に同じ項目を足す広い変更になるため。要るなら別の区切り）。戻し方: `UNLOAD_AFTER_SECONDS` を 300 に。SPEC 8-7 を直した。試験 `idle_model_is_unloaded_after_configured_time`
+
+## 2026-12-01 3b の仮決定を本人が追認（取りまとめ役経由。すべて推しのとおり）
+- 追認: 3b 手順 3 の仮決定／3b の (a)〜(j)（(j) は Kotlin のくせを写したまま＝長押しの答えで `commitAll` を録音を始めたつなぎへ送る。(d) は commit しない）／手順 4 後半の Kotlin と違える所 3 点（上の「手順 4 後半の仮決定 3 点を本人が追認し、直した」の修正を含む）
+- push は未了承のまま（行わない）

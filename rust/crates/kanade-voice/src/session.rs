@@ -62,6 +62,8 @@ pub enum VoiceEvent {
     HoldText { rec: u32, text: Option<String> },
     Segment { seq: u32, text: Option<String> },
     Timer { token: u64 },
+    /// 録音の途中で機器が消えて録音が閉じた（Kotlin には無い。表示を録音していない状態に戻す）
+    Lost { rec: u32 },
 }
 
 /// VoiceSession が host に頼むこと（Kotlin の `host.*`・`engine.*` の呼び出しに 1 つずつ対応）。host の錠の中で呼ばれる
@@ -371,6 +373,7 @@ impl<C: Clone> VoiceSession<C> {
             VoiceEvent::HoldText { rec, text } => self.on_hold_text(h, rec, text),
             VoiceEvent::Segment { seq, text } => self.on_segment(h, seq, text),
             VoiceEvent::Timer { token } => self.on_timer(h, token),
+            VoiceEvent::Lost { rec } => self.on_lost(h, rec),
         }
     }
 
@@ -491,6 +494,26 @@ impl<C: Clone> VoiceSession<C> {
         }
         self.last_voice = Some(text);
         h.send(&target, commands);
+    }
+
+    /// 録音の機器が消えて録音が閉じた。今の回なら、状態を録音していない状態に戻して知らせる
+    /// （押している間は録った分を捨てる。聞き続けるモードは、ためた音まで文字にして止める）
+    fn on_lost<H: VoiceHost<Client = C>>(&mut self, h: &mut H, rec: u32) {
+        if rec != self.recording {
+            return;
+        }
+        let m = self.t("🎤 マイクが使えなくなりました", "🎤 Microphone unavailable");
+        match self.state {
+            State::Listen => self.stop_listening(h, true, Some(m)),
+            State::Pressed | State::Hold => {
+                self.cancel_cue();
+                self.state = State::Off;
+                h.publish_state("off");
+                h.earcon(Kind::DoneEmpty);
+                h.indicate(Some(m), 1500);
+            }
+            State::Off => {}
+        }
     }
 
     /// 押している間の録音を捨てる（`quiet` なら録音キーをすぐ離した押し間違いで、何も出さない）

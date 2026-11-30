@@ -3,7 +3,7 @@
 //! スレッド（どれも host を `Weak<dyn VoiceSink>` で持つ。輪にしない）:
 //! - 録音: [`AudioInput`] を持ち、開く・塊を読む・閉じる。**host を呼ばない**（V6）。記録は engine.log へ直に
 //! - 送り: 回の輪から 1600 標本ずつ汲み、ためた音へ追記してから `voice_event(Audio)`（V8）。止めたら端数まで汲んで認識へ渡す
-//! - 認識の作業 1 本: 確定のモデル（`Mutex<Slots>`）を持ち、読み込み・差し替え・5 分後の解放もここ（V7）。答えは必ず 1 回（V4）
+//! - 認識の作業 1 本: 確定のモデル（`Mutex<Slots>`）を持ち、読み込み・差し替え・使わない時間が続いた後の解放もここ（V7）。答えは必ず 1 回（V4）
 //! - 途中の文字: ReazonSpeech を持つ。600ms ごとに後ろ 30 秒を文字にする
 //! - 予約: 長押しの合図（[`Scheduler`] の本物）
 //!
@@ -34,7 +34,10 @@ pub const PARTIAL_MAX_SAMPLES: usize = SAMPLE_RATE as usize * 30;
 /// 録音を始めるとき、マイクが開くのを host の錠の中で待つ上限（F2 の問 2）
 pub const OPEN_WAIT: Duration = Duration::from_secs(1);
 /// 最後の仕事からこれだけ使わなければ確定のモデルを放す（録音していない時だけ。V7）
-pub const UNLOAD_AFTER: Duration = Duration::from_secs(300);
+/// 確定のモデルを使わなくなってから放すまでの既定（秒）。60 秒: 読み直しは whisper-small で約 0.3 秒・kotoba で約 0.9 秒
+/// （ページが温かいとき）で、録音を始めたときの先読み（`Job::Preload`）が話している間に済ませるので、短くしても待たされにくい。
+/// 放すと常駐が small で約 190MB・kotoba で約 540MB 減る。`KANADE_VOICE_UNLOAD_SECONDS` で替えられる（0 なら放さない）
+pub const UNLOAD_AFTER_SECONDS: u64 = 60;
 /// 裏のスレッドが閉じた印を見る間隔
 const POLL: Duration = Duration::from_millis(50);
 
@@ -185,7 +188,10 @@ struct RecBuf {
 
 /// 録音の 1 回（V8）
 struct Rec {
-    id: u32,
+    /// 回の番号。録音中に次の start が来たら、前の回を続けて番号だけ付け替える
+    id: AtomicU32,
+    /// 録音の途中で機器が消えた（録音のスレッドが立てて `end` する）
+    lost: AtomicBool,
     english: bool,
     open: Mutex<Open>,
     open_cv: Condvar,
@@ -195,7 +201,15 @@ struct Rec {
 
 impl Rec {
     fn new(id: u32, english: bool) -> Arc<Rec> {
-        Arc::new(Rec { id, english, open: Mutex::new(Open::Opening), open_cv: Condvar::new(), buf: Mutex::new(RecBuf::default()), buf_cv: Condvar::new() })
+        Arc::new(Rec { id: AtomicU32::new(id), lost: AtomicBool::new(false), english, open: Mutex::new(Open::Opening), open_cv: Condvar::new(), buf: Mutex::new(RecBuf::default()), buf_cv: Condvar::new() })
+    }
+
+    fn id(&self) -> u32 {
+        self.id.load(Ordering::SeqCst)
+    }
+
+    fn ended(&self) -> bool {
+        lock(&self.buf).ended
     }
 
     /// `Opening` のときだけ `to` にする。替えられたら true
@@ -228,11 +242,18 @@ pub struct VoiceConfig {
     pub final_model_en: VoiceFinal,
     /// 話した句読点（「まる」→「。」）を直す
     pub spoken_punctuation: bool,
+    /// 使わなくなってからモデルを放すまで（`None` なら放さない）
+    pub unload_after: Option<Duration>,
+}
+
+fn unload_after_from_env() -> Option<Duration> {
+    let s = std::env::var("KANADE_VOICE_UNLOAD_SECONDS").ok().and_then(|v| v.trim().parse::<u64>().ok()).unwrap_or(UNLOAD_AFTER_SECONDS);
+    (s > 0).then(|| Duration::from_secs(s))
 }
 
 impl Default for VoiceConfig {
     fn default() -> Self {
-        VoiceConfig { final_model: VoiceFinal::default_model(), final_model_en: VoiceFinal::default_english(), spoken_punctuation: true }
+        VoiceConfig { final_model: VoiceFinal::default_model(), final_model_en: VoiceFinal::default_english(), spoken_punctuation: true, unload_after: unload_after_from_env() }
     }
 }
 
@@ -489,8 +510,8 @@ impl DesktopService {
     fn close_current(&mut self, deliver: bool) -> bool {
         let Some(rec) = self.current.take() else { return false };
         self.sh.active_rec.store(0, Ordering::SeqCst);
-        let _ = self.rec_tx.send(RecCmd::Close(rec.id));
-        let _ = self.send_tx.send(SendCmd::Finish { id: rec.id, deliver });
+        let _ = self.rec_tx.send(RecCmd::Close(rec.id()));
+        let _ = self.send_tx.send(SendCmd::Finish { id: rec.id(), deliver });
         true
     }
 }
@@ -500,10 +521,15 @@ impl VoiceService for DesktopService {
         if self.sh.closed() {
             return false;
         }
-        // Kotlin は録音中の start に true を返して前の回を続ける。Rust は回の番号が替わるので、前の回を捨てて始め直す（session は録音中に呼ばない）
-        if self.close_current(false) {
-            (self.sh.log)("録音中に次の録音を始めた（前の回は捨てた）");
+        // Kotlin と同じく、録音中の start は前の回を続ける（英語かどうかも前のまま）。回の番号だけ付け替える（session は録音中に呼ばない）
+        if let Some(r) = self.current.clone().filter(|r| !r.ended()) {
+            r.id.store(rec, Ordering::SeqCst);
+            self.sh.active_rec.store(rec, Ordering::SeqCst);
+            (self.sh.log)("録音中に次の録音を始めた（前の回を続ける）");
+            return true;
         }
+        // 機器が消えて終わっている回が残っていれば片付ける
+        self.close_current(false);
         if self.sh.in_open.load(Ordering::SeqCst) {
             (self.sh.log)("前の回のマイクがまだ開いている途中");
             return false;
@@ -543,7 +569,7 @@ impl VoiceService for DesktopService {
     }
 
     fn stop(&mut self, rec: u32) {
-        if self.current.as_ref().is_some_and(|r| r.id == rec) {
+        if self.current.as_ref().is_some_and(|r| r.id() == rec) {
             self.close_current(true);
         } else {
             // 録っていない（開けなかった・もう閉じた）: 答えは必ず 1 回、別のスレッドから（V4）
@@ -653,7 +679,7 @@ fn record_loop(sh: &Shared, mut input: Box<dyn AudioInput>, rx: Receiver<RecCmd>
                 }
             }
             Some(RecCmd::Close(id)) => {
-                if cur.as_ref().is_some_and(|(r, _)| r.id == id) {
+                if cur.as_ref().is_some_and(|(r, _)| r.id() == id) {
                     close(&mut cur);
                 }
             }
@@ -670,8 +696,9 @@ fn record_loop(sh: &Shared, mut input: Box<dyn AudioInput>, rx: Receiver<RecCmd>
             }
             Ok(Read::Idle) => {}
             Ok(Read::Gone(e)) => {
-                // 録音の途中で機器が消えた: 記録して止める（host は呼ばない。押し直せば止まる。V10 の仮決定）
+                // 録音の途中で機器が消えた: 記録して閉じ、送りのスレッドに host へ知らせさせる（ここでは host を呼ばない。V6）
                 (sh.log)(&format!("録音の機器が消えた: {e}"));
+                rec.lost.store(true, Ordering::SeqCst);
                 close(&mut cur);
             }
             Err(_) => {
@@ -704,7 +731,7 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
                 Err(_) => return,
             },
         };
-        let mut finish = finished.remove(&rec.id);
+        let mut finish = finished.remove(&rec.id());
         let mut finish_at: Option<Instant> = finish.map(|_| Instant::now());
         let mut told_close = false;
         loop {
@@ -715,7 +742,7 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
             loop {
                 match rx.try_recv() {
                     Ok(SendCmd::Begin(r)) => waiting.push_back(r),
-                    Ok(SendCmd::Finish { id, deliver }) if id == rec.id => {
+                    Ok(SendCmd::Finish { id, deliver }) if id == rec.id() => {
                         finish = Some(deliver);
                         finish_at = Some(Instant::now());
                     }
@@ -749,17 +776,30 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
                 if finish.is_some() {
                     continue;
                 }
-                if sh.active_rec.load(Ordering::SeqCst) != rec.id {
+                if sh.active_rec.load(Ordering::SeqCst) != rec.id() {
                     // 保険: もう録音していない回の塊は送らず、録音のスレッドに閉じさせる（V5）
                     if !told_close {
-                        let _ = rec_tx.send(RecCmd::Close(rec.id));
+                        let _ = rec_tx.send(RecCmd::Close(rec.id()));
                         told_close = true;
                     }
                     continue;
                 }
-                sh.deliver(VoiceEvent::Audio { rec: rec.id, chunk });
+                sh.deliver(VoiceEvent::Audio { rec: rec.id(), chunk });
             }
             sh.backlog.fetch_sub(sent, Ordering::SeqCst);
+            if ended && finish.is_none() && rec.lost.load(Ordering::SeqCst) {
+                // 機器が消えて録音が閉じた: host に知らせて（表示を録音していない状態に戻させる）、この回を片付ける
+                {
+                    let mut b = lock(&rec.buf);
+                    let rest = b.ring.len();
+                    b.ring.clear();
+                    sh.backlog.fetch_sub(rest, Ordering::SeqCst);
+                }
+                let _ = sh.active_rec.compare_exchange(rec.id(), 0, Ordering::SeqCst, Ordering::SeqCst);
+                sh.deliver(VoiceEvent::Lost { rec: rec.id() });
+                sh.pending.fetch_sub(1, Ordering::SeqCst);
+                break;
+            }
             let Some(deliver) = finish else { continue };
             // 止めた: 録音のスレッドが閉じるのを待って端数まで汲む（閉じないまま 2 秒たてば今ある分で進む）
             let late = finish_at.is_some_and(|t| t.elapsed() > Duration::from_secs(2));
@@ -777,7 +817,7 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
             };
             if deliver {
                 sh.pending.fetch_add(1, Ordering::SeqCst);
-                if job_tx.send(Job::Hold { rec: rec.id, pcm, english: rec.english, fallback }).is_err() {
+                if job_tx.send(Job::Hold { rec: rec.id(), pcm, english: rec.english, fallback }).is_err() {
                     sh.pending.fetch_sub(1, Ordering::SeqCst);
                 }
             }
@@ -826,12 +866,12 @@ fn work_loop(sh: &Shared, rx: Receiver<Job>) {
         let job = match rx.recv_timeout(POLL * 4) {
             Ok(j) => j,
             Err(RecvTimeoutError::Timeout) => {
-                // 5 分使わず、録音もしていなければ放す（V7。Kotlin は録音中にも放しうる。写さない）
-                if last_job.elapsed() >= UNLOAD_AFTER && sh.active_rec.load(Ordering::SeqCst) == 0 {
+                // 使わない時間が続き（既定 60 秒）、録音もしていなければ放す（V7。Kotlin は録音中にも放しうる。写さない）
+                if sh.config().unload_after.is_some_and(|d| last_job.elapsed() >= d) && sh.active_rec.load(Ordering::SeqCst) == 0 {
                     let mut s = lock(&sh.slots);
                     if s.is_loaded() {
                         s.unload();
-                        (sh.log)("音声のモデルを放した（5 分使わなかった）");
+                        (sh.log)("音声のモデルを放した（使わない時間が続いた）");
                     }
                 }
                 continue;
@@ -928,7 +968,7 @@ fn partial_loop(sh: &Shared, mut reazon: Box<dyn PartialRecognizer>, rx: Receive
             Err(_) => return,
         }
         let Some((rec, at)) = &mut cur else { continue };
-        if sh.active_rec.load(Ordering::SeqCst) != rec.id {
+        if sh.active_rec.load(Ordering::SeqCst) != rec.id() {
             cur = None;
             continue;
         }
@@ -958,13 +998,13 @@ fn partial_loop(sh: &Shared, mut reazon: Box<dyn PartialRecognizer>, rx: Receive
         .ok()
         .flatten();
         let Some(text) = text else { continue };
-        if sh.active_rec.load(Ordering::SeqCst) != rec.id {
+        if sh.active_rec.load(Ordering::SeqCst) != rec.id() {
             cur = None;
             continue;
         }
         lock(&rec.buf).last_partial = Some(text.clone());
         let english = rec.english;
-        let id = rec.id;
+        let id = rec.id();
         sh.deliver(VoiceEvent::Partial { rec: id, text: sh.spoken(text, english) });
     }
 }
