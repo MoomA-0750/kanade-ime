@@ -111,6 +111,24 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 - 流さないもの: `menu`・`admin`（別のスレッドで返事が来て順が決まらない）、音声（`voice` 行は音声なしの動き = 何もしない、だけ）
 - `log-json.txt`: 入力の記録の JSON の書き出し。engine 層の記録の場面（`GoldenLog.scenes()`）の全出来事 570 と、手書きの出来事 5（U+2028・U+2029・制御文字・DEL・絵文字・片割れの代用対・Long の端・入れ子）を `InputEvent.toJson()` にした行（`t`・`seq` つき。片割れの代用対は UTF-8 にして `?`）。Rust の kanade-log の書き手とバイトで比べる。数は整数だけ。Kotlin の `GoldenTest.logJsonMatchesRecording` が確かめる
 
+### 音声の部品の見本（`testdata/voice/`。作るのは core の `VoiceVectorsTest`・desktop の `VoiceCatalogVectorsTest`。3b の手順 0）
+
+Rust の kanade-voice が同じ入力から同じ結果を出すことの正本。ふだんは照らすだけで、`KANADE_RECORD=1` のときだけ録り直す（記録が無ければ失敗）。1 行 1 件の JSON。実数は Java の `Double.toString`、文字は ASCII 以外を `\uXXXX`（UTF-16 の単位）で書く。
+
+- **音の作り方（`gen`）**: 試験の音は整数の式だけで作る（`sin`・乱数のライブラリは言語でビットが違いうる）。16kHz・モノラル、各標本は 16bit の整数を 32768 で割った f32。実装は `core/.../voice/TestSignal.kt`
+  - `["noise",ms,seed]`: xorshift32（`x ^= x<<13; x ^= x>>17; x ^= x<<5`、32bit）。各標本は `(x を符号なしで 133 で割った余り) − 66`。`seed` は 0 でない（0 なら 1）
+  - `["tone",ms,peak16]`: 周期 73 標本の三角波。標本 i の `q = i mod 73`、`tri = q ≤ 36 ? q : 73 − q`、値 = `(tri×2 − 36) × peak16 / 36`（0 へ丸める整数の割り算）
+  - 長さは `16000 × ms / 1000`（切り捨て）。`["wav"]` は `eval/voice-sample-ja.wav`（16kHz・モノラル 16bit。RIFF の部品をたどって `data` を読む）。`gen` の列は順につなぐ
+  - `fnv`: 標本の f32 の生のビット（IEEE754）を、低い桁のバイトから順に FNV-1a（32bit。初期値 0x811c9dc5、素数 16777619）にかけた値
+- `endpointer.jsonl`: `{"cfg":[endSilenceMs,startSpeechMs,maxSpeechMs],"in":[[rms,ms],…],"out":"S.E…","speech":"0011…"}`（`out` は各入力ごとに START=`S`・END=`E`・なし=`.`、`speech` は入力のあとの `inSpeech`）
+- `segmenter.jsonl`: `{"audio","gen","chunk","idleMs","events":[["start",at],["seg",at,len,fnv],["idle",at]],"buffered":[…],"flush":null|[len,fnv]}`（`at` はそれまでに渡した標本数。`buffered` は塊ごとの `bufferedSamples()`）
+- `pauses.jsonl`: `PauseSplitter.split` の区間 `{"minPauseMs","minSpeechMs","spans":[[start,end],…]}` と、`VoiceCommand.isCandidate` の `{"candidate":bool}`
+- `commands.jsonl`・`spoken.jsonl`・`fillers.jsonl`・`tidy.jsonl`: 文 → 結果。`spoken` の `table` は `"default"`（`DEFAULT_TEXT`）か表の文字列そのもの、`auto` は `autoPunctuation`
+- `silent.jsonl`: `isSilent`（`{"name","len","fnv","silent"}`）と、幻聴の表で捨てるか（`{"text","drop"}`）。`isSilent` は `sum += v*v` を f32 で掛けてから f64 に足す
+- `catalog.jsonl`: `VoiceFinal` の一覧と `of`・`english`（`of` の既定は OS で変わる。見本は Linux）
+- `earcon-{kind}.s16`: 効果音の PCM（48kHz・i16 リトルエンディアン）。Kotlin は自分の出力とバイトで同じことを確かめ、Rust は各標本の差 1 以内で合格にする（`Math.sin` と libm のビット一致は保証されないため）
+- `signal.jsonl`: `gen` の見本（`fnv`・先頭の標本）。Rust の `gen` が同じビットを作ることの確かめ
+
 ### 予約（今は書かない。足すとき形を変えない）
 
 - host の層の `t`: 音声（押し分け）を足すとき、時計を入力と一緒に渡す（engine の層の `t`・`log` は上の本文）
