@@ -1040,3 +1040,10 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - (c) `core.autocrlf=true` だと testdata が CRLF になる。`.gitattributes` に `testdata/** -text`。本人の指示は `eol=lf` だったが、CR・CRLF をわざと含む見本（`settings/props/10-crlf-cr.properties`・`03-continuation-escapes.properties`）を LF にそろえてしまうので、変換しない `-text` にした（LF の見本は LF のまま取り出される。VM で autocrlf=true の clone の testdata に CRLF 0 件）
 - ついでに直した: `kanade-tool` の `env_meta` は、llama.cpp のサブモジュールが無いと親のリポジトリの HEAD を llama の版として読んでいた（VM で「版 llama が違う」と出た）。`.git` が無ければ「引けない」にした
 - VM の結果（`C:\bld\kanade-review`、bundle から autocrlf=true で clone、`KANADE_DICT_DIR=C:\bld\dict`）: `cargo test --workspace --no-fail-fast` で不合格は `lm_replay_matches_kotlin` の 1 件だけ（zenz の gguf が VM に無い。環境の用意の問題）。約 122 秒。VM の既存の `C:\bld\kanade-ime`（未 commit の差分あり）には触っていない
+
+## 2026-12-01 push 前レビューの直しの仮決定 3 つを本人が追認
+- 本人の返事（取りまとめ役のセッション経由）: 次の 3 つは問題ない。決定とする
+  1. 種類 `plain` を足し、fcitx5・macOS は秘密でなければ plain → Linux・mac では日本語オフで打った語を記録しない（2026-11-30 直し（1））
+  2. `.gitattributes` は `eol=lf` ではなく `testdata/** -text`（2026-11-30 Windows の VM の 3 件 (c)）
+  3. Windows は admin を `admin.sock` だけで受ける（2026-11-30 直し（4））
+- push はまだ了承が出ていない（行わない）

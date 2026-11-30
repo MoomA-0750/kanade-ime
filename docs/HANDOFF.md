@@ -84,7 +84,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 
 ## 本人の判断待ち
 - 関門A の仮決定の追認（条件つきで越えた）、push（未 push の commit が多数。bd2fd0f の後すべて。change-reviewer の指摘は 2026-11-30 に直した＝上の「今回の区切り」）
-- レビューの直しの仮決定: `plain` で Linux・mac は日本語オフの語を記録しなくなる／`.gitattributes` を `eol=lf` でなく `-text` にした／Windows の admin を `admin.sock` に分けた（Windows の実機・VM でまだ動かしていない＝設定の画面の取り込み・書き出しを確かめる）
+- （済、2026-12-01 本人が追認）レビューの直しの仮決定 3 つ（plain・`-text`・admin.sock）。残りは Windows の実機で設定の画面の取り込み・書き出しを確かめること
 - 前からのもの: 聞き続けるモードの仮決定5つ・レビューの判断4つ・cramshell で pkg を試した結果・Release・tap（前の引き継ぎの全文は git の 8fb2b4b の docs/HANDOFF.md）。入力の記録は個人の内容を扱うので、push の前に change-reviewer で見る
 - 本物の GNOME で fcitx5 → Rust エンジンを試す（sudo で fcitx5 を入れる。docs/FCITX5-TEST.md の 2 章。確認一覧 2026-11-30/kanade-ime-5e5ccbed.md）
 
