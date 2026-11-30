@@ -6,7 +6,10 @@ use kanade_host::Host;
 use kanade_log::InputLogWriter;
 use kanade_settings::store::write_atomic;
 use kanade_settings::{ui, DesktopSettings, Store};
+use kanade_voice::catalog::VoiceFinal;
 use std::path::{Path, PathBuf};
+use crate::voice::DesktopVoice;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::Duration;
 
@@ -37,6 +40,10 @@ pub struct DesktopApp {
     log_writer: Mutex<Option<Arc<InputLogWriter>>>,
     /// 設定の画面を開く実行ファイル（`KANADE_SETTINGS`）。無ければファイルをエディタで開く
     settings_exe: Option<PathBuf>,
+    /// 音声（付けていなければ設定の音声の欄は host の分だけ入れる）
+    voice: Mutex<Option<Arc<DesktopVoice>>>,
+    /// 効果音の入り切りの旗（設定の voice_sounds。録音と効果音を付けた版だけ）
+    earcons: Mutex<Option<Arc<AtomicBool>>>,
 }
 
 impl DesktopApp {
@@ -52,7 +59,19 @@ impl DesktopApp {
             settings: Arc::new(Mutex::new(DesktopSettings::default())),
             log_writer: Mutex::new(None),
             settings_exe: std::env::var_os("KANADE_SETTINGS").map(PathBuf::from),
+            voice: Mutex::new(None),
+            earcons: Mutex::new(None),
         })
+    }
+
+    /// 音声の取っ手を渡す（`start` の前。設定の音声の欄を DesktopVoice に入れる）
+    pub fn set_voice(&self, voice: Arc<DesktopVoice>) {
+        *lock(&self.voice) = Some(voice);
+    }
+
+    /// 効果音の入り切りの旗を渡す（`start` の前）
+    pub fn set_earcon_switch(&self, flag: Arc<AtomicBool>) {
+        *lock(&self.earcons) = Some(flag);
     }
 
     pub fn store(&self) -> &Store {
@@ -151,8 +170,26 @@ impl DesktopApp {
         self.host.set_remote_apps(&s.remote_apps);
         self.host.set_voice_keys(&s.voice_hold_keys, &s.voice_toggle_key);
         self.host.set_limited_apps(&s.input_log_limited_apps);
+        self.apply_voice(&s);
         self.apply_input_log(&s);
         (self.log)(if first { "設定を読んだ" } else { "設定を読み直した" });
+    }
+
+    /// 音声の設定を入れる（Kotlin の `DesktopApp.apply`）。次の回・次の仕事から効く
+    fn apply_voice(&self, s: &DesktopSettings) {
+        if let Some(v) = lock(&self.voice).as_ref() {
+            v.set_config(|c| {
+                c.spoken_punctuation = s.spoken_punctuation;
+                c.final_model = VoiceFinal::of(Some(&s.voice_final));
+                c.final_model_en = VoiceFinal::english_of(Some(&s.voice_final_en));
+            });
+        }
+        if let Some(f) = lock(&self.earcons).as_ref() {
+            f.store(s.voice_sounds, Ordering::SeqCst);
+        }
+        self.host.set_voice_commands(s.voice_commands);
+        self.host.set_continuous_idle_seconds(s.continuous_idle_seconds);
+        self.host.set_voice_ui_english(ui::english());
     }
 
     /// 設定に合わせて、入力の記録の書き手を付け外しする

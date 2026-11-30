@@ -13,5 +13,5 @@ pub mod voice;
 pub mod winkey;
 
 pub use host::{Client, Host};
-pub use state::{Core, HostState};
+pub use state::{Core, EarconSink, HostState};
 pub use winkey::{KeyStyle, WinKey, WinKeyMapper, WinToggle};

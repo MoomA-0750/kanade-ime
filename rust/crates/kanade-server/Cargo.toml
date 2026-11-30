@@ -14,7 +14,12 @@ name = "kanade_server"
 name = "kanade-engine"
 path = "src/main.rs"
 
+[features]
+# マイクの録音と効果音（cpal）。Linux は ALSA の開発用ファイルが要るので既定ではオフ（scripts/alsa-dev-prepare.sh）
+audio = ["dep:kanade-audio", "kanade-audio/device"]
+
 [dependencies]
+kanade-audio = { workspace = true, optional = true }
 kanade-text.workspace = true
 kanade-dict.workspace = true
 kanade-convert.workspace = true

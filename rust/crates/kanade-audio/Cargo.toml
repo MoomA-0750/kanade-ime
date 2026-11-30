@@ -1,0 +1,15 @@
+[package]
+name = "kanade-audio"
+description = "マイクの録音と効果音の再生（cpal）。標本化周波数の変換は feature 無しでも使える。機器に触る部分は feature `device`（既定オフ。Linux は ALSA の開発用ファイルが要る）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[features]
+default = []
+device = ["dep:cpal"]
+
+[dependencies]
+cpal = { version = "0.18", optional = true }

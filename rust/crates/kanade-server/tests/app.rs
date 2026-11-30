@@ -195,3 +195,84 @@ fn menu_ignores_unknown_action() {
     let e = env("menu", |_| {}, true);
     e.app.handle_menu("unknown");
 }
+
+/// 音声の設定: 設定を替えて読み直すと DesktopVoice・host・効果音の旗に入る（次の回・次の仕事から効く）
+#[test]
+fn voice_settings_reach_voice_host_and_earcons() {
+    use kanade_server::voice::{attach, DesktopVoice, FinalRecognizer, NoMic, PartialRecognizer, Slots, VoiceConfig, VoiceParts};
+    use kanade_voice::catalog::{self, VoiceFinal};
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    struct NoSlots;
+    impl Slots for NoSlots {
+        fn get(&mut self, _: bool, _: VoiceFinal) -> Option<&mut dyn FinalRecognizer> {
+            None
+        }
+        fn loaded(&mut self, _: bool) -> Option<(VoiceFinal, &mut dyn FinalRecognizer)> {
+            None
+        }
+        fn unload(&mut self) {}
+        fn is_loaded(&self) -> bool {
+            false
+        }
+        fn last_model(&self) -> Option<VoiceFinal> {
+            None
+        }
+    }
+    struct NoPartial;
+    impl PartialRecognizer for NoPartial {
+        fn is_ready(&self) -> bool {
+            false
+        }
+        fn recognize(&mut self, _: &[f32]) -> Option<String> {
+            None
+        }
+    }
+
+    let e = env("voice", |_| {}, false);
+    let parts = VoiceParts {
+        input: Box::new(NoMic),
+        slots: Box::new(NoSlots),
+        partial: Box::new(NoPartial),
+        log: Arc::new(|_| {}),
+        data: e.dir.clone(),
+        config: VoiceConfig::default(),
+        hold_wav: None,
+    };
+    let voice: Arc<DesktopVoice> = Arc::new(attach(&e.host, parts).unwrap());
+    let flag = Arc::new(AtomicBool::new(true));
+    e.app.set_voice(voice.clone());
+    e.app.set_earcon_switch(flag.clone());
+    e.app.start();
+    // 既定
+    assert!(voice.config().spoken_punctuation);
+    assert_eq!(e.host.voice_settings().map(|v| (v.0, v.1)), Some((true, 60)));
+    assert!(flag.load(Ordering::SeqCst));
+
+    // 替える
+    let mut s = e.app.store().load_settings().unwrap();
+    s.spoken_punctuation = false;
+    s.voice_sounds = false;
+    s.voice_commands = false;
+    s.continuous_idle_seconds = 0;
+    s.voice_final = catalog::ALL.iter().find(|m| m.id != VoiceFinal::default_model().id && !m.english).map(|m| m.id.to_string()).unwrap();
+    s.ui_language = "en".into();
+    e.app.store().save_settings(&s).unwrap();
+    e.app.apply(false);
+    let c = voice.config();
+    assert!(!c.spoken_punctuation);
+    assert_eq!(c.final_model.id, s.voice_final);
+    assert!(!flag.load(Ordering::SeqCst));
+    // 表示の言語は全体の状態で、並んで走る他の試験も触るので値は見ない
+    assert_eq!(e.host.voice_settings().map(|v| (v.0, v.1)), Some((false, 0)));
+
+    // 戻す
+    let s2 = kanade_settings::DesktopSettings::default();
+    e.app.store().save_settings(&s2).unwrap();
+    e.app.apply(false);
+    assert!(voice.config().spoken_punctuation);
+    assert!(flag.load(Ordering::SeqCst));
+    assert_eq!(e.host.voice_settings().map(|v| (v.0, v.1)), Some((true, 60)));
+    e.app.shutdown();
+    voice.close(Instant::now() + Duration::from_secs(1));
+}

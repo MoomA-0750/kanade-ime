@@ -10,3 +10,5 @@ pub mod resources;
 pub mod socket;
 pub mod voice;
 mod desktop_voice;
+#[cfg(feature = "audio")]
+pub mod audio;

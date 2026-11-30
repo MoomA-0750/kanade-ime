@@ -129,6 +129,11 @@ impl Host {
         self.locked(|st| st.voice.iter_mut().for_each(|v| v.ui_english = on));
     }
 
+    /// いまの音声の設定（声のコマンド・聞き続けるモードの無音で終える秒・表示を英語にするか）。音声を付けていなければ `None`（試験用）
+    pub fn voice_settings(&self) -> Option<(bool, i32, bool)> {
+        self.locked(|st| st.voice.as_ref().map(|v| (v.commands_enabled, v.idle_seconds, v.ui_english)))
+    }
+
     /// 効果音を鳴らす口（録音を始めた・終えた）
     pub fn set_earcon_sink(&self, sink: Option<EarconSink>) {
         self.locked(|st| st.earcon = sink);

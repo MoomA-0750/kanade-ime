@@ -128,8 +128,12 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
         use kanade_server::voice::{attach, desktop_parts, ModelPlaces};
         let places = ModelPlaces { data: res.data.clone(), whisper_library: whisper_library(), sherpa_library: sherpa_library() };
         host.set_diag_log(Some(log.clone()));
-        match attach(&host, desktop_parts(places, log.clone(), None)) {
-            Ok(v) => Some(v),
+        #[cfg(feature = "audio")]
+        let input = kanade_server::audio::default_input(log.clone());
+        #[cfg(not(feature = "audio"))]
+        let input = None;
+        match attach(&host, desktop_parts(places, log.clone(), input)) {
+            Ok(v) => Some(Arc::new(v)),
             Err(e) => {
                 log(&format!("音声のスレッドを起こせない: {e}"));
                 None
@@ -137,6 +141,17 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
         }
     };
     let app = DesktopApp::new(Store::new(store_dir), host.clone(), source, log.clone(), log_file(), zenz);
+    #[cfg(feature = "audio")]
+    match kanade_server::audio::earcon_sink(log.clone()) {
+        Ok((sink, flag)) => {
+            host.set_earcon_sink(Some(sink));
+            app.set_earcon_switch(flag);
+        }
+        Err(e) => log(&format!("効果音のスレッドを起こせない: {e}")),
+    }
+    if let Some(v) = &voice {
+        app.set_voice(v.clone());
+    }
     app.start();
     let mut server = SocketServer::new(socket.clone(), host.clone(), log.clone());
     if let Some(admin) = admin_path_for(&socket) {

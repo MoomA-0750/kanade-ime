@@ -1089,3 +1089,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
   6. whisper の中断（`WhisperCancel`）はつないでいない。`DesktopVoice::close` は長い whisper（kotoba は 1 本 1〜3 分）を止められず時間切れで放置し、serve は `_exit` で終える。つなぐときは旗を下ろす時点（transcribe の頭）と競る形を直す（回の番号で比べる）
   7 の残り: Linux の .so が `kw_core::*` も外に出す（害なし）、`kw_transcribe` の負の戻り値を Rust が記録に残さない（`None` にまとめる）
 - 確かめ: ReazonSpeech の wav 3 つ・whisper（small・kotoba、組み直したライブラリ）の wav 3 つが Kotlin と一致のまま。`cargo test --workspace`・clippy 無警告
+
+## 2026-12-01 3b 手順 5: kanade-audio・音声の設定の取り付け
+- 新 `kanade-audio`: `resample`（窓つき sinc の流れる変換。下げるときは変換後の半分より上を切る。試験 5）は常に使え、機器に触る `mic`（cpal の入力。16kHz に近い設定を選び、無ければ既定の周波数・チャンネルで開いて 16kHz・モノラルへ変換）と `player`（効果音を鳴らすスレッド 1 本。機器の周波数へ変換。mac は `defaults read` を 10 秒ごとに）は feature `device`（既定オフ）。理由: cpal は Linux で libasound の開発用ファイルを要するので、`cargo test --workspace` が ALSA 無しで通るようにする
+- `AudioInput` の trait は kanade-server に有るので、kanade-audio は自前の型（`MicStream`・`MicRead`・`Player`）だけを持ち、つなぎ（`CpalInput`・`earcon_sink`）は kanade-server の feature `audio`（`audio.rs`）に置いた。循環を避けるため。効果音は起動時に 4 つとも合成してから `Player::play`（host の錠の中で呼ばれるので重い計算をしない）
+- 設定: `DesktopApp::set_voice(Arc<DesktopVoice>)`・`set_earcon_switch(旗)` を `start` の前に渡す。`apply` が `spoken_punctuation`・`voice_final`・`voice_final_en`→`DesktopVoice::set_config`、`voice_sounds`→旗、`voice_commands`・`continuous_idle_seconds`・表示の言語→host に入れる（Kotlin の `DesktopApp.apply` と同じ順）。試験 `tests/app.rs::voice_settings_reach_voice_host_and_earcons`（替える→入る→戻す）。`Host::voice_settings()` を足した（試験用の読み出し）
+- 仮決定: 録音の機器は既定の入力だけ（選べない。Kotlin の `AudioSystem.getTargetDataLine` も既定）。呼び返しが積んで読まれない音は 5 秒で古いほうから捨てる。録音の途中で機器が消えたら `Read::Gone`（V10 のとおり記録して止まる）
+- ALSA の開発用ファイル: `scripts/alsa-dev-prepare.sh`（dnf download で rpm を取り `.cache/alsa-dev` に展開。sudo 不要）。確かめは `PKG_CONFIG_PATH=$(scripts/alsa-dev-prepare.sh) cargo build --release -p kanade-server --features audio`
+- 確かめ: `audio` 付きで組めて clippy 無警告。`serve`（`audio` 付き、設定に `voice_final=whisper-small`）に `KANADE_VOICE_STREAM_WAV` で wav を流し、ソケット越しの `voice toggle` ×2 で commit 3 文が届いた（whisper-small が読まれた＝設定が効いた）。この PC は録音・再生の機器が無く（`snd_pcm_open` が Host is down）、マイクは「Microphone unavailable」の表示で止まり、効果音は記録に出すだけで落ちない。podman の fcitx5（D-Bus 13・GTK）は `audio` 付きの engine で通過。**実機のマイク・スピーカーでの確かめは本人待ち（mac は手順 6）**
