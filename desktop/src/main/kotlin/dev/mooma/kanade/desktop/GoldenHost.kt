@@ -21,10 +21,12 @@ object GoldenHost {
         val snippets: String = "",
         val predict: Boolean = false,
         val record: Boolean = false,
+        val voice: GoldenVoice.Spec? = null,
     ) {
-        private val run = Golden.Run(Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, emptyList(), record, predict))
+        private val uiBefore = Ui.english
+        private val run = Golden.Run(Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, emptyList(), record, predict, voice))
         private val steps = mutableListOf<Golden.Step>()
-        private var now = if (record) 1_000_000L else 0L
+        private var now = if (record || voice != null) 1_000_000L else 0L
         private var rawId = 5000
         val reranks = mutableListOf<JSONObject>()
         val preds = mutableListOf<JSONObject>()
@@ -35,7 +37,7 @@ object GoldenHost {
 
         fun add(s: Golden.Step): Golden.StepResult {
             val step = s.copy(t = now)
-            if (record) now += 10
+            if (record || voice != null) now += 10
             steps += step
             val r = run.step(step)
             for (q in r.req) if (q.getString("kind") == "rerank") reranks += q else preds += q
@@ -56,6 +58,20 @@ object GoldenHost {
         fun raw(type: String, down: Boolean, vk: Int, char: Int = 0, mods: Int = 0, repeat: Boolean? = null, client: Int = 1) =
             send(Protocol.encode(listOf(type, (rawId++).toString(), if (down) "d" else "u", vk.toString(), char.toString(), mods.toString()) + (repeat?.let { listOf(if (it) "1" else "0") } ?: emptyList())), client = client)
 
+        // ---- 音声の op（voice の場面だけ。GoldenVoice） ----
+        private fun vop(op: GoldenVoice.Op) = add(Golden.Step(voice = op))
+        fun audio(gen: List<List<Any>>, chunk: Int = 1600, rec: Int? = null) = vop(GoldenVoice.Op("audio", gen = gen, chunk = chunk, rec = rec))
+        fun partial(text: String, rec: Int? = null) = vop(GoldenVoice.Op("partial", text = text, rec = rec))
+        fun recognized(seq: Int, text: String?) = vop(GoldenVoice.Op("recognized", seq = seq, text = text))
+        fun holdText(stop: Int, text: String?) = vop(GoldenVoice.Op("holdText", stop = stop, text = text))
+        fun mic(ok: Boolean) = vop(GoldenVoice.Op("mic", ok = ok))
+
+        /** 時計を [ms] 進め、期限が来た予約を起こす */
+        fun advance(ms: Long): Golden.StepResult {
+            later(ms)
+            return vop(GoldenVoice.Op("advance"))
+        }
+
         fun answerRerank(id: Long, ranked: List<String>) = add(Golden.Step(answer = Golden.Answer("rerank", id, ranked)))
         fun answerPred(id: Long, ranked: List<String>) = add(Golden.Step(answer = Golden.Answer("predRank", id, ranked)))
         fun lastRerankId() = reranks.last().getLong("id")
@@ -65,7 +81,8 @@ object GoldenHost {
 
         fun build(): Golden.Scene {
             run.host.close()
-            return Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, steps.toList(), record, predict)
+            Ui.english = uiBefore
+            return Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, steps.toList(), record, predict, voice)
         }
     }
 
@@ -460,7 +477,8 @@ object GoldenHost {
     fun record(dir: File) {
         File(dir, "host-special.jsonl").writeText(GoldenSeeds.recordLines(specials()).joinToString("\n", postfix = "\n"))
         File(dir, "host-afuzz.jsonl").writeText(GoldenSeeds.recordLines(fuzz()).joinToString("\n", postfix = "\n"))
+        File(dir, "host-voice.jsonl").writeText(GoldenVoice.recordAll().joinToString("\n", postfix = "\n"))
     }
 
-    fun recordAll(): List<String> = GoldenSeeds.recordLines(specials()) + GoldenSeeds.recordLines(fuzz())
+    fun recordAll(): List<String> = GoldenSeeds.recordLines(specials()) + GoldenSeeds.recordLines(fuzz()) + GoldenVoice.recordAll()
 }

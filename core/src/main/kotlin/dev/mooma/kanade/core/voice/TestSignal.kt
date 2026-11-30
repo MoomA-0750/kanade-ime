@@ -11,7 +11,7 @@ object TestSignal {
     /** 雑音: xorshift32（13・17・5）で、各標本は (x を符号なしで 133 で割った余り) − 66（−66〜66）。[seed] は 0 でない値 */
     fun noise(ms: Int, seed: Int): FloatArray {
         var x = if (seed == 0) 1 else seed
-        return FloatArray(RATE * ms / 1000) {
+        return FloatArray((RATE.toLong() * ms / 1000).toInt()) {
             x = x xor (x shl 13)
             x = x xor (x ushr 17)
             x = x xor (x shl 5)
@@ -20,7 +20,7 @@ object TestSignal {
     }
 
     /** 音: 周期 73 標本（約 219.2Hz）の三角波。ピークは [peak16]（0〜32767）。標本 i の位相 q = i mod 73、tri = q ≤ 36 なら q、違えば 73 − q、値 = (tri×2 − 36) × peak16 / 36（0 へ丸める整数の割り算） */
-    fun tone(ms: Int, peak16: Int): FloatArray = FloatArray(RATE * ms / 1000) { i ->
+    fun tone(ms: Int, peak16: Int): FloatArray = FloatArray((RATE.toLong() * ms / 1000).toInt()) { i ->
         val q = i % 73
         val tri = if (q <= 36) q else 73 - q
         (((tri * 2 - 36) * peak16) / 36) / 32768f

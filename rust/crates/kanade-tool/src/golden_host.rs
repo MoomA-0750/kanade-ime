@@ -168,6 +168,10 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
     if j["dict"]["kind"] != "fake" {
         return Outcome::Unsupported(format!("host の層の辞書 {}", j["dict"]["kind"]));
     }
+    // 音声の場面（`voice` 欄）は動きを変える欄なので、音声に対応するまで（3b の手順 3）は未対応に数える
+    if !j["voice"].is_null() {
+        return Outcome::Unsupported("音声の場面（voice 欄）".into());
+    }
     let engine = match new_engine(j) {
         Ok(e) => e,
         Err(o) => return o,

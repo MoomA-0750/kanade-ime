@@ -50,7 +50,7 @@ object Golden {
      * 1つのステップ。`input`（KeyScript）か `send`（生の行）か [answer]（並べ替えの答えが届いた）のどれかで作る。
      * [t] は入力の記録を取る場面（[Scene.record]）の時刻（ms。正の値）
      */
-    data class Step(val client: Int = 1, val input: String? = null, val send: List<String> = emptyList(), val answer: Answer? = null, val t: Long = 0)
+    data class Step(val client: Int = 1, val input: String? = null, val send: List<String> = emptyList(), val answer: Answer? = null, val t: Long = 0, val voice: GoldenVoice.Op? = null)
 
     class Scene(
         val id: String,
@@ -67,13 +67,17 @@ object Golden {
         val record: Boolean = false,
         /** 偽の辞書が予測も出すか（`dict` の `predict`） */
         val predict: Boolean = false,
+        /** 音声入力をつけるか（偽の認識・偽の音。docs/GOLDEN.md「音声の場面」） */
+        val voice: GoldenVoice.Spec? = null,
     ) {
-        fun withSteps(steps: List<Step>) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict)
+        fun withVoice(voice: GoldenVoice.Spec?) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict, voice)
+        fun withSteps(steps: List<Step>) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict, voice)
     }
 
     class StepResult(
         val client: Int, val input: String?, val send: List<String>, val out: List<String>, val req: List<JSONObject>, val view: JSONObject?,
         val answer: Answer? = null, val t: Long = 0, val log: List<JSONObject>? = null,
+        val voice: GoldenVoice.Op? = null, val svc: List<String>? = null, val earcons: List<String>? = null,
     )
 
     /** 場面1つ分の流す環境 */
@@ -83,7 +87,8 @@ object Golden {
         }
         var now = 0L
         val events = mutableListOf<dev.mooma.kanade.core.log.InputEvent>()
-        val host = EngineHost(engine).also {
+        val fake = scene.voice?.let { GoldenVoice.Fake(it) { now } }
+        val host = (if (fake == null) EngineHost(engine) else EngineHost(engine, voice = fake, clock = { now }, schedule = fake::schedule)).also {
             it.keyStyle = scene.keyStyle
             it.startMode = scene.startMode
             it.toggles = scene.toggles
@@ -103,6 +108,12 @@ object Golden {
                 engine.recorder = { events += it }
             }
             host.engineTap = { calls += it }
+            if (fake != null) {
+                host.earconListener = { fake.earcons += it.name }
+                host.voiceCommands = scene.voice!!.commands
+                host.continuousIdleSeconds = scene.voice.idleSeconds
+                Ui.english = scene.voice.ui == "en"
+            }
             host.requestListener = { c ->
                 requests += when (c) {
                     is ImeCommand.RequestRerank -> JSONObject().put("kind", "rerank").put("id", c.id).put("left", c.leftContext)
@@ -131,8 +142,13 @@ object Golden {
         }
 
         fun step(s: Step): StepResult {
-            out.clear(); requests.clear(); sent.clear(); events.clear()
+            out.clear(); requests.clear(); sent.clear(); events.clear(); fake?.begin()
             now = s.t
+            val vop = s.voice
+            if (vop != null) {
+                fake!!.apply(vop)
+                return StepResult(s.client, null, emptyList(), out.toList(), requests.toList(), null, null, s.t, logOf(), vop, fake.svc.toList(), fake.earcons.toList())
+            }
             val a = s.answer
             if (a != null) {
                 when (a.kind) {
@@ -140,13 +156,13 @@ object Golden {
                     "predRank" -> host.deliverPredictions(a.id, a.ranked)
                     else -> error("知らない答え: ${a.kind}")
                 }
-                return StepResult(s.client, null, emptyList(), out.toList(), requests.toList(), null, a, s.t, logOf())
+                return StepResult(s.client, null, emptyList(), out.toList(), requests.toList(), null, a, s.t, logOf(), null, fake?.svc?.toList(), fake?.earcons?.toList())
             }
             val (client, dll) = client(s.client)
             if (s.input != null) dll.type(s.input) else s.send.forEach { host.onLine(client, it) }
             val send = if (s.input != null) sent.toList() else s.send
             val view = if (s.input != null) view(dll) else null
-            return StepResult(s.client, s.input, send, out.toList(), requests.toList(), view, null, s.t, logOf())
+            return StepResult(s.client, s.input, send, out.toList(), requests.toList(), view, null, s.t, logOf(), null, fake?.svc?.toList(), fake?.earcons?.toList())
         }
 
         private fun logOf() = if (scene.record) events.map { GoldenEngine.eventJson(it) } else null
@@ -160,12 +176,13 @@ object Golden {
 
     /** 場面を流して、結果と、EngineHost がエンジンを呼んだ順を返す（engine 層の記録を作る） */
     internal fun runWithCalls(scene: Scene): Pair<List<StepResult>, List<EngineCall>> {
+        val english = Ui.english
         val r = Run(scene)
-        return try { scene.steps.map { r.step(it) } to r.calls.toList() } finally { r.host.close() }
+        return try { scene.steps.map { r.step(it) } to r.calls.toList() } finally { r.host.close(); Ui.english = english }
     }
 
     /** 記録した場面の `send` だけをそのまま流して、`out` と `req` を返す（Rust 版が行うのと同じ流し方） */
-    fun replay(scene: Scene): List<StepResult> = run(scene.withSteps(scene.steps.map { Step(it.client, null, it.send, it.answer, it.t) }))
+    fun replay(scene: Scene): List<StepResult> = run(scene.withSteps(scene.steps.map { Step(it.client, null, it.send, it.answer, it.t, it.voice) }))
 
     // ---- JSON ----
 
@@ -187,14 +204,20 @@ object Golden {
         for (r in results) {
             val o = JSONObject()
             val a = r.answer
-            if (a != null) {
+            val v = r.voice
+            if (v != null) {
+                v.put(o)
+                o.put("out", JSONArray(r.out)).put("req", JSONArray(r.req))
+            } else if (a != null) {
                 o.put("op", a.kind).put("id", a.id).put("ranked", JSONArray(a.ranked)).put("out", JSONArray(r.out)).put("req", JSONArray(r.req))
             } else {
                 if (r.input != null) o.put("in", r.input)
                 o.put("client", r.client).put("send", JSONArray(r.send)).put("out", JSONArray(r.out)).put("req", JSONArray(r.req))
                 if (r.view != null) o.put("view", r.view)
             }
-            if (scene.record) o.put("t", r.t).put("log", JSONArray(r.log.orEmpty()))
+            if (scene.record || scene.voice != null) o.put("t", r.t)
+            if (scene.record) o.put("log", JSONArray(r.log.orEmpty()))
+            if (scene.voice != null) o.put("svc", JSONArray(r.svc.orEmpty())).put("earcons", JSONArray(r.earcons.orEmpty()))
             steps.put(o)
         }
         val json = JSONObject().put("v", VERSION).put("id", scene.id).put("spec", scene.spec).put("note", scene.note).put("layer", "host")
@@ -204,6 +227,7 @@ object Golden {
             .put("snippets", JSONArray(scene.snippets.lines().filter { it.isNotEmpty() })).put("userDict", JSONArray())
             .put("steps", steps)
         if (scene.record) json.put("record", true)
+        scene.voice?.let { json.put("voice", it.toJson()) }
         return json.toString()
     }
 
@@ -220,21 +244,30 @@ object Golden {
             val s = arr.getJSONObject(i)
             val t = s.optLong("t", 0L)
             val log = s.optJSONArray("log")?.objects()
+            val svc = s.optJSONArray("svc")?.strings()
+            val earcons = s.optJSONArray("earcons")?.strings()
+            if (s.has("op") && GoldenVoice.Op.isVoice(s.getString("op"))) {
+                val vop = GoldenVoice.Op.parse(s)
+                steps += Step(voice = vop, t = t)
+                recorded += StepResult(1, null, emptyList(), s.getJSONArray("out").strings(), s.getJSONArray("req").objects(), null, null, t, log, vop, svc, earcons)
+                continue
+            }
             if (s.has("op")) {
                 val a = Answer(s.getString("op"), s.getLong("id"), s.getJSONArray("ranked").strings())
                 steps += Step(answer = a, t = t)
-                recorded += StepResult(1, null, emptyList(), s.getJSONArray("out").strings(), s.getJSONArray("req").objects(), null, a, t, log)
+                recorded += StepResult(1, null, emptyList(), s.getJSONArray("out").strings(), s.getJSONArray("req").objects(), null, a, t, log, null, svc, earcons)
                 continue
             }
             val send = s.getJSONArray("send").strings()
             steps += Step(s.optInt("client", 1), null, send, null, t)
             recorded += StepResult(s.optInt("client", 1), s.optString("in").takeIf { it.isNotEmpty() }, send, s.getJSONArray("out").strings(),
-                s.getJSONArray("req").objects(), s.optJSONObject("view"), null, t, log)
+                s.getJSONArray("req").objects(), s.optJSONObject("view"), null, t, log, null, svc, earcons)
         }
         val scene = Scene(
             j.getString("id"), j.optString("spec"), j.optString("note"), j.getJSONObject("dict").getString("kind"), settingsOf(j.getJSONObject("settings")),
             KeyStyle.valueOf(h.getString("keyStyle")), h.getString("startMode"), h.getJSONArray("toggles").strings().map { WinToggle.valueOf(it) }.toSet(),
             j.getJSONArray("snippets").strings().joinToString("\n"), steps, j.optBoolean("record", false), j.getJSONObject("dict").optBoolean("predict", false),
+            j.optJSONObject("voice")?.let { GoldenVoice.Spec.parse(it) },
         )
         return scene to recorded
     }

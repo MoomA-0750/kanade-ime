@@ -118,7 +118,7 @@ Rust の kanade-voice が同じ入力から同じ結果を出すことの正本�
 - **音の作り方（`gen`）**: 試験の音は整数の式だけで作る（`sin`・乱数のライブラリは言語でビットが違いうる）。16kHz・モノラル、各標本は 16bit の整数を 32768 で割った f32。実装は `core/.../voice/TestSignal.kt`
   - `["noise",ms,seed]`: xorshift32（`x ^= x<<13; x ^= x>>17; x ^= x<<5`、32bit）。各標本は `(x を符号なしで 133 で割った余り) − 66`。`seed` は 0 でない（0 なら 1）
   - `["tone",ms,peak16]`: 周期 73 標本の三角波。標本 i の `q = i mod 73`、`tri = q ≤ 36 ? q : 73 − q`、値 = `(tri×2 − 36) × peak16 / 36`（0 へ丸める整数の割り算）
-  - 長さは `16000 × ms / 1000`（切り捨て）。`["wav"]` は `eval/voice-sample-ja.wav`（16kHz・モノラル 16bit。RIFF の部品をたどって `data` を読む）。`gen` の列は順につなぐ
+  - 長さは `16000 × ms / 1000`（64bit で計算して切り捨て）。`["wav"]` は `eval/voice-sample-ja.wav`（16kHz・モノラル 16bit。RIFF の部品をたどって `data` を読む）。`gen` の列は順につなぐ
   - `fnv`: 標本の f32 の生のビット（IEEE754）を、低い桁のバイトから順に FNV-1a（32bit。初期値 0x811c9dc5、素数 16777619）にかけた値
 - `endpointer.jsonl`: `{"cfg":[endSilenceMs,startSpeechMs,maxSpeechMs],"in":[[rms,ms],…],"out":"S.E…","speech":"0011…"}`（`out` は各入力ごとに START=`S`・END=`E`・なし=`.`、`speech` は入力のあとの `inSpeech`）
 - `segmenter.jsonl`: `{"audio","gen","chunk","idleMs","events":[["start",at],["seg",at,len,fnv],["idle",at]],"buffered":[…],"flush":null|[len,fnv]}`（`at` はそれまでに渡した標本数。`buffered` は塊ごとの `bufferedSamples()`）
@@ -129,9 +129,16 @@ Rust の kanade-voice が同じ入力から同じ結果を出すことの正本�
 - `earcon-{kind}.s16`: 効果音の PCM（48kHz・i16 リトルエンディアン）。Kotlin は自分の出力とバイトで同じことを確かめ、Rust は各標本の差 1 以内で合格にする（`Math.sin` と libm のビット一致は保証されないため）
 - `signal.jsonl`: `gen` の見本（`fnv`・先頭の標本）。Rust の `gen` が同じビットを作ることの確かめ
 
+### 音声の場面（host の層。`host-voice.jsonl`。作るのは `desktop/GoldenVoice.kt`。設計は docs/RUST-PHASE3B-DESIGN.md 4.2）
+
+- 場面の欄 `"voice":{"ui":"ja","commands":true,"idleSeconds":60}`（`ui` は画面の文の言語。認識の言語 `ja|en` とは別）。**この欄は無視してはいけない**: 音声に対応していない読み手は、`voice` を持つ場面を未対応に数える。`voice` の場面は全ステップに `t`（減らない）・`svc`・`earcons` を書く（空でも。`record` は別）。`t` が時計を決める
+- 偽の VoiceService・Scheduler は答えをすぐ返さない。偽物が自分で通し番号を数えて `svc`（呼んだ順の文の列）に書く: `start <ja|en> #k`（k は start の k 回目。1 から。失敗は `… #k fail`）・`stop #k`（最後に始めた start の k）・`cancel`・`halt`・`trim <標本数>`・`recognize #n <ja|en> <標本数> fnv=<fnv>`（n は 0 から）・`schedule <ms> #m`（m は 1 から）・`unschedule #m`（まだ起きていない予約を実際に消したときだけ）。偽物の `modelName` は `fake-ja`・`fake-en`。`earcons` は鳴らした効果音の名前の列（`START_TAP` など）
+- op（どれも `out`・`req`・`log`・`t`・`svc`・`earcons` を持つ）: `{"op":"audio","gen":[…],"chunk":1600,"rec":k?}`（`rec` を省くと最後に始めた start。`chunk` で割り切れない最後の塊は短いまま。回が終わっても残りを最後まで送る。start が一度も成功していなければ何もしない）／`{"op":"partial","text":…,"rec":k?}`／`{"op":"recognized","seq":n,"text":…|null}`／`{"op":"holdText","stop":k,"text":…|null}`／`{"op":"advance"}`（時計をこのステップの `t` にして、期限 ≤ `t` の予約を（期限、番号）の順に起こす。**予約を起こすのは `advance` だけ**）／`{"op":"mic","ok":false|true}`（次からの start の返り値）。答えは `svc` に出た番号に 1 回だけ（出ていない・2 回目は場面を作る側が出さない。読み手は失敗にする）
+- 場面（36 + でたらめな列 50×40）: 短押し・長押し・Windows の F12/Esc・順の入れ替え・blur/bye/別のつなぎの後の答え・待たせた文（`commitall`・`select`・`mode`・`key`・`reset`・`voice cancel`）・声のコマンド（短い区切りと 2 秒超の区切りの対）・idle・マイクが開けない・古い形の `start`/`cue`/`stop`・`record:true`・`ui:"en"`
+- 既存の host の場面のうち、F12（vk 123）と `voice` の行を含まないものは、何も答えない偽の音声を付けても `out`・`req`・`log` が記録と同じ（Kotlin の `GoldenTest.existingScenesAreUnchangedWithIdleVoice`。Rust は手順 3 で同じことをする）
+
 ### 予約（今は書かない。足すとき形を変えない）
 
-- host の層の `t`: 音声（押し分け）を足すとき、時計を入力と一緒に渡す（engine の層の `t`・`log` は上の本文）
 - `settings` の新しい欄（日英混在 `mixed_input` など）は、足すだけで形を変えない
 
 ## 一致の基準
@@ -145,7 +152,7 @@ Rust の kanade-voice が同じ入力から同じ結果を出すことの正本�
 ## 版
 
 - `v` は各行にある。欄を**足すだけ**なら `v` は据え置く。既存の欄の意味を変えたら `v` を上げ、全件を録り直し、Kotlin と Rust の両方を同じ commit で直す
-- 読み手は、知らない最上位の欄は無視してよい。知らない操作・`layer`・`dict.kind` の場面は「未対応」として数え、合格にはしない
+- 読み手は、知らない最上位の欄は無視してよい（ただし動きを変える欄は別。`voice` 欄を持つ場面は、音声に対応していない読み手は未対応に数える）。知らない操作・`layer`・`dict.kind` の場面は「未対応」として数え、合格にはしない
 
 ## 場面の種（フェーズ 0）
 
@@ -154,7 +161,7 @@ Rust の kanade-voice が同じ入力から同じ結果を出すことの正本�
 3. `eval-*`: 評価セット（`eval/daily*.tsv`）の読みをローマ字にして打ったもの（`dict: system`）。辞書が無いときは飛ばし、飛ばした数を出す
 4. `engine` の層（フェーズ 2）: host の seeds・fuzz から作ったもの、engine 専用（`lm-*` など）、答えを混ぜたでたらめな列（`efuzz-*`）
 5. `log-*`・`logfuzz-*`（入力の記録つき。`engine-log.jsonl`）
-6. （後のフェーズ）`voice-*`
+6. `voice-*`・`voice-fuzz-*`（音声。`host-voice.jsonl`。3b）
 
 ## 作り方と流し方
 

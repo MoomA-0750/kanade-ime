@@ -31,6 +31,32 @@ class GoldenTest {
         assertTrue(scenes >= 100, "場面が少ない: $scenes")
     }
 
+    /** 本番は必ず音声つき。録音キー・voice の行を含まない既存の場面は、何も答えない偽の音声を付けても記録と同じ（音声が OFF のとき素通し） */
+    @Test
+    fun existingScenesAreUnchangedWithIdleVoice() {
+        var scenes = 0
+        for (line in lines("host")) {
+            val (scene, recorded) = Golden.parse(line)
+            if (scene.voice != null) continue
+            val touches = scene.steps.any { s -> s.send.any { l -> l.startsWith("voice\t") || l.split("\t").getOrNull(3) == "123" } }
+            if (touches) continue
+            val now = Golden.replay(scene.withVoice(GoldenVoice.Spec()))
+            for ((i, pair) in recorded.zip(now).withIndex()) {
+                assertEquals(pair.first.out, pair.second.out, "${scene.id} step $i out")
+                assertEquals(pair.first.req.map { it.toString() }, pair.second.req.map { it.toString() }, "${scene.id} step $i req")
+                assertEquals(pair.first.log?.map { it.toString() }, pair.second.log?.map { it.toString() }, "${scene.id} step $i log")
+            }
+            scenes++
+        }
+        assertTrue(scenes >= 150, "場面が少ない: $scenes")
+    }
+
+    @Test
+    fun voiceScenesAreRecorded() {
+        val voice = lines("host").map { JSONObject(it) }.filter { it.has("voice") }
+        assertTrue(voice.size >= 80, "音声の場面が少ない: ${voice.size}")
+    }
+
     @Test
     fun inputsReproduceSendAndView() {
         for (line in lines("host")) {
