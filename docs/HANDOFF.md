@@ -68,7 +68,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 3'''. （済）CR①。直したものと残したものは decisions.md 2026-12-01「CR①」
 3''''. （済。結果は下の「3b 手順 5 の結果」。cargo-deny も済）手順 5: 新 kanade-audio（cpal。録音の `AudioInput` 実装・効果音の `EarconSink`・標本化周波数の変換）、kanade-server の `audio` feature（既定オフ）、`app.rs` で設定を DesktopVoice・host に入れる（`spoken_punctuation`・`voice_final`・`voice_final_en`→`DesktopVoice::set_config`、`voice_commands`→`set_voice_commands`、`continuous_idle_seconds`、`voice_sounds`、表示の言語→`set_voice_ui_english`。DesktopApp に `DesktopVoice` の取っ手を渡す形にする）、`deny.toml`。確かめは設計 5 章の手順 5 の行（`audio` 付きで組む＝ALSA の開発用ファイルを `.cache` に展開か podman、設定を替えると次の回から効く単体、`serve` で wav を流しソケット越しに `voice toggle` → commit、podman の fcitx5 で 1 回）
 3'''''. （済。結果は下の「壊れたモデル・辞書で落ちない作りの結果」）壊れたモデル・辞書でエンジンが落ちないようにする。次は手順 6（本人の Mac の前）か CR②（push 前のレビュー）
-4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）。未計測 2 つは 2026-12-01 に測った（RUST-PHASE3A.md 手順 6。差は無いか Rust が速い）
+4. 3a の未了のうち本人不要のもの: cargo-deny は 2026-12-01 に実行して全部 ok（decisions.md 3b 手順 5）。未計測 2 つは 2026-12-01 に測った（RUST-PHASE3A.md 手順 6。差は無いか Rust が速い）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
 
 ## 壊れたモデル・辞書で落ちない作りの結果（2026-12-01）
