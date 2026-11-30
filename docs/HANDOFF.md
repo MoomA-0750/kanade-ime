@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30 夜・フェーズ 3a の出口まで済んだ（fcitx5 の実機つなぎは podman の中で通過）。次は 3b の設計）
+# 引き継ぎ（今の状態、2026-12-01・3b の設計（docs/RUST-PHASE3B-DESIGN.md）と宿題 (5) sherpa-probe が済み。次は F1 の Fable 審査と手順 0）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -35,9 +35,10 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／未計測 2 つ（上）／本物の GNOME での確かめ（本人待ち）
 
 ## 次にやること
-1. **フェーズ 3b（音声）の設計**: design-planner に渡す（docs/RUST-PHASE3A-DESIGN.md の 3a/3b の線・kanade-voice の行・2 章の C2 の注意（VoiceSession の二重借用）・宿題 (5) の sherpa-onnx と cpal）。設計を docs/RUST-PHASE3B-DESIGN.md に置き、Fable 審査点を決める。cpal のマイク（mac）の試しは本人が Mac の前にいる時（仮決定 (c)）。脇 A の宿題 (5) sherpa-probe（本人不要）を 3b の頭で
-2. 3a の未了のうち本人不要のもの: cargo-deny、未計測 2 つ（起動から zenz・打ち終えてから予測）
-3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
+1. **3b F1（Fable 審査）**: `fable-reviewer` に docs/RUST-PHASE3B-DESIGN.md の 4.2（golden の音声の形）と 2 章（C2 の構造）を渡して審査し、直しを設計に入れる。そのあと **手順 0（Kotlin）**（`VoiceVectorsTest`・`GoldenVoice.kt`・testdata/voice・host-voice.jsonl）。手順は設計 5 章。各手順で cargo test・clippy・golden・Kotlin の試験
+2. 手順 1: kanade-asr（sherpa の本実装・bindgen）。宿題 (5) の probe は済（a0fdff3、decisions 2026-12-01、docs/RUST-PHASE3B.md）
+3. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
+4. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
 
 ## Fable 審査（済。2026-11-30）
 結論: 手順 1 の実装に重い不具合なし。手順 2 の設計の穴 A1〜A6・B1・C2 を 4 章へ反映した（HANDOFF の次の項目参照）。手順 1 側の直し（`Client` の注釈・`admin` のスレッド作れない時の返事・`voice_keys` など 3 欄を非公開）は commit 済み。手順 3・4 に回したもの: つなぎの読み手の `catch_unwind` と落ちても `disconnected`、捨てた行を engine.log に 1 行。未検証: 入力中に並べ替えと予測の依頼が同時に出る経路（id 0 の行の順）
@@ -71,6 +72,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 裏で動かしている作業は無い。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
 
 ## 資料
+- docs/RUST-PHASE3B-DESIGN.md（3b の設計。判断 (a)〜(i) は仮決定の推しで進める）、docs/RUST-PHASE3B.md（3b の今の状態）
 - docs/FCITX5-TEST.md（podman の中の fcitx5 で試す道具・本物のデスクトップの手順）
 - docs/RUST-PHASE3A.md（フェーズ 3a の今の状態・流し方・中断の試験の数）、docs/RUST-PHASE3A-DESIGN.md（設計）
 - docs/RUST-PHASE2.md（Rust フェーズ 2 の今の状態・一致の数・流し方・次）、docs/RUST-PHASE2-DESIGN.md（設計と Fable 審査の修正）

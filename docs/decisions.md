@@ -969,3 +969,7 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 配布物の大きさ: `-no-tts-lib` は tar.bz2 で linux 9.2MB・mac 8.3MB。展開後は c-api が 3.6MB（linux）・onnxruntime が 27MB（linux）で、onnxruntime は別の共有ライブラリとして要る（c-api が `@rpath/libonnxruntime` を引く。同じフォルダに置けば足りた）。mac の dylib は ad-hoc 署名で、同じフォルダの onnxruntime も一緒に読めた。本番の署名・公証（hardened runtime のライブラリ検証）は pkg に載せる時に別に確かめる（未）
 - 構造体の扱い: `SherpaOnnxOfflineRecognizerConfig`（608 バイト）は入れ子が深いので、試しでは 0 で埋めた塊に要る欄だけ書く（位置は gcc の offsetof で測った値）。版が変わると位置が変わる。3b の本実装は bindgen（版固定のヘッダから）か欄の全写し＋大きさの検査にする
 - mac の試しは `rsync` で `~/sherpa-probe-test` に送って組み、終えて消した（mac に残したものは無い）。Windows は未（to-fu。3b の後）
+
+## 2026-12-01 フェーズ 3b の設計を置いた
+- design-planner の案を docs/RUST-PHASE3B-DESIGN.md に置いた。C2 は「`HostState` を `core`＋`voice` の 2 欄に分け同じ錠」、クレートは kanade-voice・kanade-asr・kanade-audio、sherpa は libloading＋bindgen、golden は偽の認識を「後から届ける」形。Fable 審査点は F1（手順 0 の前）・F2（手順 4 の前）、change-reviewer は CR①②
+- 本人の判断 (a)〜(i) は設計 8 章の推しで仮決定（すべて戻せる）。F1 は次のセッションの頭で行う
