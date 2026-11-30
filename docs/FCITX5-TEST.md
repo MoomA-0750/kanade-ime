@@ -7,11 +7,14 @@
 - 先に要るもの: `rust/target/release/kanade-engine`（`cd rust && cargo build --release`）、`app/build/generated/kanadeAssets`（辞書。app の組み立てで出る）、zenz を使うなら `.cache/host-zenz/libkanade_zenz.so`（`bash scripts/build-host-zenz.sh`）
 - 像 `localhost/kanade-fcitx5-test`（`linux/fcitx5/test/Containerfile`。Fedora 44・fcitx5・fcitx5-gtk・Xvfb・xdotool・dbus）を初回に作る
 - 中でやること（`inside.sh`）: アドオンを組んで `/usr` に入れる → 入力方式の一覧（profile）を keyboard-us と kanade にする → Xvfb と D-Bus のつなぎを起こし → fcitx5 を起こす。エンジンは **fcitx5 のアドオンが自分で起こす**（`KANADE_ENGINE` に Rust の `kanade-engine` を指す。本物と同じ道）
-- 道 1（`drive_dbus.py`）: fcitx5-gtk などが使うのと同じ D-Bus の入力の口（`org.fcitx.Fcitx.InputContext1`）からキーを打ち、入力中の文字・候補の窓・確定の知らせを見る。場面は 3 つ: ローマ字 → かな → Space で変換 → Enter で確定／2 回目の Space で候補の窓 → 数字の 2 で選んで確定／BackSpace と Escape
+- 道 1（`drive_dbus.py`）: fcitx5-gtk などが使うのと同じ D-Bus の入力の口（`org.fcitx.Fcitx.InputContext1`）からキーを打ち、入力中の文字・候補の窓・確定の知らせを見る。場面は 3 つ: ローマ字 → ライブ変換の入力中の文字 → Space で変換と候補の窓 → Enter で確定／1 語を Space で候補の窓 → Space で次 → 数字の 3 で選んで確定／Escape で取り消し・BackSpace
 - 道 2（`gtk_entry.py`）: GTK3 の入力欄（`GTK_IM_MODULE=fcitx`）に xdotool で X のキーを打ち、欄に入った文字が道 1 の変換と同じかを見る
 - リポジトリは読むだけでつなぐ（SELinux の札は貼り替えない `label=disable`）
 
-結果は `docs/RUST-PHASE3A.md` の手順 6 の末尾。
+- 候補の窓は kimpanel の窓の役（`org.kde.impanel2` の `SetLookupTable`）を試験が名乗って受ける（GNOME の Wayland と同じ道。X の classicui は外す）
+- 見たいときは `KANADE_TEST_DEBUG=1 linux/fcitx5/test/run.sh`（D-Bus の知らせを全部出す）
+
+結果は `docs/RUST-PHASE3A.md` の手順 6 の末尾（2026-11-30: D-Bus 13 の確かめと GTK の欄がすべて通過、zenz ありも通過）。
 
 ## 2. 本物のデスクトップでの確認（本人が行う。sudo が要る）
 

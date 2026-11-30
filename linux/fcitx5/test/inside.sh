@@ -46,7 +46,8 @@ dbus-run-session -- bash -s <<'INNER'
 set -uo pipefail
 OUT=${KANADE_OUT:-/tmp/out}
 T=$KANADE_ROOT/linux/fcitx5/test
-fcitx5 --verbose='*=3,kanade=5' >"$OUT/fcitx5.log" 2>&1 &
+# 候補の窓は kimpanel（GNOME の Wayland と同じ道）で受ける。X の classicui が先に取らないように外す
+fcitx5 --disable=classicui --verbose='*=3,kanade=5' >"$OUT/fcitx5.log" 2>&1 &
 FPID=$!
 sock=$XDG_RUNTIME_DIR/kanade-engine.sock
 for i in $(seq 100); do [ -S "$sock" ] && break; sleep 0.1; done

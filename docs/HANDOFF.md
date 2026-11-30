@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・フェーズ 3a の手順 6（Kotlin との比較の数）が済んだ。fcitx5 の実機つなぎだけ未了。次は 3a の出口の確認・3b））
+# 引き継ぎ（今の状態、2026-11-30 夜・フェーズ 3a の出口まで済んだ（fcitx5 の実機つなぎは podman の中で通過）。次は 3b の設計）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -29,13 +29,14 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
   - **手順 5 の未了**: Windows の表示言語（`Ui`。環境変数だけ）・Windows のコンパイル / 入力の記録の頭の `start` を本物のキーで書かせる通しは手順 6 / 音声の設定の取り付けは 3b。cargo-deny は未実行
   - **手順 4 の未了（④ は解消済み）**: Windows（uds_windows＋icacls）は未コンパイル・未実行 / `type`・Kotlin 側の `dictool golden socket` は作らず（Kotlin の一致は in-process の GoldenTest で代える。仮決定） / fcitx5 から 1 回つなぐ試しは fcitx5 が動いていないので未実施 / **日付の候補は `serve` が時刻を渡さないので出ない**（`DictSource` が起動時の時刻を 1 つ持つ作り。手順 5 で今の時刻を渡し直す形にする。`DateCandidates` に時計の関数を持たせるのが素直） / 設定は既定の `EngineSettings`（手順 5）
 
-- フェーズ 3a 手順 6（比較）: `scripts/bench-engine.py`。zenz なしで Rust は起動→最初のキー 約 230ms（Kotlin 500〜570ms）・RSS 34MB（114MB）・1 キーの CPU 0.2ms（5.7ms）。zenz ありの 1 キーの CPU は推論が支配で約 100ms 対 約 108ms、打った後の RSS 111MB 対 約 205MB。表は docs/RUST-PHASE3A.md 末尾。**未了: fcitx5 から Rust へ 1 回つなぐ実機の試し**（この PC に fcitx5 が無く、sudo が off。入れてから RUST-PHASE3A.md の手順で）。未計測: 起動から zenz が使えるまで・打ち終えてから予測が出るまで
+- フェーズ 3a 手順 6（比較）: `scripts/bench-engine.py`。zenz なしで Rust は起動→最初のキー 約 230ms（Kotlin 500〜570ms）・RSS 34MB（114MB）・1 キーの CPU 0.2ms（5.7ms）。zenz ありの 1 キーの CPU は推論が支配で約 100ms 対 約 108ms、打った後の RSS 111MB 対 約 205MB。表は docs/RUST-PHASE3A.md 末尾。未計測: 起動から zenz が使えるまで・打ち終えてから予測が出るまで
+- **fcitx5 の実機つなぎ（podman の中の本物の fcitx5、fcfafb5 と次の commit）**: `linux/fcitx5/test/run.sh [--zenz]`（像 `localhost/kanade-fcitx5-test` は作ってある）。アドオンが Rust のエンジンを自分で起こし、D-Bus の口（候補は kimpanel の窓の役で受ける）の 13 の確かめと GTK3 の欄（xdotool）がすべて通過。zenz ありも通過。素で 3 回揺れなし。手順は docs/FCITX5-TEST.md、結果は RUST-PHASE3A.md 手順 6 の末尾。**本物の GNOME の確かめは本人待ち**（sudo で fcitx5 を入れる。確認一覧に 1 件、手順は FCITX5-TEST.md の 2 章）
+- **3a の出口（2026-11-30）**: `golden check` は engine 373/373・host 207/207・log-json 575 行一致。未対応は再変換・typo の 24 だけ（仮決定 (b) で 3a の出口に入れない。Android 向けなのでフェーズ 5 の前まで）。REWRITE-PLAN の関門B の条件のうち「FakeDll の流れが全部一致」は 3a の範囲で満たした。「cramgent で本人が使って困らない」は 3b（音声）の後
+- **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／未計測 2 つ（上）／本物の GNOME での確かめ（本人待ち）
 
 ## 次にやること
-フェーズ 3a の設計は **docs/RUST-PHASE3A-DESIGN.md**（design-planner、8 章が手順）。仮決定: 10 章 (a) 受け箱＋予測も止める・(b) 脇 B（再変換・typo）は 3a の出口に入れない・(c) cpal の試しは本人が Mac の前にいる時（3b の頭）。
-1. （済）手順 0（Kotlin）
-2. （済）手順 1・Fable 審査（直しは RUST-PHASE3A-DESIGN.md 4 章に反映済み: R2 の cancel は受け箱の錠の中・R7 は明示 close()＋モデルは作業のスレッドが持つ・R6 の順・R5 は deliver が最後・単体 (e)(f) 追加・Client の約束・3b の借用の注意）→ （済）手順 2（worker・中断の試験・zenz-stress）→ （済）3（kanade-log）→ （済）4（kanade-server）→ （済）5（settings・DesktopApp の役・日付の時計）→ （済）6（比較の数。fcitx5 の実機つなぎは fcitx5 待ち）→ **次は 3a の出口（engine 層の未対応 0 の確認・残りの未了の整理）と 3b**。脇 A は宿題 (5) の sherpa-probe
-   - 3（kanade-log。`Host::set_log_sink`・`HostState::set_recording` が書き手の口。いまは golden が使う）→ 4（kanade-server。`Client` の実装・読み書きのスレッド・`LineReader` の使い）→ 5（settings）→ 6
+1. **フェーズ 3b（音声）の設計**: design-planner に渡す（docs/RUST-PHASE3A-DESIGN.md の 3a/3b の線・kanade-voice の行・2 章の C2 の注意（VoiceSession の二重借用）・宿題 (5) の sherpa-onnx と cpal）。設計を docs/RUST-PHASE3B-DESIGN.md に置き、Fable 審査点を決める。cpal のマイク（mac）の試しは本人が Mac の前にいる時（仮決定 (c)）。脇 A の宿題 (5) sherpa-probe（本人不要）を 3b の頭で
+2. 3a の未了のうち本人不要のもの: cargo-deny、未計測 2 つ（起動から zenz・打ち終えてから予測）
 3. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3a と別セッション／本人の環境待ち）
 
 ## Fable 審査（済。2026-11-30）
@@ -56,6 +57,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 ## 本人の判断待ち
 - 関門A の仮決定の追認（条件つきで越えた）、push（未 push の commit が多数。bd2fd0f の後すべて。db1a454 の入力の記録のコードを含むので、push の前に change-reviewer で見る）
 - 前からのもの: 聞き続けるモードの仮決定5つ・レビューの判断4つ・cramshell で pkg を試した結果・Release・tap（前の引き継ぎの全文は git の 8fb2b4b の docs/HANDOFF.md）。入力の記録は個人の内容を扱うので、push の前に change-reviewer で見る
+- 本物の GNOME で fcitx5 → Rust エンジンを試す（sudo で fcitx5 を入れる。docs/FCITX5-TEST.md の 2 章。確認一覧 2026-11-30/kanade-ime-5e5ccbed.md）
 
 ## 注意
 - 型チェック: Swift はこの PC に無い。`ssh mac` へ Sources を送って `swiftc -typecheck -swift-version 5 -target arm64-apple-macos13.0 *.swift`（settings は macos14.0）。Kotlin は `JAVA_HOME=$HOME/.local/opt/jdk-21.0.12.1+1 ./gradlew :core:test :desktop:test`
@@ -66,9 +68,10 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 未 commit のまま: linux/settings/__pycache__ の .pyc と .claude/（このセッションの作業ではない）
 - push 済み（2026-11-22、本人の了承。bd2fd0f まで）。それ以降の commit（MIXED-INPUT・REWRITE-PLAN・決定の記録）は未 push。push は本人の確認のあと
 - Rust の試験は辞書が要る: `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で展開し、`KANADE_DICT_DIR` に指定して `cd rust && cargo test`（無いと件数つきで失敗する）
-- 裏で動かしている作業は無い。辞書の展開先は `/tmp/tmp.REEXe5ki9J`（このセッションの一時フォルダ。消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
+- 裏で動かしている作業は無い。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
 
 ## 資料
+- docs/FCITX5-TEST.md（podman の中の fcitx5 で試す道具・本物のデスクトップの手順）
 - docs/RUST-PHASE3A.md（フェーズ 3a の今の状態・流し方・中断の試験の数）、docs/RUST-PHASE3A-DESIGN.md（設計）
 - docs/RUST-PHASE2.md（Rust フェーズ 2 の今の状態・一致の数・流し方・次）、docs/RUST-PHASE2-DESIGN.md（設計と Fable 審査の修正）
 - docs/RUST-PHASE1.md（Rust フェーズ 1 の今の状態・流し方・不確かな点）

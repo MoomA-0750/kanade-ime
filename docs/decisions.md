@@ -953,3 +953,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 比較は `scripts/bench-engine.py`（ソケット越しに本物のキー行を流す）で行い、数は docs/RUST-PHASE3A.md。辞書だけでは Rust が全項目で大きく勝ち、zenz ありは推論が支配して差が小さい
 - fcitx5 の実機つなぎは、この PC に fcitx5 が無く sudo も off なので未実施（仮決定: アドオンが送る行そのものをベンチと `golden check --socket` が流しているので、実機は fcitx5 を入れてから。戻すものは無い）
 - 予測を止めない形に戻す（手順 2 の宿題）は、未計測のため見送り（困る様子を見ていない）
+
+## 2026-11-30 fcitx5 の実機つなぎを podman の中で行う
+
+- この PC は sudo が off で fcitx5 を入れられない。本人の指示どおり、root の要らない podman の中に fcitx5・Xvfb・dbus を入れ、アドオン → Rust のエンジンを本物の fcitx5 で通した（docs/FCITX5-TEST.md、結果は RUST-PHASE3A.md 手順 6 の末尾）
+- 試す道を 2 つにした: D-Bus の入力の口（入力中の文字・確定・候補を機械で読める）と、GTK3 の欄に xdotool（本物のアプリと同じ X のキーの道）。候補は classicui（X の窓）だと読めないので、classicui を外して kimpanel の窓の役を試験が名乗る（GNOME の Wayland と同じ道）
+- やめたこと: `ClientSideInputPanel` で候補を D-Bus で受ける形（fcitx5 が旗を落とす）
+- 像は Fedora の鏡が遅く（約 150KB/s）初回 20 分ほどかかった。`localhost/kanade-fcitx5-test` が残っていれば 2 回目からは 30 秒ほど
+- リポジトリは `label=disable` で読むだけにつなぐ（`:Z` で SELinux の札を貼り替えない）

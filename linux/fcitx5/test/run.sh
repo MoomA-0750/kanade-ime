@@ -11,4 +11,4 @@ podman image exists "$image" || podman build -t "$image" -f "$here/Containerfile
 out="$here/out"; rm -rf "$out"; mkdir -p "$out"
 # SELinux の札は貼り替えない（label=disable）。リポジトリは読むだけ、記録の置き場だけ書く
 podman run --rm --security-opt label=disable -v "$root:$root:ro" -v "$out:/tmp/out" \
-  -e KANADE_ROOT="$root" -e KANADE_OUT=/tmp/out -e KANADE_ZENZ=$zenz "$image" bash "$here/inside.sh"
+  -e KANADE_ROOT="$root" -e KANADE_OUT=/tmp/out -e KANADE_ZENZ=$zenz -e KANADE_TEST_DEBUG=${KANADE_TEST_DEBUG:-} "$image" bash "$here/inside.sh"

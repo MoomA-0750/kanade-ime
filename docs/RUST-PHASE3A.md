@@ -108,5 +108,14 @@ daily の 102 文を、読みの頭から 1 文字ずつ伸ばして依頼する
 - 注意: Rust の zenz は最初に要るときに作業のスレッドで開くので、起動直後の RSS・起動時間に zenz の読み込みは入らない（打った後の RSS に入る）。Kotlin は起動時に開く。起動から「zenz の並べ替えが使える」までの比べは未計測
 - 「打ち終えてから予測が出るまで」の Kotlin との比べ（手順 2 の宿題）は未計測。zenz-stress では打つ間は予測がほぼ届かず（2/1113）、打ち終えた後は届く。困る様子は今のところ見ていない
 
-### fcitx5 から Rust エンジンへ 1 回つなぐ試し — 未実施
-この PC に fcitx5 が入っていない（`rpm -q fcitx5` なし、`dnf` は root が要り `passwordless-sudo` は off）。アドオンは podman で組めるが、動かす fcitx5 本体と入力欄の画面が要る。代わりに、アドオンが送る `hello	1	<pid>	fcitx5`・`focus`・`key` の行そのものを、このベンチ（と `golden check --socket`）が流している（`hello` の exe `fcitx5` の分岐の `voicekeys` の返事も出る）。実機つなぎは、fcitx5 を入れたあと次の手で行う: Kotlin の `kanade-engine serve` を止める → `KANADE_DATA=... rust/target/release/kanade-engine serve`（同じ `$XDG_RUNTIME_DIR/kanade-engine.sock`）→ 何か打つ → Rust を止めて Kotlin を戻す。
+### fcitx5 から Rust エンジンへつなぐ試し（podman の中の本物の fcitx5）
+
+この PC には fcitx5 が無く sudo が off なので、root の要らない podman の中（Fedora 44・fcitx5 5.1.23・Xvfb・dbus）で行った。道具と流し方は **docs/FCITX5-TEST.md**（`linux/fcitx5/test/run.sh [--zenz]`）。2026-11-30:
+
+- アドオンを組んで入れ、fcitx5 を起こすと、**アドオンが Rust の `kanade-engine serve` を自分で起こし**（`KANADE_ENGINE`）、つないで `hello` を送った。止めると engine.log に「終わる」
+- D-Bus の入力の口（fcitx5-gtk などと同じ `org.fcitx.Fcitx.InputContext1`）と、候補の窓は kimpanel（GNOME の Wayland の拡張と同じ `org.kde.impanel2`）で受けて、13 の確かめが全部通った: 17 キーを食べる・ライブ変換の入力中の文字「今日はいい天気です」・Space で候補の窓・Enter で確定・Space で次の候補・数字で選んで確定・Escape で取り消し・BackSpace
+- GTK3 の入力欄（`GTK_IM_MODULE=fcitx`）に xdotool で X のキーを打ち、欄に「今日はいい天気です」が入った
+- zenz ありでも全部通り、候補の順が zenz で変わった（「あい」が「愛」でなく「あい」のまま、など）
+- 素で 3 回・zenz で 1 回、揺れなし
+- 分かったこと: D-Bus の口から `ClientSideInputPanel`（1<<39）を名乗っても fcitx5 は落とす（`SetSupportedCapability` を先に呼んでも cap は 0x12）。kimpanel は窓の役が `impanel2` を名乗ると、候補を知らせでなく窓の役の関数 `SetLookupTable` を呼んで渡し、頁の印（「1/8」）を札の無い頭の行に入れる
+- **残り**: 本物のデスクトップ（GNOME の Wayland の下線・候補の窓の位置・Electron・端末）は本人の環境で。手順は docs/FCITX5-TEST.md の 2 章（sudo で fcitx5 を入れる）
