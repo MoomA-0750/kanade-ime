@@ -18,6 +18,8 @@
 
 ## 2. 本物のデスクトップでの確認（本人が行う。sudo が要る）
 
+**2026-11-30 gco（Fedora 44・GNOME 50・Wayland、fcitx5 5.1.23 は本人が導入済み）での結果**: `fcitx5-devel` が無く sudo も使えないので、アドオンは podman の像で組んで `~/.local/share/kanade/fcitx5/` へ置いた。ログアウトはせず、`fcitx5 -d` を手で起こして `drive_dbus.py` を**ホストの fcitx5 に**向けたところ、D-Bus 13 の確かめがすべて通った（Rust エンジンはアドオンが起こした）。通らなかったのは Library の書き方だけ: `.so` を付けると fcitx5 が `kanade.so.so` を探すので、**Library は拡張子なし**（下の sed も直した）。未確認: GNOME の画面の候補の窓（kimpanel 拡張が gco に入っていない）、GTK の欄・Electron・端末、ロック画面のあと（Wayland の画面を操作する道具が無い）。後始末で fcitx5・エンジンは止めた。置いたもの（`~/.local/share/fcitx5`、`~/.local/share/kanade`、`~/.config/fcitx5/profile`）は消すだけで戻る。
+
 この PC（Fedora 44・GNOME 50・Wayland）には fcitx5 が入っていない。GNOME の既定は IBus なので、fcitx5 に切り替えると**ほかの入力方式の設定も変わる**（戻し方は下）。
 
 ### 入れる
@@ -38,7 +40,7 @@ cmake -S linux/fcitx5 -B "$(mktemp -d)/b"   # 組んだ場所を控える（以�
 cmake --build $B
 mkdir -p ~/.local/share/kanade/fcitx5 ~/.local/share/fcitx5/addon ~/.local/share/fcitx5/inputmethod
 cp $B/kanade.so ~/.local/share/kanade/fcitx5/
-sed "s|^Library=.*|Library=$HOME/.local/share/kanade/fcitx5/kanade.so|" linux/fcitx5/kanade-addon.conf > ~/.local/share/fcitx5/addon/kanade.conf
+sed "s|^Library=.*|Library=$HOME/.local/share/kanade/fcitx5/kanade|" linux/fcitx5/kanade-addon.conf > ~/.local/share/fcitx5/addon/kanade.conf
 cp linux/fcitx5/kanade.conf ~/.local/share/fcitx5/inputmethod/kanade.conf
 mkdir -p ~/.local/share/kanade/bin && ln -sf "$PWD/rust/target/release/kanade-engine" ~/.local/share/kanade/bin/kanade-engine
 ```
