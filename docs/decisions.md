@@ -1003,3 +1003,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 共通試験: 場面 `log-plain-direct` を足し、`log-switch-direct`・`log-emoji`・`logfuzz-*` の `before` が変わったので録り直した（Kotlin と Rust は同じ commit で直した。engine 374/374・log-json 583 行一致）
 - 戻し方: フロントの `plain` を `normal` に戻せば前の動き。`before` の直しは `flushDirectWord` で `remember32(run)` する所を `logDirectChar` の頭へ戻す
 - 未: `ctx`（フロントが渡す左の文）は欄の種類で絞っていない。`plain` の欄で前に打った合言葉がカーソルの左にあると `commit` の `ctx` に入りうる（fcitx5・mac は周りの文を渡す欄だけ）。Swift・Windows の C++ は文字列を替えただけで型チェック・コンパイルは未
+
+## 2026-11-30 push 前レビューの直し（2）: Kotlin の共通試験も辞書が無ければ失敗
+- 指摘: `GoldenTest.engineLayerReplaysOnBareEngine` は辞書（`KANADE_DICT_DIR`）が無いと本物の辞書の場面 78 を黙って飛ばして合格していた
+- 本人の決定: Rust と同じく失敗にそろえる。飛ばした数が 0 でなければ失敗（文に件数と docs/BUILD.md「共通試験の辞書」を出す）。辞書の用意の手順は BUILD.md に書いた
+- 確かめ: 辞書なしで `engine 層: 本物の辞書の場面 78 を流せない` で失敗、辞書ありで通過
+- `recordingIsStable` は辞書が無いと辞書の場面を比べないまま（engineLayer が落ちるので偽の合格にはならない）

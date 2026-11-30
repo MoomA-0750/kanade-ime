@@ -78,7 +78,7 @@ class GoldenTest {
         var skipped = 0
         for (line in lines("engine")) {
             val (scene, recorded) = GoldenEngine.parse(line)
-            // 本物の辞書の場面は辞書（KANADE_DICT_DIR）があるときだけ流す。飛ばした数は出す
+            // 本物の辞書の場面は辞書（KANADE_DICT_DIR）が要る。無ければ数えて、最後に失敗にする（Rust の golden check と同じ。黙って合格にしない）
             if (scene.dict.kind == "system" && (!GoldenSystem.available() || (scene.dict.reverse && !GoldenSystem.reconvAvailable()))) {
                 skipped++
                 continue
@@ -94,7 +94,7 @@ class GoldenTest {
             }
             scenes++
         }
-        if (skipped > 0) println("engine 層: 本物の辞書の場面 $skipped を飛ばした（KANADE_DICT_DIR が無い）")
+        assertEquals(0, skipped, "engine 層: 本物の辞書の場面 $skipped を流せない。KANADE_DICT_DIR に辞書を展開して指す（docs/BUILD.md「共通試験の辞書」）")
         assertTrue(scenes >= 319, "engine 層の場面が少ない: $scenes")
     }
 

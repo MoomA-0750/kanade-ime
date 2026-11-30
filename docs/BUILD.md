@@ -78,3 +78,20 @@ scripts/emu.sh adb shell ime set dev.mooma.kanade/.KanadeInputMethodService
 - 折りたたみの確かめ: `adb emu sensor set hinge-angle0 100` で半開き、`180` で平ら。横向きは `settings put system accelerometer_rotation 0` と `user_rotation 1`。折り目がアプリに届かないときは `cmd overlay enable com.android.internal.emulation.pixel_10_pro_fold`（Kanade_Fold は切れていた）
 - 画面は `scripts/emu.sh shot <file.png>` で撮れる（半分の大きさの `-s.png` も作る）。画面要素を文字で探して押すのは `scripts/ui.sh tap <文字列>`
 - 起動が長く続いたエミュレータは `input_method` などのサービスが消えた状態になることがある（`cmd: Can't find service`）。`adb emu kill` して起動し直す。起動直後は SystemUI の ANR が出ることがあり、`am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS` で閉じる
+
+## 共通試験の辞書（KANADE_DICT_DIR）
+
+Kotlin の `:desktop:test`（`GoldenTest`）と Rust の `cargo test`・`kanade-tool golden check` は、本物の辞書の場面（`testdata/golden/engine-system.jsonl`・`engine-reconv.jsonl`）を流すために辞書が要る。無いと、どちらも流せない場面の数を出して**失敗する**（黙って飛ばさない）。
+
+```bash
+export JAVA_HOME=$HOME/.local/opt/jdk-21.0.12.1+1
+./gradlew :app:prepareKanadeAssets          # 初回だけ。Mozc の辞書を .cache/ に取って app/build/generated/kanadeAssets に .kgz を作る
+D=$(mktemp -d) && scripts/rust-dict-prepare.sh "$D"   # .kgz を展開（system.kdic・connection.kcon・reverse.kdic・pos.kpos・各 .ksym）
+export KANADE_DICT_DIR=$D
+./gradlew :core:test :desktop:test
+(cd rust && cargo test)
+```
+
+- `GoldenSystem` は辞書の `sha256` を記録と比べ、違えば失敗する（辞書を作り直したら `golden record` で録り直す）
+- 展開先は一時フォルダでよい（消えたら作り直す）。Gradle は環境変数を入力に数えないので、辞書を指し直したあとに流し直すときは `--rerun-tasks` か `:desktop:cleanTest` を付ける
+
