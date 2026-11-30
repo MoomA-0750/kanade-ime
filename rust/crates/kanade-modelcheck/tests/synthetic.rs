@@ -202,3 +202,22 @@ fn tokens_rules() {
     std::fs::write(&p, b"a 0\n\xff 1\n").unwrap();
     assert!(check_tokens(&p).is_err());
 }
+
+/// 長さの欄が u64 の上限近くでも、足し算があふれて無限ループ・panic にならず誤りで返る
+#[test]
+fn onnx_length_overflow_is_an_error() {
+    let mut b = vec![0x0a];
+    // varint で 2^64-11
+    let mut v: u64 = u64::MAX - 10;
+    loop {
+        let byte = (v & 0x7f) as u8;
+        v >>= 7;
+        if v == 0 {
+            b.push(byte);
+            break;
+        }
+        b.push(byte | 0x80);
+    }
+    b.extend_from_slice(&[0, 0, 0, 0]);
+    assert!(check_onnx_bytes(&b).is_err());
+}

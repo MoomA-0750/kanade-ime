@@ -73,7 +73,7 @@ impl ModelJob {
     }
 
     fn model_bytes(&self) -> u64 {
-        self.files().iter().skip(1).filter_map(|p| std::fs::metadata(p).ok()).map(|m| m.len()).sum()
+        self.files().iter().skip(1).filter_map(|p| std::fs::metadata(p).ok()).fold(0u64, |a, m| a.saturating_add(m.len()))
     }
 
     /// 形の検査（kanade-modelcheck）
@@ -149,11 +149,16 @@ impl ModelGuard {
                 return if *ok { Ok(()) } else { Err(format!("前に確かめて通らなかった: {why}")) };
             }
         }
+        // 子を起こせない・時間切れ・待てない、は一時的な失敗かもしれないので覚えない（次の起動でやり直す）
+        let mut remember = true;
         let result = job.check_format().map_err(|e| format!("形が壊れている: {e}")).and_then(|()| match &self.exe {
-            Some(exe) => self.probe(exe, job),
+            Some(exe) => self.probe(exe, job).map_err(|(why, keep)| {
+                remember = keep;
+                why
+            }),
             None => Ok(()),
         });
-        if let (Some(k), Some(_)) = (key, &self.exe) {
+        if let (Some(k), Some(_), true) = (key, &self.exe, remember) {
             let mut book = self.read();
             book.insert(k, (result.is_ok(), result.clone().err().unwrap_or_default()));
             self.write(&book);
@@ -189,7 +194,8 @@ impl ModelGuard {
         }
     }
 
-    fn probe(&self, exe: &Path, job: &ModelJob) -> Result<(), String> {
+    /// Err は（理由, 覚えてよいか）
+    fn probe(&self, exe: &Path, job: &ModelJob) -> Result<(), (String, bool)> {
         let started = Instant::now();
         let mut cmd = Command::new(exe);
         cmd.arg("probe").args(job.args()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -197,7 +203,7 @@ impl ModelGuard {
         {
             use std::os::unix::process::CommandExt;
             // 壊れた寸法で巨大な確保をしても PC 全体を巻き込まないよう、子の仮想メモリに上限を付ける
-            let limit = (2u64 << 30) + 4 * job.model_bytes();
+            let limit = (2u64 << 30).saturating_add(job.model_bytes().saturating_mul(4));
             // SAFETY: fork の後・exec の前に setrlimit を呼ぶだけ（async-signal-safe）
             unsafe {
                 cmd.pre_exec(move || {
@@ -215,10 +221,10 @@ impl ModelGuard {
             // 窓の無いエンジンから起こすので、子のコンソールの窓を出さない（CREATE_NO_WINDOW）
             cmd.creation_flags(0x0800_0000);
         }
-        let mut child = cmd.spawn().map_err(|e| format!("試し読みの子を起こせない: {e}"))?;
+        let mut child = cmd.spawn().map_err(|e| (format!("試し読みの子を起こせない: {e}"), false))?;
         // Windows: 子を、メモリの上限つきの Job object に入れる（起こした直後に入れるので、入る前のわずかな間は上限が無い）
         #[cfg(windows)]
-        let _job = windows_job::limit(&child, (2u64 << 30) + 4 * job.model_bytes());
+        let _job = windows_job::limit(&child, (2u64 << 30).saturating_add(job.model_bytes().saturating_mul(4)));
         let tail = |r: Option<Box<dyn Read + Send>>| {
             std::thread::spawn(move || {
                 let mut buf = Vec::new();
@@ -248,7 +254,7 @@ impl ModelGuard {
                     break None;
                 }
                 Ok(None) => std::thread::sleep(Duration::from_millis(20)),
-                Err(e) => return Err(format!("試し読みの子を待てない: {e}")),
+                Err(e) => return Err((format!("試し読みの子を待てない: {e}"), false)),
             }
         };
         let out = String::from_utf8_lossy(&out.join().unwrap_or_default()).into_owned();
@@ -256,14 +262,14 @@ impl ModelGuard {
         let last = |s: &str| s.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").chars().take(300).collect::<String>();
         let ms = started.elapsed().as_millis();
         let result = match status {
-            None => Err(format!("試し読みが {} 秒で終わらない", self.timeout.as_secs())),
+            None => Err((format!("試し読みが {} 秒で終わらない", self.timeout.as_secs()), false)),
             Some(s) if s.success() && out.lines().any(|l| l == "probe ok") => Ok(()),
             Some(s) => {
                 let why = if out.contains("probe ng") { last(&out) } else { last(&err) };
-                Err(format!("試し読みで失敗（{}）: {why}", describe(s)))
+                Err((format!("試し読みで失敗（{}）: {why}", describe(s)), true))
             }
         };
-        (self.log)(&format!("{} の試し読み {ms}ms: {}", job.args()[0], result.as_ref().map_or_else(|e| e.as_str(), |()| "ok")));
+        (self.log)(&format!("{} の試し読み {ms}ms: {}", job.args()[0], result.as_ref().map_or_else(|e| e.0.as_str(), |()| "ok")));
         result
     }
 }

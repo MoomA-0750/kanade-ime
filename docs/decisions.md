@@ -1136,3 +1136,7 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
   - Windows: 子は CREATE_NO_WINDOW で起こし、Job object（JOB_OBJECT_LIMIT_PROCESS_MEMORY・KILL_ON_JOB_CLOSE）でメモリに上限を付ける（起こした直後に入れるので、入る前のわずかな間は上限が無い）。win-vm（`C:\bld\kanade-guard`）で kanade-dict・kanade-modelcheck・kanade-server の試験が全部合格（子の abort・返らない・64GiB の確保が上限で止まる、を含む）。本物のモデルでの試し読みは VM では未（モデルとネイティブが VM に無い）
   - Windows で揺れた試験: 全体で走らせると初回の子の起動が 3 秒を超えた（Defender の走査と見る）→ 返らない子の確かめだけ 3 秒、ほかは 60 秒。作り物の形の試験はファイルを書かずメモリ上で回す（VM で 49 秒 → 0.06 秒）
   - 残り: Kotlin（JNI）の版は同じ穴が残る。試し読みに通ったモデルの推論の途中の落ち（重みだけ壊れたとき）は拾わない
+
+## 2026-12-01 CR②（壊れたモデル対策のレビュー）の直しと残し
+- 直した: ONNX の長さの足し算のあふれ（15 バイトで検査が無限ループ。checked_add、試験 `onnx_length_overflow_is_an_error`）、GGUF の先行確保に上限（4096 件から育てる）、unix の子のメモリ上限の計算を saturating に、**子を起こせない・時間切れ・待てないは `model-check.tsv` に覚えない**（一時的な失敗で永久に ng になるのを防ぐ。戻し方: `modelguard.rs` の `remember` を常に true に）
+- 残した（仮決定。本人の判断待ち）: 「probe ok」の後に終わりで落ちる子は今のまま ng を覚える／検査後の差し替え（TOCTOU）と「開いています」の印／キーに inode・ctime を足す／unix の孤児の子（PR_SET_PDEATHSIG）／mmap の辞書の書き換え。時間切れを覚えないので、返らないモデルは起動のたびに 180 秒かかる（作業のスレッドの中）

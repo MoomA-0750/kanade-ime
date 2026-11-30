@@ -216,7 +216,7 @@ fn gguf(s: &mut Src) -> Result<()> {
             if n > s.left() / 8 {
                 return Err(format!("語彙の数 {n} が大きすぎる"));
             }
-            let mut seen = HashSet::with_capacity(n as usize);
+            let mut seen = HashSet::with_capacity((n as usize).min(4096));
             for i in 0..n {
                 if !seen.insert(gguf_string(s)?) {
                     return Err(format!("語彙の {i} 番が前の語と同じ"));
@@ -226,7 +226,7 @@ fn gguf(s: &mut Src) -> Result<()> {
             gguf_value(s, ty, 0)?;
         }
     }
-    let mut infos = Vec::with_capacity(n_tensors as usize);
+    let mut infos = Vec::with_capacity((n_tensors as usize).min(4096));
     let mut names = HashSet::new();
     for _ in 0..n_tensors {
         let name = gguf_string(s)?;
@@ -439,7 +439,7 @@ fn onnx(s: &mut Src) -> Result<()> {
     }
     s.seek(at)?;
     let mut nodes = 0u64;
-    proto_fields(s, at + len, |_, field, wire, _| {
+    proto_fields(s, at.checked_add(len).ok_or("ONNX の graph の長さがおかしい")?, |_, field, wire, _| {
         if field == 1 && wire == 2 {
             nodes += 1;
         }
@@ -484,12 +484,12 @@ fn proto_fields(s: &mut Src<'_>, end: u64, mut f: impl FnMut(&mut Src<'_>, u64, 
             5 => 4,
             _ => return Err(format!("protobuf の型 {wire} を読まない（{} バイト目）", s.pos)),
         };
-        if s.pos + len > end {
+        let next = s.pos.checked_add(len).filter(|&e| e <= end);
+        let Some(next) = next else {
             return Err(format!("欄 {field} の長さ {len} が残りを超える（途中で切れている）"));
-        }
-        let at = s.pos;
+        };
         f(s, field, wire, len)?;
-        s.seek(at + len)?;
+        s.seek(next)?;
     }
     if s.pos != end {
         return Err("欄の終わりがずれている".into());
