@@ -57,8 +57,8 @@ impl VoiceSink for kanade_host::Host {
 pub trait Slots: Send {
     /// 選んだもの（無ければ既定）を読んで返す
     fn get(&mut self, english: bool, chosen: VoiceFinal) -> Option<&mut dyn FinalRecognizer>;
-    /// 読んであれば返す（読まない）
-    fn loaded(&mut self, english: bool) -> Option<&mut dyn FinalRecognizer>;
+    /// 読んであれば返す（読まない）。読んだモデルも返す
+    fn loaded(&mut self, english: bool) -> Option<(VoiceFinal, &mut dyn FinalRecognizer)>;
     fn unload(&mut self);
     fn is_loaded(&self) -> bool;
     /// 記録に出す、最後に読んだモデル
@@ -937,9 +937,18 @@ fn partial_loop(sh: &Shared, mut reazon: Box<dyn PartialRecognizer>, rx: Receive
         let pcm = rec.tail(PARTIAL_MAX_SAMPLES);
         let text = catch_unwind(AssertUnwindSafe(|| {
             if rec.english {
-                // 確定のモデルを、今読んであれば使う（読まない・待たない。V7）
-                let mut s = sh.slots.try_lock().ok()?;
-                s.loaded(true)?.transcribe(&pcm)
+                // 確定のモデルを、今読んであれば使う（読まない・待たない。V7）。whisper は遅いので使わない
+                // （設定を whisper から替えた直後は、読み直すまで whisper が残っている）。落ちて錠が毒になっても戻す
+                let mut s = match sh.slots.try_lock() {
+                    Ok(g) => g,
+                    Err(std::sync::TryLockError::Poisoned(e)) => e.into_inner(),
+                    Err(std::sync::TryLockError::WouldBlock) => return None,
+                };
+                let (model, r) = s.loaded(true)?;
+                if model.kind == Kind::Whisper {
+                    return None;
+                }
+                r.transcribe(&pcm)
             } else {
                 reazon.recognize(&pcm)
             }

@@ -34,11 +34,12 @@ typedef struct kw_bytes {
 } kw_bytes;
 
 KW_API uint32_t kw_abi_version(void);
-/* path は UTF-8（終わりの NUL は要らない）。読めなければ NULL */
+/* path は UTF-8（終わりの NUL は要らない）。threads が 1 未満なら 1。読めなければ NULL */
 KW_API kw *kw_init(const uint8_t *path, size_t path_len, int32_t threads);
 KW_API void kw_free(kw *w);
 KW_API void kw_cancel(kw *w);
-/* 16kHz・モノラル・-1〜1 の音声を文字にする。language（空なら ja）・prompt（空なら手本なし）は UTF-8 */
+/* 16kHz・モノラル・-1〜1 の音声を文字にする。language（空なら ja）・prompt（空なら手本なし）は UTF-8。
+   戻り値: 0 成功（out は空なら ptr が NULL）・1 中断か失敗・-1 引数の誤り（n が INT_MAX を超えるときも）・-2 例外か確保の失敗 */
 KW_API int32_t kw_transcribe(kw *w, const float *pcm, size_t n, const uint8_t *language, size_t language_len,
                              const uint8_t *prompt, size_t prompt_len, kw_bytes *out);
 KW_API void kw_bytes_free(kw_bytes bytes);

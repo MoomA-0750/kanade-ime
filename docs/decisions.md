@@ -1076,3 +1076,16 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - `serve` に音声を付けた（Kotlin は必ず付ける）。録音は今は「開けない口」なので F12・`voice toggle` は「マイクを使えません」を出す（Kotlin でマイクが無い PC と同じ）。設定（`voice_final` など）の取り付けは手順 5
 - `voice --listen <wav> [待ちms] [--fast]`: Kotlin の `voice --listen` の写し（同じプロセスの偽の DLL で、入った文と `voiceaction`・`voicestate` を出す）。`--fast` は wav を待たずに流し、後ろに無音 2 秒を足して止まる。区切りは音の長さで数えるので入る文は実時間と同じになる見込み（比べた結果は RUST-PHASE3B.md）
 - 試験 `kanade-server/tests/desktop_voice.rs`（本物の Host・VoiceSession に偽のマイク・偽の確定のモデル）6 本: 長押しで 1 文／panic を 3 回に 1 回混ぜても区切りの答えが順に届き詰まらない／認識の途中で blur・切断しても古い文が入らない／close は 1.1 秒以内で、その後は何も届かずマイクも閉じている／開くのに 0・900・1100ms・返らない（Off なら必ず閉じている、返らない間の次の start は待たない）／種 3 つ×300 操作の嵐で固まらずマイクが閉じる。3 回続けて通る。壊すと落ちること: 開けた側が負けても閉じない → 開く時間の試験が落ちる、認識の `catch_unwind` を外す → 区切りの試験が落ちる
+
+## 2026-12-01 CR①（change-reviewer）: 音声の FFI
+- 結論は「直してから push」。直したもの:
+  1. sherpa の版を確かめていなかった（設計 1 章にあるのに抜けていた）。`gen-sherpa-sys.sh` に `SherpaOnnxGetVersionStr` と `--dynamic-link-require-all` を足して `sherpa_sys.rs` を作り直し、`Sherpa::open` で版が `1.13.8` でなければ誤り。使う関数が欠けたライブラリも開く時点で誤り（前は呼んだときに panic）。試験: libc を開くと誤り
+  2. sherpa のライブラリを閉じていた（設計は閉じない）。whisper と同じく一度開いたら `Box::leak` で持ち続け、別のパスなら誤り。`ReazonPartial` と `Models` が別々に持っていた分も 1 つになった
+  4. Windows で依存の onnxruntime.dll を同じフォルダから探さず、System32 の別の版を拾いうる → Windows だけ `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS` で開く。`cargo check --target x86_64-pc-windows-gnu` で組めることだけ確かめた（動かすのは win-vm）
+  5. 英語の途中の文字が、読んであるモデルの種類を見ずに使っていた（設定を whisper から替えた直後に whisper が 600ms ごとに走る）→ `Slots::loaded` がモデルも返し、whisper なら使わない。錠が毒になったら戻す
+  7. `kw_init` は threads が 1 未満なら 1、`kw_transcribe` は n が INT_MAX を超えたら -1。戻り値の意味を `whisper_capi.h` に書いた。layout の試験に `transducer`・`nemo_ctc`・`sense_voice` の位置と model の大きさを足した
+- 直していないもの:
+  3. 壊れたモデル（途中で切れた .onnx など）で、C++ の例外や abort で落ちうる。`is_ready` はファイルが有るかしか見ない。Kotlin（JNI）も同じ見込み（未確認）。大きさか sha をカタログに持って比べるかは本人に聞く（確認一覧）
+  6. whisper の中断（`WhisperCancel`）はつないでいない。`DesktopVoice::close` は長い whisper（kotoba は 1 本 1〜3 分）を止められず時間切れで放置し、serve は `_exit` で終える。つなぐときは旗を下ろす時点（transcribe の頭）と競る形を直す（回の番号で比べる）
+  7 の残り: Linux の .so が `kw_core::*` も外に出す（害なし）、`kw_transcribe` の負の戻り値を Rust が記録に残さない（`None` にまとめる）
+- 確かめ: ReazonSpeech の wav 3 つが Kotlin と一致のまま（新しい読み込みで）、whisper の一致は下の HANDOFF の数。`cargo test --workspace`・clippy 無警告

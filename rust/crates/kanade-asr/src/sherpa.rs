@@ -5,8 +5,11 @@
 
 use crate::sherpa_sys as sys;
 use std::ffi::{c_char, CStr, CString};
-use std::path::Path;
-use std::sync::{Arc, Mutex};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+/// 使う版（`SherpaOnnxGetVersionStr` がこれでなければ開かない。構造体の並びは版で変わる）
+pub const VERSION: &str = "1.13.8";
 
 pub const SAMPLE_RATE: i32 = 16000;
 /// 音声がいきなり始まると前を落とすことがあるので、前後に足す無音（0.5 秒）
@@ -42,19 +45,61 @@ pub enum ModelKind {
     SenseVoice,
 }
 
-/// 開いた共有ライブラリ（認識器どうしで共有する）
-#[derive(Clone)]
+/// 開いた共有ライブラリ（認識器どうしで共有する）。一度開いたら閉じない（zenz・whisper と同じ。onnxruntime を外すと落ちうる）
+#[derive(Clone, Copy)]
 pub struct Sherpa {
-    lib: Arc<sys::SherpaOnnxLib>,
+    lib: &'static sys::SherpaOnnxLib,
+}
+
+static LOADED: Mutex<Option<(&'static Path, &'static sys::SherpaOnnxLib)>> = Mutex::new(None);
+
+/// 共有ライブラリを開く。Windows は依存する onnxruntime.dll を同じフォルダから探す（System32 の別の版を拾わない）
+fn load_library(path: &Path) -> Result<libloading::Library, libloading::Error> {
+    #[cfg(windows)]
+    {
+        use libloading::os::windows::{Library, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR};
+        // SAFETY: 初期化は sherpa-onnx の全体の状態を作るだけ
+        unsafe { Library::load_with_flags(path, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS) }.map(Into::into)
+    }
+    #[cfg(not(windows))]
+    {
+        // SAFETY: 同上
+        unsafe { libloading::Library::new(path) }
+    }
 }
 
 impl Sherpa {
-    /// `libsherpa-onnx-c-api.{so,dylib}`（onnxruntime は同じフォルダ。RPATH か `LD_LIBRARY_PATH` で見つかること）を開く
+    /// `libsherpa-onnx-c-api.{so,dylib}`（onnxruntime は同じフォルダ。RPATH か `LD_LIBRARY_PATH` で見つかること）を開く。
+    /// 2 回目からは開いたものを返す（別のパスなら誤り）。使う関数が欠けている・版が [`VERSION`] でなければ誤り
     pub fn open(path: impl AsRef<Path>) -> Result<Self, SherpaError> {
-        // SAFETY: 版を固定した共有ライブラリを、c-api.h から作った型で呼ぶ
-        let lib = unsafe { sys::SherpaOnnxLib::new(path.as_ref()) }
-            .map_err(|e| SherpaError::Load(e.to_string()))?;
-        Ok(Sherpa { lib: Arc::new(lib) })
+        let path = path.as_ref();
+        let mut slot = LOADED.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some((p, lib)) = *slot {
+            if p != path {
+                return Err(SherpaError::Load(format!("{} を開いている（{} は開けない）", p.display(), path.display())));
+            }
+            return Ok(Sherpa { lib });
+        }
+        let library = load_library(path).map_err(|e| SherpaError::Load(e.to_string()))?;
+        // SAFETY: 使う関数が全部あることを from_library が確かめる（--dynamic-link-require-all）。型は c-api.h から作った
+        let lib = unsafe { sys::SherpaOnnxLib::from_library(library) }.map_err(|e| SherpaError::Load(e.to_string()))?;
+        // SAFETY: 引数のない関数。返る文字列は静的
+        let v = unsafe {
+            let p = lib.SherpaOnnxGetVersionStr();
+            if p.is_null() {
+                String::new()
+            } else {
+                cstr_lossy(p)
+            }
+        };
+        if v != VERSION {
+            // 並びの違う構造体を渡さないよう、使わずに閉じる（まだ何も作っていない）
+            return Err(SherpaError::Load(format!("版が違う: {v}（期待は {VERSION}）")));
+        }
+        let lib: &'static sys::SherpaOnnxLib = Box::leak(Box::new(lib));
+        let p: &'static Path = Box::leak(PathBuf::from(path).into_boxed_path());
+        *slot = Some((p, lib));
+        Ok(Sherpa { lib })
     }
 
     pub fn recognizer(
@@ -127,7 +172,7 @@ impl Sherpa {
             return Err(SherpaError::Create);
         }
         Ok(SherpaRecognizer {
-            lib: self.lib.clone(),
+            lib: self.lib,
             rec: Mutex::new(RecPtr(rec)),
         })
     }
@@ -139,7 +184,7 @@ unsafe impl Send for RecPtr {}
 
 /// 認識器。`recognize` は錠で 1 つずつ（Kotlin の `@Synchronized`）。Drop で解放する
 pub struct SherpaRecognizer {
-    lib: Arc<sys::SherpaOnnxLib>,
+    lib: &'static sys::SherpaOnnxLib,
     rec: Mutex<RecPtr>,
 }
 
@@ -222,6 +267,20 @@ mod tests {
             std::mem::offset_of!(sys::SherpaOnnxOfflineModelConfig, model_type),
             120
         );
+        // 使う欄（gcc の offsetof で測った値。CR①）
+        assert_eq!(std::mem::offset_of!(sys::SherpaOnnxOfflineModelConfig, transducer), 0);
+        assert_eq!(std::mem::offset_of!(sys::SherpaOnnxOfflineModelConfig, nemo_ctc), 32);
+        assert_eq!(std::mem::offset_of!(sys::SherpaOnnxOfflineModelConfig, sense_voice), 152);
+        assert_eq!(std::mem::size_of::<sys::SherpaOnnxOfflineModelConfig>(), 504);
+    }
+
+    /// sherpa でない共有ライブラリは、使う関数が欠けているので開く時点で誤り（呼んだときに panic しない。CR①）
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn other_library_is_an_error() {
+        let libc = ["/lib64/libc.so.6", "/lib/x86_64-linux-gnu/libc.so.6", "/usr/lib/libc.so.6"].into_iter().find(|p| Path::new(p).exists());
+        let Some(libc) = libc else { return };
+        assert!(matches!(Sherpa::open(libc), Err(SherpaError::Load(_))));
     }
 
     #[test]

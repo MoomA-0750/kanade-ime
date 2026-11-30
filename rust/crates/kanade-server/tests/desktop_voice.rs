@@ -124,8 +124,8 @@ impl Slots for FakeSlots {
         self.loaded = true;
         Some(&mut self.rec)
     }
-    fn loaded(&mut self, _english: bool) -> Option<&mut dyn FinalRecognizer> {
-        self.loaded.then_some(&mut self.rec as &mut dyn FinalRecognizer)
+    fn loaded(&mut self, _english: bool) -> Option<(VoiceFinal, &mut dyn FinalRecognizer)> {
+        self.loaded.then_some((kanade_voice::catalog::PARAKEET_EN, &mut self.rec as &mut dyn FinalRecognizer))
     }
     fn unload(&mut self) {
         self.loaded = false;

@@ -4,6 +4,7 @@
 
 #include "whisper_core.h"
 
+#include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <string>
@@ -31,7 +32,7 @@ KW_API uint32_t kw_abi_version(void) { return KW_ABI_VERSION; }
 
 KW_API kw *kw_init(const uint8_t *path, size_t path_len, int32_t threads) {
     try {
-        kw_core::Whisper *w = kw_core::init(bytes_of(path, path_len), threads);
+        kw_core::Whisper *w = kw_core::init(bytes_of(path, path_len), threads < 1 ? 1 : threads);
         if (!w) return nullptr;
         return new kw{w};
     } catch (...) {
@@ -51,7 +52,7 @@ KW_API void kw_cancel(kw *h) {
 
 KW_API int32_t kw_transcribe(kw *h, const float *pcm, size_t n, const uint8_t *language, size_t language_len,
                              const uint8_t *prompt, size_t prompt_len, kw_bytes *out) {
-    if (!h || !out || (n > 0 && !pcm)) return kBadInput;
+    if (!h || !out || (n > 0 && !pcm) || n > static_cast<size_t>(INT_MAX)) return kBadInput;
     out->ptr = nullptr;
     out->len = 0;
     try {
