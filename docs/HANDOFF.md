@@ -1,4 +1,20 @@
-# 引き継ぎ（今の状態、2026-12-01・3b の手順 0・1・2（kanade-voice の session 以外）が済み。次は手順 3: session・host の差し込み。Opus 向き）
+# 引き継ぎ（今の状態、2026-11-30 深夜・push 前レビュー（change-reviewer）の指摘 1〜6 と Windows の VM の 3 件を直して commit 済み。push は本人の了承待ち）
+
+## 今回の区切り（push 前レビューの直し。2026-11-30）
+本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
+- 1（de03754）入力欄の種類 `plain`（秘密の印が無いだけ）を足し、そこでは日本語オフの語（direct）を記録しない。fcitx5・macOS は秘密でなければ plain、Windows は文の InputScope があるときだけ normal。normal の欄でも捨てた鍵に見える語が `switch` の `before` に残っていたのも直した。場面 `log-plain-direct`（hunter22・小文字だけ）
+- 2（e47e299）Kotlin の `GoldenTest` も辞書が無ければ失敗（78 場面）。辞書の用意は docs/BUILD.md「共通試験の辞書」
+- 3（7b75086）見本の録り直しは `./gradlew :core:recordVectors :desktop:recordVectors` だけ。ふだんの test で `KANADE_RECORD` があれば失敗。行数の比較を足した
+- 4（50f2b16）ソケット: XDG_RUNTIME_DIR が無ければ `<TMPDIR か /tmp>/kanade-<uid>/engine.sock`（0700 を作って確かめ、だめなら起動失敗。ソケットは 0600。fcitx5 もフォルダーが自分専用でなければつながない）。Windows は admin を `admin.sock`（AppContainer に開かない）だけで受ける。ALL APPLICATION PACKAGES は外せない（理由は decisions.md）
+- 5（6f25ec9）落ちた行は engine.log に種類名と長さだけ（`redact`）
+- 6（81c1652）`focus 1` で前の欄の左右の文脈を捨てる。場面 `host-ctx-focus`
+- 本人の追加（272a6cd・f6b7f05）: socket の試験を Windows でも組めるように（unix 専用は 2 つだけ）、voice_final の既定（Windows は whisper-small が正しい。一致試験は parakeet にそろえる）、`.gitattributes` は `testdata/** -text`（`eol=lf` だと CR を含む見本を壊すため。decisions.md）、llama の版の取り違え
+- 確かめ: Kotlin `:core:test :desktop:test`（辞書つき）通過、Rust `cargo test` 151 件・clippy 無警告、`golden check` は engine 374/374・host 208/208・log-json 583 行一致。**Windows の VM（win-vm、`C:\bld\kanade-review`）で `cargo test --workspace` は zenz のモデルが無い 1 件以外すべて合格**、TSF の DLL・設定の画面（C#）も組めた。mac の Swift は型チェック通過。fcitx5 は podman で組めた。Qt の設定の画面（store.cpp）は組んでいない
+- 各 OS のフロントの送り方（調べた結果。直すのは別の区切り）:
+  - field: fcitx5・macOS・Windows とも `focus 1` の直後に必ず field を送る（Windows はつなぎ直した直後だけ次のキーで送る）。Android は onStartInput で決める
+  - ctx: どのフロントも focus のときには送らず、入力を始めるキー（変換中でない押し下げ）のたびに送る。fcitx5 はアプリが SurroundingText を持つときだけ、Windows は日本語オンのときだけ・選択を読めないと送らない、**macOS は左右とも空なら送らない**（同じ欄で文を全部消すと前の文脈が残る。空でも送るように直すのが次の候補）。欄が替わったときは今回の直しでエンジン側が捨てる
+  - 未: `plain` の欄でも `commit` の `ctx`（フロントが渡す左の文）は記録する。印の無いパスワード欄の左に前に打った合言葉があると入りうる（decisions.md 直し（1）の「未」）
+
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -35,6 +51,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／未計測 2 つ（上）／本物の GNOME での確かめ（本人待ち）
 
 ## 次にやること
+0. push は本人の了承の後（取りまとめ役が伝える）。了承が出たら、レビューの直し（de03754〜f6b7f05）を含めて push する
 1. （済）3b 手順 1: kanade-asr。結果は下の「3b 手順 1 の結果」
 2. （済）3b 手順 2: kanade-voice の session 以外。結果は下の「3b 手順 2 の結果」
 3. 手順 3（session・host の差し込み・`host-voice.jsonl` 全件一致。**ここは Opus 向き**。2 章と 4.2 を読む）→ F2 → 手順 4…
@@ -66,7 +83,8 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 作業のスレッドの zenz のスレッド数の既定は `jobs::default_threads()`（min(2, CPU 数)・`KANADE_ZENZ_THREADS`）。server が使う（手順 4）
 
 ## 本人の判断待ち
-- 関門A の仮決定の追認（条件つきで越えた）、push（未 push の commit が多数。bd2fd0f の後すべて。db1a454 の入力の記録のコードを含むので、push の前に change-reviewer で見る）
+- 関門A の仮決定の追認（条件つきで越えた）、push（未 push の commit が多数。bd2fd0f の後すべて。change-reviewer の指摘は 2026-11-30 に直した＝上の「今回の区切り」）
+- レビューの直しの仮決定: `plain` で Linux・mac は日本語オフの語を記録しなくなる／`.gitattributes` を `eol=lf` でなく `-text` にした／Windows の admin を `admin.sock` に分けた（Windows の実機・VM でまだ動かしていない＝設定の画面の取り込み・書き出しを確かめる）
 - 前からのもの: 聞き続けるモードの仮決定5つ・レビューの判断4つ・cramshell で pkg を試した結果・Release・tap（前の引き継ぎの全文は git の 8fb2b4b の docs/HANDOFF.md）。入力の記録は個人の内容を扱うので、push の前に change-reviewer で見る
 - 本物の GNOME で fcitx5 → Rust エンジンを試す（sudo で fcitx5 を入れる。docs/FCITX5-TEST.md の 2 章。確認一覧 2026-11-30/kanade-ime-5e5ccbed.md）
 
