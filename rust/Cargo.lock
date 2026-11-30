@@ -239,6 +239,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "kanade-asr"
+version = "0.1.0"
+dependencies = [
+ "libloading",
+]
+
+[[package]]
 name = "kanade-convert"
 version = "0.1.0"
 dependencies = [
@@ -331,6 +338,7 @@ version = "0.1.0"
 name = "kanade-tool"
 version = "0.1.0"
 dependencies = [
+ "kanade-asr",
  "kanade-convert",
  "kanade-dict",
  "kanade-engine",
@@ -339,7 +347,6 @@ dependencies = [
  "kanade-log",
  "kanade-server",
  "kanade-text",
- "libloading",
  "serde_json",
  "sha2",
 ]

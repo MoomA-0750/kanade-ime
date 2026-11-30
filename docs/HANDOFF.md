@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b の F1（Fable 審査）と手順 0（Kotlin の見本）が済み。次は手順 1: kanade-asr）
+# 引き継ぎ（今の状態、2026-12-01・3b の手順 0・手順 1（kanade-asr）が済み。次は手順 2: kanade-voice の session 以外）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -35,10 +35,13 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／未計測 2 つ（上）／本物の GNOME での確かめ（本人待ち）
 
 ## 次にやること
-1. **3b 手順 1（脇 A）**: 新 kanade-asr（`sherpa`・`sherpa_sys`。bindgen は版固定の c-api.h 1.13.8 から一度作って commit）。1.13.8 の C API を開き、ReazonSpeech で wav を文字に（probe は済・a0fdff3）。kanade-tool の probe を asr 経由に。この PC と `ssh mac` で Kotlin の `voice --reazon` と同じ文字。どれかの OS で通らなければ本人に「音声だけ Kotlin に残すか、フェーズ 3 を止めるか」を聞く。手順は設計 5 章
+1. （済）3b 手順 1: kanade-asr。結果は下の「3b 手順 1 の結果」
 2. 手順 2（kanade-voice の session 以外。`testdata/voice` の全件一致＋VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写し）→ 手順 3（session・host の差し込み・`host-voice.jsonl` 全件一致。**ここは Opus 向き**。2 章と 4.2 を読む）→ F2 → 手順 4…
 3. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
 4. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 3b 手順 1 の結果（2026-12-01）
+- 新 `kanade-asr`（`sherpa_sys` は bindgen で作って commit・`sherpa` は安全な包み）。ReazonSpeech の wav 3 つが **Kotlin と Linux・mac で完全一致**（`crates/kanade-asr/tests/reazon.rs`。環境変数があるときだけ走る）。kanade-tool の probe は asr 経由。構造体の大きさの試験つき。詳細は docs/RUST-PHASE3B.md・decisions.md。未: Windows・nemo 系と SenseVoice の Kotlin との一致（モデルが手元に無い）。無音の幻聴「いい」は voice の isSilent の役目（手順 2）
 
 ## 3b 手順 0 の結果（2026-12-01）
 - F1 の指摘 8 点を設計 2 章・4.2 に反映（decisions.md）。見本は `testdata/voice/`、音声の場面は `testdata/golden/host-voice.jsonl`（86 場面）。Rust の `golden check` は voice 欄を未対応に数える（host 207・engine 373・log-json 575 は不変、未対応 110）。Kotlin の `:core:test :desktop:test` 通過。詳細は docs/RUST-PHASE3B.md・docs/GOLDEN.md

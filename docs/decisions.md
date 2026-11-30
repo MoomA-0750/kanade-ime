@@ -979,3 +979,10 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - **判断 (a)〜(i) と新しい (j) は推しで仮決定**（すべて戻せる）。(j) 長押しの答えが届いたとき Kotlin は `activate` せずに `engine.commitAll()` を呼び、その命令を録音を始めたつなぎへ送る（別のアプリで打っている途中なら打ちかけの文字が移る）。(c) と同じく写して記録する。直すなら Kotlin と Rust を同時に直して録り直す
 - **手順 0 の成果物**: `testdata/voice/`（部品の見本 12 ファイル。core の `VoiceVectorsTest`・desktop の `VoiceCatalogVectorsTest`）と、整数の式の試験用の音 `TestSignal`（長さは 64bit で計算。200 秒の雑音で Int が溢れたため）、`testdata/golden/host-voice.jsonl`（86 場面。`GoldenVoice.kt`）。既存の golden・settings の見本は git diff で不変。`GoldenTest` に「何も答えない偽の音声を付けても既存の場面は同じ」を足した
 - 見本の `VoiceFinal.of` の既定は OS で変わる（Linux で録った）。効果音は Kotlin がバイトで再現を確かめ、Rust は各標本の差 1 以内（(f)）
+
+## 2026-12-01 3b 手順 1: kanade-asr（sherpa の本実装）
+- bindgen は `--dynamic-loading` で作り（libloading で実行時に開く。リンクしないので配布物が無い環境でも workspace が組める）、生成物を commit（bindgen-cli 0.73.2・c-api.h 1.13.8。要る関数と型だけ allowlist）。仮決定。戻し方: `build.rs` で毎回作る形にもできるが、bindgen と libclang を全員に要求するので避けた
+- 構造体の試験は gcc の offsetof の値（608 など）を固定。版を上げたら値も直す
+- 認識器は `Mutex` の中に置き `Send`（Kotlin の `@Synchronized` と同じ）。結果は C の構造体の `text` から読む（JSON を使わず serde を足さない）
+- 結果: ReazonSpeech の 3 wav が Kotlin と Linux・mac で完全一致。無音の「いい」の幻聴は Kotlin と同じなので asr では除かず voice の `isSilent` に任せる
+
