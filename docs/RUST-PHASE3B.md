@@ -9,12 +9,19 @@
   `LD_LIBRARY_PATH=<lib のフォルダ> kanade-tool sherpa-probe <libsherpa-onnx-c-api.so> <reazon のフォルダ> <wav>…`
 - 残り: Windows（to-fu）、cpal のマイクの mac の試し（本人が Mac の前にいる時）
 
+## F2（済。2026-12-01）
+- 結論「直してから 4 へ」。足した決まり V4〜V10 は設計 6 章の末尾。録音の始めは錠の中で最大 1 秒待つ案に決めた。close と voice_event の競りは直した
+
+## 手順 4 の前半（2026-12-01）
+- whisper の C の口（`native/whisper/whisper_capi.{h,cpp}`、本体は `whisper_core`。JNI と共有）と `kanade-asr/src/whisper.rs`。**whisper-small・kotoba で wav 3 つが Kotlin と完全一致**（`tests/whisper.rs`、環境変数があるときだけ）
+- `kanade-server/src/voice.rs` の `Models`（確定のモデルの読み込み）、CLI `voice <wav>…`・`voice --reazon <wav>…`
+- 残り（後半）: DesktopVoice（スレッド群。設計 6 章 V4〜V10）、`serve` に音声を付ける、`voice --listen`、手順 4 の試験、CR①
+
 ## 手順 3 VoiceSession と host の差し込み（済。2026-12-01）
 - `kanade-voice/src/session.rs`（`VoiceSession`・`VoiceHost`・`VoiceService`・`Scheduler`・`VoiceEvent`）、`kanade-host` の `HostState { core, voice }`（`state.rs`）・`Core` の `VoiceHost` 実装（`voice.rs`）・`host.rs` の差し込み（F12・Esc・`voice` の行・待たせた文の 6 か所・`focus` の blur・切断）、`Host::set_voice`・`voice_event`・`set_voice_commands`・`set_continuous_idle_seconds`・`set_voice_ui_english`・`set_earcon_sink`・`set_diag_log`・`with_clocks`、kanade-engine の `set_left_context`
 - **`host-voice.jsonl` 86/86 全件一致**（ステップ 2449。`svc`・`earcons` も）。host 294/294（音声の無い場面は何も答えない偽の音声つきでも一致）・engine 374/374・log-json 583 行一致。`--socket` でも同じ。未対応は再変換の 24 だけ
 - `kanade-host/tests/voice_session.rs`: VoiceSessionTest 17 本の写し＋close の後の答えを捨てる 1 本
 - サーバー（`serve`）にはまだ音声を付けていない（手順 4 の DesktopVoice で付ける）。判断は decisions.md 2026-12-01 手順 3
-- 次: F2（Fable 審査。設計 6 章）→ 手順 4
 
 ## 手順 2 kanade-voice の session 以外（済。2026-12-01）
 - 新 `kanade-voice`（依存は kanade-text・kanade-dict だけ。入出力なし）: `endpointer`・`segmenter`・`pause`（PauseSplitter）・`commands`（VoiceCommand・`is_candidate`）・`spoken`（SpokenPunctuation。UTF-16 で扱う）・`fillers`・`earcon`（`pcm(kind, cents)`。48k）・`catalog`（モデル一覧・`tidy`・`is_silent`・`should_drop`・幻聴の表）・`signal`（試験用の音 gen・fnv）・`jchar`（Java の `isWhitespace`・`isDigit`・`trim`）

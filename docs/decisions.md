@@ -1058,3 +1058,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - golden（`golden_host.rs`）: Kotlin の `GoldenVoice.Fake` と同じ偽物（自分で通し番号を数える）を作り、`voice` の場面を流して `out`・`req`・`log`・`svc`・`earcons` を比べる。偽物の錠を持ったまま host を呼ばない（host の錠 → 偽物の錠 の順だけ）。音声の無い場面のうち F12 と `voice` の行を含まないものは、何も答えない偽の音声を付けてもう一度流す（Kotlin の `existingScenesAreUnchangedWithIdleVoice` と同じ）。`--socket` でも音声の場面を流す（音声の op は `Host::voice_event` に直に入れ、行数を待つ）
 - VoiceSessionTest 17 本の写しは `kanade-host/tests/voice_session.rs`（エンジンと host が要るので kanade-voice でなく host の試験にした）。Kotlin の偽物はその場で答える（`autoAnswer`）が、Rust の錠は再入しないので、偽物は答えを溜め、試験が呼ぶたびに `pump` で届ける。届く順は Kotlin と同じ（呼んだ直後・次の塊の前）。Kotlin の試験の音（`sin`・`java.util.Random`）は大きさの判定にしか使わないので Rust の `sin` と xorshift の雑音で置き換えた。ほかに close の後の答えを捨てる 1 本
 - 確かめ: `golden check` は host 294/294（host-voice 86/86、ステップ 2449）・engine 374/374・log-json 583 行一致、`--socket` でも同じ。壊すと落ちること: `trim` を消す → host-voice 40 場面、長押しの所要時間を 0 → 2 場面、世代の確かめを外す → 5 場面、音声つきのとき key の返事を常に「使った」→ 何も答えない偽の音声つきの流し直しで fuzz が落ちる
+
+## 2026-12-01 F2（fable-reviewer）: 3b のスレッドと錠
+- 結論は「直してから手順 4 へ」。6 章の骨組み（錠の順・V1〜V3・世代で捨てる）に行き詰まりは無い。書かれていない決まり 7 つを 6 章の末尾に V4〜V10 として足した（答えは必ず 1 回・開くのを待つ時間切れの競り・録音スレッドは host を呼ばない・モデルの持ち方・回ごとの音・終わり方・細かい決め）
+- 問「録音の始めに錠の中で最大 1 秒待つか、後から知らせるか」は **待つ**（設計の本案）。後から知らせると golden の `mic` op と 86 場面の出来事の列が変わり、Kotlin も直して録り直すことになる。長押しの合図の音がマイクが開く前に鳴り、話し始めが欠ける。mac の許可の窓で開くのが待たされるかは未検証（手順 6）
+- Kotlin と違える所（golden には出ない）: (1) 確定のモデルの 5 分後の解放は録音していない時だけ（Kotlin は録音中にも解放して次の区切りで読み直しうる）。(2) Kotlin は 5 分後の `close()` と途中の文字の `transcribe` を別の錠で守るので、使っている最中に閉じうる。Rust は 1 つの錠（V7）
+- 今のコードで直したもの: `Host::close` は錠の中で閉じた印を立て、`voice_event` は錠を取った後にもう一度印を見る（錠を待っていた出来事が close の後に届いていた）。`jobs.rs` の `closed` → `deliver` の同じ形は 3a の範囲で、害の有無は未検証（手順 4 の試験で見る）

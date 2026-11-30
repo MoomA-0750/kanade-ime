@@ -1,4 +1,5 @@
-# whisper.cpp を JNI から呼ぶための共有ライブラリ libkanade_whisper.so（音声入力）。
+# whisper.cpp を JNI（Kotlin）と C の口（kw_*、Rust の kanade-asr）から呼ぶための共有ライブラリ libkanade_whisper.so（音声入力）。
+# 本体は whisper_core.cpp で、whisper_bridge.cpp（JNI）と whisper_capi.cpp（C の口）が包む。
 # llama.cpp（zenz）とは別に作る。どちらも ggml を持つので、静的に取り込んだ ggml の記号は .so の外へ出さない
 cmake_minimum_required(VERSION 3.22)
 project(kanade_whisper CXX C)
@@ -36,7 +37,7 @@ endif()
 add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../../third_party/whisper.cpp whisper.cpp EXCLUDE_FROM_ALL)
 
 find_package(JNI QUIET)
-add_library(kanade_whisper SHARED whisper_bridge.cpp)
+add_library(kanade_whisper SHARED whisper_core.cpp whisper_bridge.cpp whisper_capi.cpp)
 if (KANADE_ARM_BASELINE)
     set_target_properties(kanade_whisper PROPERTIES OUTPUT_NAME kanade_whisper_v80)
 endif()
@@ -55,8 +56,8 @@ if (MSVC)
 else()
     target_compile_options(kanade_whisper PRIVATE -O3)
     if (APPLE)
-        # macOS の ld には --exclude-libs がないので、JNI の関数だけを外へ出す
-        target_link_options(kanade_whisper PRIVATE "-Wl,-exported_symbol,_Java_*")
+        # macOS の ld には --exclude-libs がないので、JNI の関数と C の口（kw_*）だけを外へ出す
+        target_link_options(kanade_whisper PRIVATE "-Wl,-exported_symbol,_Java_*" "-Wl,-exported_symbol,_kw_*")
     else()
         target_link_options(kanade_whisper PRIVATE "-Wl,--exclude-libs,ALL")
     endif()

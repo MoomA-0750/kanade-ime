@@ -242,6 +242,7 @@ dependencies = [
 name = "kanade-asr"
 version = "0.1.0"
 dependencies = [
+ "kanade-voice",
  "libloading",
 ]
 
@@ -309,6 +310,7 @@ dependencies = [
  "ctrlc",
  "flate2",
  "jiff",
+ "kanade-asr",
  "kanade-convert",
  "kanade-dict",
  "kanade-engine",
@@ -317,6 +319,7 @@ dependencies = [
  "kanade-log",
  "kanade-settings",
  "kanade-text",
+ "kanade-voice",
  "libc",
  "uds_windows",
 ]

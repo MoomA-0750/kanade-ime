@@ -3,7 +3,9 @@
 //! - `app`: 設定・辞書の読み直し・学習の保存・入力の記録の付け外し・設定の画面の頼みごと（`DesktopApp`）
 //! - [`socket`]: AF_UNIX のソケットで待ち、つなぎごとに読みのスレッドと書きのスレッドを持つ
 //! - [`resources`]: 辞書・zenz の場所と読み込み
+//! - [`voice`] は音声入力（DesktopVoice。モデルの持ち方・作業のスレッド）
 
 pub mod app;
 pub mod resources;
 pub mod socket;
+pub mod voice;

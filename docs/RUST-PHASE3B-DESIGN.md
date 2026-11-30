@@ -128,7 +128,7 @@ B の理由: 借用の衝突を型で保証できる／kanade-voice が host に
 | 1（脇 A、probe は済） | 新 kanade-asr（`sherpa`・`sherpa_sys`）、kanade-tool の probe を asr 経由に | 1.13.8 の C API を開く（RPATH `$ORIGIN`、onnxruntime は隣）。ReazonSpeech で wav を文字に。他の model 種（nemo・sense_voice）も | この PC と `ssh mac` で Kotlin の `voice --reazon` と同じ文字（probe では済）。**どれかの OS で通らなければ本人に「音声だけ Kotlin に残すか、フェーズ 3 を止めるか」を聞く**（decisions 849 行目） |
 | 2 | 新 kanade-voice（session 以外） | 部品 | VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写しと 4.1 の全件 |
 | 3 | kanade-voice の `session`・`ui`、kanade-host の `state.rs`・`host.rs`・`voice.rs`（`voice_event`・`VoiceHost` 実装）、kanade-engine の `set_left_context`、kanade-tool の `golden_host.rs` | 2 章 | host-voice 全件一致。host 207・engine 373 不変。偽の `VoiceHost` での VoiceSession 単体（VoiceSessionTest の写し） |
-| **F2** | — | Fable: 6 章（スレッド・錠・中断・終わり方・マイクを開くのを待つこと） | 直してから 4 へ |
+| **F2**（済 2026-12-01） | — | Fable: 6 章。結論「直してから 4 へ」。足した決まり V4〜V10 は 6 章の末尾。close の競り（V9 の前半）は直した | 済 |
 | 4 | native の `whisper_capi.{h,cpp}`・`whisper_bridge.cpp`・CMakeLists、`scripts/build-host-whisper.sh`、kanade-asr の `whisper`、kanade-server の `voice.rs`・`main.rs` | DesktopVoice と CLI | 4.3 の比べ。偽の Recognizer（遅れ・順の入れ替え）で: 認識の途中で blur・切断しても古い文が入らない／close しても固まらず close の後に届けない／録音を始めてすぐ止める操作の嵐（種固定）。Kotlin の whisper の試験も不変 |
 | **CR①** | — | change-reviewer: kanade-asr・whisper_capi・bindgen の構造体 | 直す |
 | 5 | 新 kanade-audio、kanade-server の `audio` feature・`app.rs`（`spoken_punctuation`・`voice_sounds`・`voice_final`・`voice_final_en`・`voice_commands`・`continuous_idle_seconds`）、`deny.toml` | 録音・効果音・設定・`KANADE_VOICE_STREAM_WAV` | `audio` を付けて組める（ALSA の開発用ファイルを `.cache` に置くか podman で）。効果音／設定を替えると次の回から効く（単体）。`serve` で wav を流しソケット越しに `voice toggle` → `commit` が届く。podman の fcitx5 でも 1 回 |
@@ -150,6 +150,17 @@ B の理由: 借用の衝突を型で保証できる／kanade-voice が host に
 - **V1**: `VoiceService`・`Scheduler` は host の錠の中で呼ばれる。待たない（channel に積むか短い錠だけ）、呼び返さない。結果は必ず `VoiceEvent`（`Audio{rec,chunk}`・`Partial{rec,text}`・`HoldText{rec,text}`・`Segment{seq,text}`・`Timer{token}`）として後から `Host::voice_event` に入れる（Rust の錠は再入しない。偽物も同じ）
 - **V2**: 送り手は `Weak<dyn VoiceSink>`（3a の R7 と同じく輪にしない）。`listening`（錠の外の `AtomicU32`）の確かめは送り手ごとに書かず、`Host::voice_event` の入口が `Audio` のとき錠を取る前に行う（違えば錠を取らず捨てる。Kotlin の `@Volatile listening`）。golden も本物の送りスレッドも同じ入口を通る
 - **V3**: Kotlin で `stop` のあとに読む `downAt` は結果が届いた時の値を使う（新しい回が始まっていれば新しい回の値）。このくせも写し、decisions に書く（判断 (c)）
+
+### F2（Fable 審査、2026-12-01）で足した決まり
+- **録音の始め（問 2 の決定）**: 錠の中で「開けたか」を最大 1 秒待つ案にする（後から知らせる案は `voicestate hold`・`schedule 300` が先に出て golden の `mic` と 86 場面の意味が変わり、`down_at` もマイクが開く前に数え始める）。条件は V5・V6
+- **V4（答えは必ず 1 回）**: `recognize(seq)` には `Segment{seq}` を、`stop(rec)` には `HoldText{rec}` を、成功・失敗・モデルなし・録音していない・panic のどれでも、ちょうど 1 回、**必ず別のスレッドから**返す（その場で `voice_event` を呼ぶと錠の再入で固まる）。仕事ごとに「未回答のまま抜けたら None を届ける」ガードと `catch_unwind`。close の後だけは返さなくてよい。返らないと `next_deliver` の順待ちで以後の区切りが全部詰まる
+- **V5（開くのを待つ時間切れの競り）**: 回ごとに状態（Opening / Opened / Abandoned）を CAS で決める。host は時間切れで Opening→Abandoned、録音スレッドは開けたら Opening→Opened。負けた録音スレッドはその場で Stream を落とす。保険に `active_rec: AtomicU32`（0 は録音なし。`start` 成功で入れ、`stop`・`cancel`・`halt` で 0）を置き、送りスレッドは塊ごとに比べて違えば「閉じろ」を積む。前の回の Opening が返っていない間の `start` は待たずに false
+- **V6（録音のスレッドは host を呼ばない）**: 録音スレッドと cpal の呼び返しは host（`voice_event`・host の錠を取る記録の口）を一切呼ばない。記録は engine.log へ直に。指示の channel は順に処理する（前の回の Stream を落とす時間も次の 1 秒に入る）
+- **V7（モデルの持ち方）**: 日本語の途中の文字（ReazonSpeech）は途中の文字のスレッド 1 本が持ち、落とすのもそこ。確定のモデルは `Mutex<Slots>` に入れ、読み込み・差し替え・5 分後の解放は作業スレッドだけがこの錠の中で行う。途中の文字のスレッド（英語は確定のモデルを使う）は「錠を取り、今あれば使い、無ければ飛ばす」だけ（読み込まない・取り出さない）。モデルを free するのはモデルの錠を持っている時だけ、close の時間切れでは free せず漏らす。**モデルの錠は host の錠の中で取らない**（`model_name` は設定の値だけを読む）。5 分の解放は「最後の仕事から 5 分、かつ `active_rec == 0`」のときだけ（Kotlin は録音中にも解放しうる。写さない）
+- **V8（回ごとの音）**: 回ごとに `Arc<Rec>`（rec・輪・ためた音・最後の途中の文字・状態）を作る。`stop(rec)` は指示を積むだけで、送りスレッドが輪を最後まで（端数も）汲み、ためた音を作業スレッドへ渡す。ためた音への追記は送りスレッドだけ、「追記 → `voice_event(Audio)`」の順（`trim(keep)` が区切りの判定と同じ窓を指すため）
+- **V9（終わり方）**: `Host::close` は錠の中で閉じた印を立ててすぐ放し、`voice_event` は錠を取った後にもう一度印を見る（済。手順 3 の後の直し）。kanade-server が DesktopVoice の取っ手を別に持ち、「`Host::close` → `voice.close(残り時間)`」の順、締め切りは合わせて 1 秒。`voice.close` は `active_rec=0`・録音スレッドへ「閉じろ」・各スレッドへ閉じた印を出して待ち、時間切れなら放置。VoiceService・Scheduler・EarconSink の **Drop は印と channel を落とすだけで join しない**（最後の `Arc<Host>` が裏のスレッドの上で落ちうるため）。`set_voice` は起動時に 1 回だけ（差し替えると古い回の `Segment{seq:0}` が新しい回の seq 0 に当たる）。設定は取っ手で替える。終了時に FFI の中のスレッドで落ちるなら、記録を流した後に `_exit`
+- **V10（細かい決め）**: 本物の Scheduler の `cancel` は表から消すだけ（発火中の呼び返しを待たない）。予約スレッドは表の錠を放してから `voice_event`。錠の順に「host → 予約の表」を足す。効果音の口は channel に積むだけ（mac の `defaults read` は鳴らすスレッドで）。途中の文字の 600ms は `recv_timeout` で待ち閉じた印ですぐ抜ける。送りスレッドは `listening != rec` の間、塊を作る前に捨ててよい。録音の途中で機器が消えたら記録して止める（`cancel` と同じ扱い。仮決定）。`AudioInput` は「開く（待つ・失敗しうる）→ 塊を出す → 閉じる」だけにし、回のバッファ・2 分の上限（頭の 2 分を残す）・送りスレッドは cpal に依らない側に置く（試験と `KANADE_VOICE_STREAM_WAV` が cpal なしで動くように）
+- 手順 4 の試験に足す: 開くのに 0ms・900ms・1100ms・返らない偽の `AudioInput`（「Off なら必ず閉じている」）、panic する回を混ぜた偽の Recognizer（V4）、close の直前に積んだ出来事が close の後に届かない（V9）
 
 `VoiceService` の形:
 ```rust

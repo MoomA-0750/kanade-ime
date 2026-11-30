@@ -9,3 +9,4 @@ rust-version.workspace = true
 
 [dependencies]
 libloading.workspace = true
+kanade-voice.workspace = true

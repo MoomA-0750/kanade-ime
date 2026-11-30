@@ -62,6 +62,40 @@ pub fn zenz_library() -> PathBuf {
     PathBuf::from(".cache/host-zenz").join(name)
 }
 
+/// whisper のネイティブ（`KANADE_WHISPER_LIB`、なければ zenz の隣の kanade_whisper。Kotlin の `DesktopVoice.libraryFile`）
+pub fn whisper_library() -> PathBuf {
+    if let Some(p) = std::env::var_os("KANADE_WHISPER_LIB") {
+        return PathBuf::from(p);
+    }
+    let name = if cfg!(windows) {
+        "kanade_whisper.dll"
+    } else if cfg!(target_os = "macos") {
+        "libkanade_whisper.dylib"
+    } else {
+        "libkanade_whisper.so"
+    };
+    let zenz = zenz_library();
+    match zenz.parent() {
+        Some(d) if d != Path::new(".cache/host-zenz") => d.join(name),
+        _ => PathBuf::from(".cache/host-whisper").join(name),
+    }
+}
+
+/// sherpa-onnx の C API（`KANADE_SHERPA_LIB`、なければ zenz の隣。onnxruntime は同じフォルダ）
+pub fn sherpa_library() -> PathBuf {
+    if let Some(p) = std::env::var_os("KANADE_SHERPA_LIB") {
+        return PathBuf::from(p);
+    }
+    let name = if cfg!(windows) {
+        "sherpa-onnx-c-api.dll"
+    } else if cfg!(target_os = "macos") {
+        "libsherpa-onnx-c-api.dylib"
+    } else {
+        "libsherpa-onnx-c-api.so"
+    };
+    zenz_library().parent().map_or_else(|| PathBuf::from(name), |d| d.join(name))
+}
+
 impl Resources {
     pub fn new(data: PathBuf) -> Self {
         Resources { data, cache: default_cache_dir() }

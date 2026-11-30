@@ -150,6 +150,10 @@ impl Host {
             }
         }
         let mut st = self.lock();
+        // close は錠の中で印を立てるので、錠を待っていた出来事もここで捨てる（close が戻った後に届けない。F2 の 5）
+        if self.closed.load(Ordering::SeqCst) {
+            return;
+        }
         let HostState { core, voice } = &mut *st;
         if let Some(v) = voice {
             v.event(core, ev);
@@ -171,7 +175,11 @@ impl Host {
 
     /// 作業のスレッドを止めて、終わりを 1 秒まで待つ（R7。host の錠は持たない）。終わったら true
     pub fn close(&self) -> bool {
-        self.closed.store(true, Ordering::SeqCst);
+        // 錠の中で印を立ててすぐ放す（待つのは錠の外）。これより後に錠を取った voice_event は何もしない
+        {
+            let _st = self.lock();
+            self.closed.store(true, Ordering::SeqCst);
+        }
         self.env.jobs.close(Duration::from_secs(1))
     }
 

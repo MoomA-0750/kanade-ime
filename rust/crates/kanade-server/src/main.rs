@@ -4,6 +4,8 @@
 //! kanade-engine serve [--data DIR] [--socket PATH] [--config DIR]   DLL を待つ（常駐するエンジン）
 //! kanade-engine send [--socket PATH] <行>...          動いているエンジンへ、タブ区切りの行をそのまま送り、1 秒のあいだに届いた行を出す
 //! kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す（ネイティブの確認）
+//! kanade-engine voice [--data DIR] [--english] [--model ID] <wav>...   wav（16kHz モノラル 16bit）を確定の文のモデルで文字にする
+//! kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする
 //! ```
 //! `type`（キー列を同じプロセスで流す）は未実装（Kotlin の `KeyScript` の写しが要る）。設定・学習・入力の記録は `app`（DesktopApp の役）
 
@@ -28,7 +30,9 @@ fn usage() -> ExitCode {
     println!(
         "kanade-engine serve [--data DIR] [--socket PATH] [--config DIR]   DLL を待つ（常駐するエンジン）\n\
          kanade-engine send [--socket PATH] <行>...          タブ区切りの行をそのまま送り、1 秒のあいだに届いた行を出す\n\
-         kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す"
+         kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す\n\
+         kanade-engine voice [--data DIR] [--english] [--model ID] <wav>...   wav（16kHz モノラル）を文字にする\n\
+         kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする"
     );
     ExitCode::from(2)
 }
@@ -85,6 +89,7 @@ fn main() -> ExitCode {
         Some("serve") => serve(data, socket, store_dir),
         Some("send") => send(socket, &args[1..]),
         Some("zenz") => zenz(data, &args[1..]),
+        Some("voice") => voice(data, args[1..].to_vec()),
         Some(_) => usage(),
         None => {
             usage();
@@ -226,6 +231,65 @@ fn zenz(data: PathBuf, readings: &[String]) -> ExitCode {
             Ok(res) => println!("{}: 辞書 {:?} -> zenz {:?} ({}ms)", String::from_utf16_lossy(&reading), show(&cands), show(&res.candidates), t.elapsed().as_millis()),
             Err(e) => println!("{}: 失敗 {e:?}", String::from_utf16_lossy(&reading)),
         }
+    }
+    ExitCode::SUCCESS
+}
+
+/// 16kHz・モノラル・16bit の wav の音（44 バイトの見出しの後。Kotlin の `transcribeWav` と同じ読み方）
+fn read_wav(path: &str) -> Result<Vec<f32>, String> {
+    let b = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
+    Ok(b.get(44..).unwrap_or(&[]).chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect())
+}
+
+/// 音声認識の確かめ（Kotlin の `voiceCheck`）。`--listen`・`--mic` は DesktopVoice（手順 4 の後半）
+fn voice(data: PathBuf, mut args: Vec<String>) -> ExitCode {
+    use kanade_server::resources::{sherpa_library, whisper_library};
+    use kanade_server::voice::{ModelPlaces, Models};
+    use kanade_voice::catalog::VoiceFinal;
+    let english = args.iter().any(|a| a == "--english");
+    args.retain(|a| a != "--english");
+    let chosen = take_option(&mut args, "--model");
+    let log = stderr_log();
+    if args.first().map(String::as_str) == Some("--reazon") {
+        let rec = kanade_asr::Sherpa::open(sherpa_library())
+            .map_err(|e| e.to_string())
+            .and_then(|s| s.recognizer(kanade_asr::ModelKind::Transducer, &data.join("reazonspeech"), 4).map_err(|e| e.to_string()));
+        let rec = match rec {
+            Ok(r) => r,
+            Err(e) => {
+                eprintln!("ReazonSpeech を読めない: {e}");
+                return ExitCode::from(1);
+            }
+        };
+        for wav in &args[1..] {
+            let pcm = match read_wav(wav) {
+                Ok(p) => p,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::from(1);
+                }
+            };
+            let started = Instant::now();
+            let text = rec.recognize(&pcm);
+            println!("{wav}: {} ({}ms)", text.as_deref().unwrap_or("null"), started.elapsed().as_millis());
+        }
+        return ExitCode::SUCCESS;
+    }
+    if args.is_empty() || args[0].starts_with("--") {
+        return usage();
+    }
+    let model = if english { VoiceFinal::english_of(chosen.as_deref()) } else { VoiceFinal::of(chosen.as_deref()) };
+    let mut models = Models::new(ModelPlaces { data, whisper_library: whisper_library(), sherpa_library: sherpa_library() }, log);
+    for wav in &args {
+        let pcm = match read_wav(wav) {
+            Ok(p) => p,
+            Err(e) => {
+                eprintln!("{e}");
+                return ExitCode::from(1);
+            }
+        };
+        let text = models.get(english, model).and_then(|r| r.transcribe(&pcm));
+        println!("{wav}: {}", text.as_deref().unwrap_or("null"));
     }
     ExitCode::SUCCESS
 }

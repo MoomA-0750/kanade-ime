@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01 早朝・3b 手順 3（VoiceSession と host の差し込み）を commit 済み。次は F2（Fable 審査）→ 手順 4。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01 朝・3b 手順 3 と F2 は済み、手順 4 の前半（whisper の C の口・kanade-asr の whisper・モデルの持ち方・`voice` CLI）を commit 済み。次は手順 4 の後半＝DesktopVoice のスレッド群。push は本人の了承待ち）
 
 ## 今回の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -55,9 +55,16 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 1. （済）3b 手順 1: kanade-asr。結果は下の「3b 手順 1 の結果」
 2. （済）3b 手順 2: kanade-voice の session 以外。結果は下の「3b 手順 2 の結果」
 3. （済）3b 手順 3。結果は下の「3b 手順 3 の結果」
-3'. **F2**（fable-reviewer。設計 6 章: スレッド・錠・中断・終わり方・マイクを開くのを待つこと。計画で決めた審査点なので了承済み）→ 直す → 手順 4（whisper の C の口・DesktopVoice・`voice` CLI。Opus 向き）
+3'. （済）F2。結論「直してから 4 へ」→ 決まり V4〜V10 を設計 6 章の末尾に足した。close の競りは直した（decisions.md 2026-12-01 F2）
+3''. **手順 4 の後半（次はここ。Opus 向き）**: `kanade-server/src/voice.rs` に DesktopVoice（`VoiceService`・`Scheduler` の本物）。**設計 6 章の V4〜V10 に従う**: 回ごとの `Arc<Rec>`、録音スレッド（host を呼ばない）→ 送りスレッド（ためた音へ追記 → `voice_event(Audio)`）、認識の作業スレッド 1 本（`Mutex<Slots>` の確定のモデル・答えは必ず 1 回・5 分で解放は録音していない時だけ）、途中の文字のスレッド（ReazonSpeech を持つ。600ms ごと後ろ 30 秒）、予約のスレッド、録音の始めは錠の中で最大 1 秒待つ（CAS で時間切れと競る）、`AudioInput`（cpal に依らない形。`KANADE_VOICE_STREAM_WAV` の流しと「開けない口」。cpal は手順 5）、話して入れる記号（`spoken_punctuation`）、`serve` に音声を付ける（Kotlin は必ず付ける）、`voice --listen [--fast]` の CLI。試験は設計 6 章末の「手順 4 の試験に足す」と 5 章の手順 4 の行。その後 CR①（change-reviewer: kanade-asr の unsafe・whisper_capi・bindgen の構造体）
 4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 3b 手順 4 の前半の結果（2026-12-01）
+- native/whisper を `whisper_core.{h,cpp}`（本体）・`whisper_bridge.cpp`（JNI）・`whisper_capi.{h,cpp}`（C の口 `kw_*`、`KW_ABI_VERSION 1`）に分けた。CMake は 3 つを組み、mac は `_kw_*` も外へ出す。`bash scripts/build-host-whisper.sh` で組めて `kw_*` と JNI の両方が出ている（Android・Windows・mac では未ビルド）
+- `kanade-asr/src/whisper.rs`（libloading。`WhisperModel::open`・`transcribe`（無音・幻聴を捨てる。Kotlin の `WhisperModel` と同じ）・`WhisperCancel`）。**whisper-small と kotoba で wav 3 つが Kotlin（`dictool whisper`、同じライブラリの JNI）と完全一致**（`crates/kanade-asr/tests/whisper.rs`。`KANADE_WHISPER_LIB`・`KANADE_WHISPER_MODELS` があるときだけ。kotoba は遅く 1 本 1〜3 分）
+- `kanade-server/src/voice.rs` の `Models`（確定のモデルを言語ごとに 1 つ。選んだものが無ければ既定、`WhisperFinal`・`SherpaFinal`）、`resources.rs` の `whisper_library`・`sherpa_library`、CLI `kanade-engine voice [--english] [--model ID] <wav>…`・`voice --reazon <wav>…`
+- 流し方: `KANADE_WHISPER_LIB=$PWD/.cache/host-whisper/libkanade_whisper.so rust/target/release/kanade-engine voice --data .cache/models --model whisper-small eval/voice-sample-ja.wav`
 
 ## 3b 手順 3 の結果（2026-12-01）
 - `kanade-voice/src/session.rs`（VoiceSession の写し・`VoiceHost`・`VoiceService`・`Scheduler`・`VoiceEvent`）、kanade-host の `HostState { core, voice }`・`voice.rs`・`host.rs` の差し込み、`Host::set_voice`・`voice_event` ほか。**host-voice 86/86 全件一致**、host 294/294（音声の無い場面は何も答えない偽の音声つきでも一致）・engine 374/374・log-json 583 行、`--socket` でも同じ。`kanade-host/tests/voice_session.rs`（VoiceSessionTest 17＋1）。cargo test 全通過・clippy 無警告。壊すと落ちることも確かめた。判断は decisions.md 2026-12-01 手順 3、数は docs/RUST-PHASE3B.md
