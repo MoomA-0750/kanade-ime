@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01 朝・3b 手順 3 と F2 は済み、手順 4 の前半（whisper の C の口・kanade-asr の whisper・モデルの持ち方・`voice` CLI）を commit 済み。次は手順 4 の後半＝DesktopVoice のスレッド群。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01・3b 手順 4 の後半（DesktopVoice のスレッド群・serve に音声・voice --listen・試験）まで commit 済み。CR①（FFI の change-reviewer）を回している途中。push は本人の了承待ち）
 
 ## 今回の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -56,9 +56,17 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 2. （済）3b 手順 2: kanade-voice の session 以外。結果は下の「3b 手順 2 の結果」
 3. （済）3b 手順 3。結果は下の「3b 手順 3 の結果」
 3'. （済）F2。結論「直してから 4 へ」→ 決まり V4〜V10 を設計 6 章の末尾に足した。close の競りは直した（decisions.md 2026-12-01 F2）
-3''. **手順 4 の後半（次はここ。Opus 向き）**: `kanade-server/src/voice.rs` に DesktopVoice（`VoiceService`・`Scheduler` の本物）。**設計 6 章の V4〜V10 に従う**: 回ごとの `Arc<Rec>`、録音スレッド（host を呼ばない）→ 送りスレッド（ためた音へ追記 → `voice_event(Audio)`）、認識の作業スレッド 1 本（`Mutex<Slots>` の確定のモデル・答えは必ず 1 回・5 分で解放は録音していない時だけ）、途中の文字のスレッド（ReazonSpeech を持つ。600ms ごと後ろ 30 秒）、予約のスレッド、録音の始めは錠の中で最大 1 秒待つ（CAS で時間切れと競る）、`AudioInput`（cpal に依らない形。`KANADE_VOICE_STREAM_WAV` の流しと「開けない口」。cpal は手順 5）、話して入れる記号（`spoken_punctuation`）、`serve` に音声を付ける（Kotlin は必ず付ける）、`voice --listen [--fast]` の CLI。試験は設計 6 章末の「手順 4 の試験に足す」と 5 章の手順 4 の行。その後 CR①（change-reviewer: kanade-asr の unsafe・whisper_capi・bindgen の構造体）
+3''. （済）手順 4 の後半。結果は下の「3b 手順 4 の後半の結果」
+3'''. **CR①（次はここ）**: change-reviewer に kanade-asr・whisper_capi・bindgen の構造体・使う側（voice.rs・desktop_voice.rs）を見せ、指摘を直す。その後 手順 5（新 kanade-audio（cpal）、`audio` feature、app.rs の設定の取り付け（`spoken_punctuation`・`voice_final`・`voice_final_en`・`voice_commands`・`continuous_idle_seconds`・`voice_sounds`）、効果音、deny.toml。設計 5 章の手順 5 の行）
 4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 3b 手順 4 の後半の結果（2026-12-01）
+- `kanade-server/src/desktop_voice.rs`（録音・送り・認識の作業・途中の文字・予約の 5 スレッド。V4〜V10）、`serve` に音声を付けた（録音は今は「開けない口」、`KANADE_VOICE_STREAM_WAV` で wav を流せる）、`voice --listen <wav> [待ちms] [--fast]`
+- **Kotlin と `voice --listen` が全部一致**（wav 3 つ × `--fast`・実時間、whisper-small。`scripts/voice-listen-compare.sh`）。ソケット越しの `serve` でも `voice toggle` → `commit` が届いた
+- 試験 `kanade-server/tests/desktop_voice.rs` 6 本（開く時間 0/900/1100ms・返らない、panic を混ぜる、blur・切断、close、嵐）。`cargo test --workspace`・clippy 無警告、golden は engine 374/374・host 294/294・log-json 583 行不変
+- 判断（Kotlin と違える所 3 つほか）は decisions.md 2026-12-01「手順 4 の後半」、数は docs/RUST-PHASE3B.md
+- 未: 設定（`voice_final` など）を serve の DesktopVoice に入れるのは手順 5（今の serve は既定のモデル＝parakeet を探す）
 
 ## 3b 手順 4 の前半の結果（2026-12-01）
 - native/whisper を `whisper_core.{h,cpp}`（本体）・`whisper_bridge.cpp`（JNI）・`whisper_capi.{h,cpp}`（C の口 `kw_*`、`KW_ABI_VERSION 1`）に分けた。CMake は 3 つを組み、mac は `_kw_*` も外へ出す。`bash scripts/build-host-whisper.sh` で組めて `kw_*` と JNI の両方が出ている（Android・Windows・mac では未ビルド）
@@ -110,7 +118,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - push 済み（2026-11-22、本人の了承。bd2fd0f まで）。それ以降の commit（MIXED-INPUT・REWRITE-PLAN・決定の記録）は未 push。push は本人の確認のあと
 - Rust と Kotlin の試験は辞書が要る（無いと件数つきで失敗。docs/BUILD.md「共通試験の辞書」）: `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で展開し、`KANADE_DICT_DIR` に指定して `cd rust && cargo test`（無いと件数つきで失敗する）
 - win-vm の `C:\bld\kanade-review` は今回の確かめ用の clone（autocrlf=true。消してよい）。`C:\bld\kanade-ime` は別の作業の未 commit の差分があるので触らない
-- 裏で動かしている作業は無い。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
+- 裏で動かしている作業: CR①の change-reviewer（このセッション。結果を待って直す）。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
 
 ## 資料
 - docs/RUST-PHASE3B-DESIGN.md（3b の設計。判断 (a)〜(i) は仮決定の推しで進める）、docs/RUST-PHASE3B.md（3b の今の状態）
