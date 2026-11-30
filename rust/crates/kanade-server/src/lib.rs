@@ -9,3 +9,4 @@ pub mod app;
 pub mod resources;
 pub mod socket;
 pub mod voice;
+mod desktop_voice;

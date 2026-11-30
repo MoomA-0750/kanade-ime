@@ -6,6 +6,7 @@
 //! kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す（ネイティブの確認）
 //! kanade-engine voice [--data DIR] [--english] [--model ID] <wav>...   wav（16kHz モノラル 16bit）を確定の文のモデルで文字にする
 //! kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする
+//! kanade-engine voice [--data DIR] [--model ID] --listen <wav> [待ちms] [--fast]   聞き続けるモードに wav をマイクの代わりに流し、入った文を出す
 //! ```
 //! `type`（キー列を同じプロセスで流す）は未実装（Kotlin の `KeyScript` の写しが要る）。設定・学習・入力の記録は `app`（DesktopApp の役）
 
@@ -32,7 +33,8 @@ fn usage() -> ExitCode {
          kanade-engine send [--socket PATH] <行>...          タブ区切りの行をそのまま送り、1 秒のあいだに届いた行を出す\n\
          kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す\n\
          kanade-engine voice [--data DIR] [--english] [--model ID] <wav>...   wav（16kHz モノラル）を文字にする\n\
-         kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする"
+         kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする\n\
+         kanade-engine voice [--data DIR] [--model ID] --listen <wav> [待ちms] [--fast]   聞き続けるモードに wav を流し、区切りごとに入った文を出す（--fast は実時間を待たない）"
     );
     ExitCode::from(2)
 }
@@ -120,6 +122,20 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     let engine = Engine::new(EngineSettings::default(), Some(dyn_source.clone()), EmojiShortcodes::default_table());
     let host = Arc::new(Host::new(engine));
     let zenz = start_zenz(&host, &res, dyn_source, &log);
+    // 音声入力（Kotlin は必ず付ける。確定の文のモデルは後から落として選べるので、いま入っていなくても付ける）
+    let voice = {
+        use kanade_server::resources::{sherpa_library, whisper_library};
+        use kanade_server::voice::{attach, desktop_parts, ModelPlaces};
+        let places = ModelPlaces { data: res.data.clone(), whisper_library: whisper_library(), sherpa_library: sherpa_library() };
+        host.set_diag_log(Some(log.clone()));
+        match attach(&host, desktop_parts(places, log.clone(), None)) {
+            Ok(v) => Some(v),
+            Err(e) => {
+                log(&format!("音声のスレッドを起こせない: {e}"));
+                None
+            }
+        }
+    };
     let app = DesktopApp::new(Store::new(store_dir), host.clone(), source, log.clone(), log_file(), zenz);
     app.start();
     let mut server = SocketServer::new(socket.clone(), host.clone(), log.clone());
@@ -146,7 +162,20 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     }
     let _ = rx.recv();
     log("終わる");
+    // 締め切りは host の作業のスレッドと音声を合わせて 1 秒（V9）。音声は Host::close の後に閉じる
+    let deadline = Instant::now() + Duration::from_secs(1);
     app.shutdown();
+    if let Some(v) = voice {
+        if !v.close(deadline) {
+            // 認識の途中（FFI の中）のスレッドを残したまま普通に終えると落ちうるので、記録を書いた後すぐ終える
+            log("音声のスレッドを待たずに終える");
+            #[cfg(unix)]
+            // SAFETY: 後始末をせずにプロセスを終えるだけ（記録は書き終えている）
+            unsafe {
+                libc::_exit(0)
+            };
+        }
+    }
     ExitCode::SUCCESS
 }
 
@@ -275,6 +304,10 @@ fn voice(data: PathBuf, mut args: Vec<String>) -> ExitCode {
         }
         return ExitCode::SUCCESS;
     }
+    let model_id = chosen.clone();
+    if args.first().map(String::as_str) == Some("--listen") {
+        return listen(data, &args[1..], english, model_id);
+    }
     if args.is_empty() || args[0].starts_with("--") {
         return usage();
     }
@@ -290,6 +323,120 @@ fn voice(data: PathBuf, mut args: Vec<String>) -> ExitCode {
         };
         let text = models.get(english, model).and_then(|r| r.transcribe(&pcm));
         println!("{wav}: {}", text.as_deref().unwrap_or("null"));
+    }
+    ExitCode::SUCCESS
+}
+
+/// 同じプロセスの中の偽の DLL（Kotlin の `FakeDll.inProcess`。音声で入った文と、声のコマンド・様子の行だけを見る）
+struct ListenClient {
+    document: Mutex<String>,
+    received: Mutex<Vec<Vec<String>>>,
+    state: Mutex<String>,
+}
+
+impl kanade_host::Client for ListenClient {
+    fn id(&self) -> u32 {
+        1
+    }
+    fn send(&self, lines: Vec<String>) {
+        for l in lines {
+            let f = protocol::decode(&l);
+            if f.first().map(String::as_str) != Some("c") || f.len() < 3 {
+                continue;
+            }
+            let c = f[2..].to_vec();
+            let arg = |i: usize| c.get(i).cloned().unwrap_or_default();
+            let mut doc = self.document.lock().unwrap_or_else(|e| e.into_inner());
+            match c[0].as_str() {
+                "commit" => doc.push_str(&arg(1)),
+                "voiceaction" => match arg(1).as_str() {
+                    "send" => doc.push('\n'),
+                    "clear" => doc.clear(),
+                    "undo" => {
+                        let t = arg(2);
+                        if doc.ends_with(&t) {
+                            let n = doc.len() - t.len();
+                            doc.truncate(n);
+                        }
+                    }
+                    _ => {}
+                },
+                "voicestate" => *self.state.lock().unwrap_or_else(|e| e.into_inner()) = arg(1),
+                _ => {}
+            }
+            drop(doc);
+            self.received.lock().unwrap_or_else(|e| e.into_inner()).push(c);
+        }
+    }
+}
+
+/// 聞き続けるモードを、声を出さずに通しで確かめる（Kotlin の `voice --listen`）。`--fast` なら wav を待たずに流す
+/// （区切りは音の長さで数えるので、入る文は同じになる見込み。途中の文字は時刻に左右される）
+fn listen(data: PathBuf, args: &[String], english: bool, model: Option<String>) -> ExitCode {
+    use kanade_server::resources::{sherpa_library, whisper_library};
+    use kanade_server::voice::{attach, desktop_parts, ModelPlaces, WavInput};
+    use kanade_voice::catalog::VoiceFinal;
+    let fast = args.iter().any(|a| a == "--fast");
+    let rest: Vec<&String> = args.iter().filter(|a| *a != "--fast").collect();
+    let Some(wav) = rest.first().map(PathBuf::from) else {
+        println!("wav を渡してください");
+        return ExitCode::from(2);
+    };
+    let wait = Duration::from_millis(rest.get(1).and_then(|s| s.parse().ok()).unwrap_or(10_000));
+    let wav_ms = std::fs::metadata(&wav).map_or(0, |m| m.len().saturating_sub(44) * 1000 / 32_000);
+    let log = stderr_log();
+    let engine = Engine::new(EngineSettings::default(), None, EmojiShortcodes::default_table());
+    let host = Arc::new(Host::new(engine));
+    host.set_diag_log(Some(log.clone()));
+    let input = WavInput::new(wav.clone(), fast);
+    let drained = input.drained.clone();
+    let places = ModelPlaces { data, whisper_library: whisper_library(), sherpa_library: sherpa_library() };
+    let mut parts = desktop_parts(places, log.clone(), Some(Box::new(input)));
+    if let Some(id) = model.as_deref() {
+        parts.config.final_model = VoiceFinal::of(Some(id));
+        parts.config.final_model_en = VoiceFinal::english_of(Some(id));
+    }
+    let voice = match attach(&host, parts) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("音声のスレッドを起こせない: {e}");
+            return ExitCode::from(1);
+        }
+    };
+    let client = Arc::new(ListenClient { document: Mutex::new(String::new()), received: Mutex::new(Vec::new()), state: Mutex::new("off".into()) });
+    let dyn_client: Arc<dyn kanade_host::Client> = client.clone();
+    let lang = if english { "en" } else { "ja" };
+    host.on_line(&dyn_client, &protocol::encode(&["hello", "1", &std::process::id().to_string(), "fcitx5"]));
+    host.on_line(&dyn_client, &protocol::encode(&["voice", "toggle", lang]));
+    let state = || client.state.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if fast {
+        // 流し終えて（wav と後ろの無音 2 秒）、届け終えるまで
+        let until = Instant::now() + Duration::from_millis(wav_ms * 4 + 60_000);
+        while Instant::now() < until && !(drained.load(std::sync::atomic::Ordering::SeqCst) && voice.backlog() < kanade_server::voice::CHUNK) {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    } else {
+        std::thread::sleep(Duration::from_millis(wav_ms + 2000));
+    }
+    // 「止めて」・時間切れで終わっていなければ、もう一度押して終える
+    if state() == "listen" {
+        host.on_line(&dyn_client, &protocol::encode(&["voice", "toggle", lang]));
+    }
+    // 最後の区切りの認識を待つ（--fast は答えがそろったら早く抜ける）
+    let until = Instant::now() + wait;
+    while Instant::now() < until {
+        if fast && voice.pending() == 0 {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    host.close();
+    voice.close(Instant::now() + Duration::from_secs(1));
+    println!("入った文: {}", client.document.lock().unwrap_or_else(|e| e.into_inner()));
+    for c in client.received.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        if c[0] == "voiceaction" || c[0] == "voicestate" {
+            println!("{}", c.join(" "));
+        }
     }
     ExitCode::SUCCESS
 }

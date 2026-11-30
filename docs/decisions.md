@@ -1064,3 +1064,15 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 問「録音の始めに錠の中で最大 1 秒待つか、後から知らせるか」は **待つ**（設計の本案）。後から知らせると golden の `mic` op と 86 場面の出来事の列が変わり、Kotlin も直して録り直すことになる。長押しの合図の音がマイクが開く前に鳴り、話し始めが欠ける。mac の許可の窓で開くのが待たされるかは未検証（手順 6）
 - Kotlin と違える所（golden には出ない）: (1) 確定のモデルの 5 分後の解放は録音していない時だけ（Kotlin は録音中にも解放して次の区切りで読み直しうる）。(2) Kotlin は 5 分後の `close()` と途中の文字の `transcribe` を別の錠で守るので、使っている最中に閉じうる。Rust は 1 つの錠（V7）
 - 今のコードで直したもの: `Host::close` は錠の中で閉じた印を立て、`voice_event` は錠を取った後にもう一度印を見る（錠を待っていた出来事が close の後に届いていた）。`jobs.rs` の `closed` → `deliver` の同じ形は 3a の範囲で、害の有無は未検証（手順 4 の試験で見る）
+
+## 2026-12-01 3b 手順 4 の後半: DesktopVoice のスレッド群
+- 置き場: `kanade-server/src/desktop_voice.rs`（`voice.rs` から `pub use`）。スレッドは録音・送り・認識の作業・途中の文字・予約の 5 本（効果音は手順 5 の kanade-audio）。どれも host を `Weak<dyn VoiceSink>` で持つ（`VoiceSink` は kanade-server の trait で、`Host` に実装）
+- `AudioInput`（`open` は待ってよく失敗しうる → `AudioSource::read` は 100ms ほどで戻る → 閉じるのは Drop）。録音のスレッドへ移して使うので `AudioSource` は `Send` でなくてよい（cpal の Stream を持てる）。今ある口は `NoMic`（開けない）と `WavInput`（`KANADE_VOICE_STREAM_WAV`。実時間、または `fast`）。cpal は手順 5
+- 確定のモデルは `Slots` trait（本物は `Models`）を `Mutex` に入れ、読み込み・差し替え・解放は作業のスレッドだけ（V7）。途中の文字の英語は `try_lock` で、使っていれば飛ばす（Kotlin は待つ。途中の文字は比べないので害は無い）。日本語の途中の文字は `PartialRecognizer`（本物は `ReazonPartial`）を途中の文字のスレッドが持つ
+- 答えは必ず 1 回（V4）: 仕事ごとに `Answer` のガード（届けずに抜けたら `None` を届ける）と `catch_unwind`。録音していない時の `stop` も作業のスレッドへ積んで答える（その場で返すと錠の再入）
+- 録音の始め（V5）: 回ごとの `Open` 状態を錠＋Condvar で決める（CAS の代わり。Opening から動かせるのは最初の 1 人）。host は最大 1 秒待ち、時間切れなら Abandoned。開けた録音のスレッドが負けたらその場で閉じる。`in_open`（録音のスレッドが `open` の中）の間の `start` は待たずに false。**`active_rec` は開く前に入れ、失敗したら 0 に戻す**（設計は「start の成功で入れる」。開けた直後の塊を送りのスレッドの保険が閉じてしまう競りを避けるため。送りのスレッドは start の成功の後にしか回を受け取らないので、意味は変わらない）
+- Kotlin と違える所（golden には出ない）: (1) 録音中の `start` は Kotlin では true を返して前の回を続けるが、Rust は回の番号が替わるので前の回を捨てて始め直す（VoiceSession は録音中に呼ばない）。(2) 録音の途中で機器が消えたら記録して録音を閉じるだけ（host は呼ばない。押し直せば止まる。V10 の仮決定のうち「cancel と同じ扱い」は、host を呼べない録音のスレッドからはできないので、見た目は録音中のまま）。(3) 5 分後の解放は録音していない時だけ（F2 のとおり）
+- 終わり方: `serve` は「`DesktopApp::shutdown`（中で `Host::close`）→ `DesktopVoice::close(締め切り)`」、締め切りは合わせて 1 秒。時間切れなら記録を書いて `_exit(0)`（unix。認識の途中の FFI のスレッドを残したまま普通に終えると落ちうるため）。VoiceService・Scheduler・取っ手の Drop は印と知らせだけで join しない
+- `serve` に音声を付けた（Kotlin は必ず付ける）。録音は今は「開けない口」なので F12・`voice toggle` は「マイクを使えません」を出す（Kotlin でマイクが無い PC と同じ）。設定（`voice_final` など）の取り付けは手順 5
+- `voice --listen <wav> [待ちms] [--fast]`: Kotlin の `voice --listen` の写し（同じプロセスの偽の DLL で、入った文と `voiceaction`・`voicestate` を出す）。`--fast` は wav を待たずに流し、後ろに無音 2 秒を足して止まる。区切りは音の長さで数えるので入る文は実時間と同じになる見込み（比べた結果は RUST-PHASE3B.md）
+- 試験 `kanade-server/tests/desktop_voice.rs`（本物の Host・VoiceSession に偽のマイク・偽の確定のモデル）6 本: 長押しで 1 文／panic を 3 回に 1 回混ぜても区切りの答えが順に届き詰まらない／認識の途中で blur・切断しても古い文が入らない／close は 1.1 秒以内で、その後は何も届かずマイクも閉じている／開くのに 0・900・1100ms・返らない（Off なら必ず閉じている、返らない間の次の start は待たない）／種 3 つ×300 操作の嵐で固まらずマイクが閉じる。3 回続けて通る。壊すと落ちること: 開けた側が負けても閉じない → 開く時間の試験が落ちる、認識の `catch_unwind` を外す → 区切りの試験が落ちる

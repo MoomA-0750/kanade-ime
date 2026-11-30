@@ -15,7 +15,15 @@
 ## 手順 4 の前半（2026-12-01）
 - whisper の C の口（`native/whisper/whisper_capi.{h,cpp}`、本体は `whisper_core`。JNI と共有）と `kanade-asr/src/whisper.rs`。**whisper-small・kotoba で wav 3 つが Kotlin と完全一致**（`tests/whisper.rs`、環境変数があるときだけ）
 - `kanade-server/src/voice.rs` の `Models`（確定のモデルの読み込み）、CLI `voice <wav>…`・`voice --reazon <wav>…`
-- 残り（後半）: DesktopVoice（スレッド群。設計 6 章 V4〜V10）、`serve` に音声を付ける、`voice --listen`、手順 4 の試験、CR①
+
+## 手順 4 の後半 DesktopVoice（済。2026-12-01）
+- `kanade-server/src/desktop_voice.rs`: 録音・送り・認識の作業・途中の文字・予約の 5 スレッド（設計 6 章 V4〜V10）。`AudioInput`（`NoMic`・`WavInput`）、`Slots`（本物は `Models`）、`PartialRecognizer`（本物は `ReazonPartial`）、`VoiceSink`（`Host` に実装）、`attach`・`desktop_parts`。判断は decisions.md 2026-12-01 手順 4 の後半
+- `serve` に音声を付けた（録音は「開けない口」。`KANADE_VOICE_STREAM_WAV` があればその wav を実時間で流す）。終わりは `Host::close` → `DesktopVoice::close`、合わせて 1 秒
+- **`voice --listen` が Kotlin と全部一致**: wav 3 つ（`eval/voice-sample-ja.wav`・`.cache/voice-commands-ja.wav`・`voice-commands2-ja.wav`）× Rust の `--fast`・実時間、whisper-small。入った文と `voicestate`・`voiceaction`（`undo`・`next`・`clear`）の列がバイトまで同じ
+- ソケット越し: `KANADE_VOICE_STREAM_WAV` つきの `serve` に `hello … fcitx5`・`voice toggle ja` を送り、`commit` が届いた（設定の `voice_final` は手順 5 で取り付けるので、今は確定のモデルが既定（parakeet）を探して無く、途中の文字の文で入る）
+- 試験 `kanade-server/tests/desktop_voice.rs` 6 本（偽のマイク・偽の確定のモデル）。`cargo test --workspace`・clippy 無警告
+- 流し方（比べ）: `scripts/voice-listen-compare.sh`（結果は `.cache/listen-cmp`。手元の wav が要る。Kotlin は `./gradlew :desktop:installDist` の後 `JAVA_OPTS="-Dkanade.native=$PWD/.cache/host-whisper -Dkanade.voiceFinal=whisper-small" desktop/build/install/kanade-engine/bin/kanade-engine voice --data .cache/models --listen <wav> 40000`、Rust は `KANADE_SHERPA_LIB=… LD_LIBRARY_PATH=… KANADE_WHISPER_LIB=$PWD/.cache/host-whisper/libkanade_whisper.so rust/target/release/kanade-engine --data .cache/models voice --model whisper-small --listen <wav> 120000 --fast`）
+- 残り: CR①（FFI）。手順 5（kanade-audio・cpal・設定の取り付け・効果音）
 
 ## 手順 3 VoiceSession と host の差し込み（済。2026-12-01）
 - `kanade-voice/src/session.rs`（`VoiceSession`・`VoiceHost`・`VoiceService`・`Scheduler`・`VoiceEvent`）、`kanade-host` の `HostState { core, voice }`（`state.rs`）・`Core` の `VoiceHost` 実装（`voice.rs`）・`host.rs` の差し込み（F12・Esc・`voice` の行・待たせた文の 6 か所・`focus` の blur・切断）、`Host::set_voice`・`voice_event`・`set_voice_commands`・`set_continuous_idle_seconds`・`set_voice_ui_english`・`set_earcon_sink`・`set_diag_log`・`with_clocks`、kanade-engine の `set_left_context`

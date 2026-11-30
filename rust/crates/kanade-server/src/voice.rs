@@ -9,6 +9,8 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+pub use crate::desktop_voice::*;
+
 pub type Log = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// 確定の文を作るもの（読んだモデル 1 つ。Kotlin の `FinalRecognizer`）
@@ -124,4 +126,112 @@ impl Models {
     pub fn is_loaded(&self) -> bool {
         !self.loaded.is_empty()
     }
+
+    /// 読んであれば使う（読まない。途中の文字のスレッド用。V7）
+    pub fn loaded_mut(&mut self, english: bool) -> Option<&mut dyn FinalRecognizer> {
+        self.loaded.get_mut(&english).map(|(_, r)| &mut **r as &mut dyn FinalRecognizer)
+    }
+}
+
+impl Slots for Models {
+    fn get(&mut self, english: bool, chosen: VoiceFinal) -> Option<&mut dyn FinalRecognizer> {
+        Models::get(self, english, chosen)
+    }
+    fn loaded(&mut self, english: bool) -> Option<&mut dyn FinalRecognizer> {
+        self.loaded_mut(english)
+    }
+    fn unload(&mut self) {
+        Models::unload(self)
+    }
+    fn is_loaded(&self) -> bool {
+        Models::is_loaded(self)
+    }
+    fn last_model(&self) -> Option<VoiceFinal> {
+        self.last_model
+    }
+}
+
+/// 途中の文字の ReazonSpeech（Kotlin の `ReazonPartial`）。最初に使うときに読み、読めなければ以後は試さない
+pub struct ReazonPartial {
+    dir: PathBuf,
+    library: PathBuf,
+    log: Log,
+    rec: Option<SherpaRecognizer>,
+    // Sherpa（ライブラリ）は認識器より後に落とす
+    sherpa: Option<Sherpa>,
+    failed: bool,
+}
+
+impl ReazonPartial {
+    pub fn new(dir: PathBuf, library: PathBuf, log: Log) -> ReazonPartial {
+        ReazonPartial { dir, library, log, rec: None, sherpa: None, failed: false }
+    }
+}
+
+impl PartialRecognizer for ReazonPartial {
+    fn is_ready(&self) -> bool {
+        catalog::REAZON_FILES.iter().all(|f| self.dir.join(f).exists())
+    }
+
+    fn recognize(&mut self, pcm: &[f32]) -> Option<String> {
+        if self.rec.is_none() {
+            if self.failed || !self.is_ready() {
+                return None;
+            }
+            let started = std::time::Instant::now();
+            let opened = Sherpa::open(&self.library).map_err(|e| e.to_string()).and_then(|s| {
+                let r = s.recognizer(ModelKind::Transducer, &self.dir, 4).map_err(|e| e.to_string())?;
+                Ok((s, r))
+            });
+            match opened {
+                Ok((s, r)) => {
+                    (self.log)(&format!("ReazonSpeech を読んだ {}ms", started.elapsed().as_millis()));
+                    self.sherpa = Some(s);
+                    self.rec = Some(r);
+                }
+                Err(e) => {
+                    (self.log)(&format!("ReazonSpeech を読めない: {e}"));
+                    self.failed = true;
+                    return None;
+                }
+            }
+        }
+        self.rec.as_ref()?.recognize(pcm)
+    }
+}
+
+impl Drop for ReazonPartial {
+    fn drop(&mut self) {
+        self.rec = None;
+        self.sherpa = None;
+    }
+}
+
+/// 本物の部品で DesktopVoice を作るときの材料（モデルの場所・ReazonSpeech・マイクの代わり）。
+/// マイクは `KANADE_VOICE_STREAM_WAV` があればその wav を実時間で流し、無ければ「開けない口」（cpal の録音は手順 5 の `audio`）
+pub fn desktop_parts(places: ModelPlaces, log: Log, input: Option<Box<dyn AudioInput>>) -> VoiceParts {
+    let input = input.unwrap_or_else(|| match std::env::var_os("KANADE_VOICE_STREAM_WAV").map(PathBuf::from).filter(|p| p.exists()) {
+        Some(p) => Box::new(WavInput::new(p, false)),
+        None => Box::new(NoMic),
+    });
+    let partial = ReazonPartial::new(places.data.join("reazonspeech"), places.sherpa_library.clone(), log.clone());
+    VoiceParts {
+        input,
+        data: places.data.clone(),
+        slots: Box::new(Models::new(places, log.clone())),
+        partial: Box::new(partial),
+        log,
+        config: VoiceConfig::default(),
+        hold_wav: std::env::var_os("KANADE_VOICE_WAV").map(PathBuf::from),
+    }
+}
+
+/// host に DesktopVoice を付ける（Kotlin は必ず付ける。V9: 起動時に 1 回だけ）。取っ手は終わりに `close` する
+pub fn attach(host: &Arc<kanade_host::Host>, parts: VoiceParts) -> std::io::Result<DesktopVoice> {
+    let sink: Arc<dyn VoiceSink> = host.clone();
+    let weak = Arc::downgrade(&sink);
+    drop(sink);
+    let (voice, service, scheduler) = DesktopVoice::start(weak, parts)?;
+    host.set_voice(service, scheduler);
+    Ok(voice)
 }
