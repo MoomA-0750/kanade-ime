@@ -1009,3 +1009,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 本人の決定: Rust と同じく失敗にそろえる。飛ばした数が 0 でなければ失敗（文に件数と docs/BUILD.md「共通試験の辞書」を出す）。辞書の用意の手順は BUILD.md に書いた
 - 確かめ: 辞書なしで `engine 層: 本物の辞書の場面 78 を流せない` で失敗、辞書ありで通過
 - `recordingIsStable` は辞書が無いと辞書の場面を比べないまま（engineLayer が落ちるので偽の合格にはならない）
+
+## 2026-11-30 push 前レビューの直し（3）: 見本の録り直しを専用のタスクに限る
+- 指摘: `KANADE_RECORD=1` が環境に残っていると、`VoiceVectorsTest`・`DesktopSettingsGoldenTest`・`VoiceCatalogVectorsTest` が見本を書き直して合格する（偽の合格）。`existingScenesAreUnchangedWithIdleVoice` は行数を比べず、短くなっても通る
+- 直し: 録り直すかは system property `kanade.record` で決め、付けるのは Gradle の専用タスク `:core:recordVectors`・`:desktop:recordVectors` だけ。ふだんの `test` で `KANADE_RECORD` が設定されていたら（値を問わず）その試験を失敗にする。行数の比較を足した
+- 確かめ: `KANADE_RECORD=1 ./gradlew :core:test :desktop:test` で 14 件失敗、ふだんは通過、`recordVectors` で録り直しても見本は変わらない
+- 戻し方: 各試験の `record` を `System.getenv("KANADE_RECORD") == "1"` に戻し、`noStrayRecord()` と recordVectors を消す

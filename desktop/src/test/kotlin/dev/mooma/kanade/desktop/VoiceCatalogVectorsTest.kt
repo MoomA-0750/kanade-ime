@@ -11,11 +11,17 @@ import kotlin.test.assertTrue
 /**
  * 音声のモデルまわりの見本（testdata/voice の `tidy.jsonl`・`silent.jsonl`・`catalog.jsonl`。形は docs/GOLDEN.md）。
  * Rust の kanade-voice の `catalog`（`tidy`・`is_silent`・幻聴の表・モデルの一覧）が同じ結果を出すことの正本。
- * 録り直すときは `KANADE_RECORD=1`
+ * 録り直すときは `:desktop:recordVectors`
  */
 class VoiceCatalogVectorsTest {
     private val dir = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "testdata/voice") }.first { it.parentFile.isDirectory }
-    private val record = System.getenv("KANADE_RECORD") == "1"
+    /** 録り直しは専用のタスク（`./gradlew :desktop:recordVectors`）だけが `kanade.record` を付けて行う */
+    private val record = System.getProperty("kanade.record") == "1"
+
+    /** ふだんの試験で KANADE_RECORD が残っていたら失敗（前は見本を書き直して合格していた） */
+    private fun noStrayRecord() {
+        if (!record) assertTrue(System.getenv("KANADE_RECORD") == null, "KANADE_RECORD が設定されている。録り直しは ./gradlew :desktop:recordVectors で行う")
+    }
 
     private fun q(s: String) = buildString {
         append('"')
@@ -39,13 +45,14 @@ class VoiceCatalogVectorsTest {
     private fun obj(vararg kv: Pair<String, Any?>) = kv.joinToString(",", "{", "}") { "${q(it.first)}:${j(it.second)}" }
 
     private fun check(name: String, lines: List<String>) {
+        noStrayRecord()
         val file = File(dir, name)
         val text = lines.joinToString("\n", postfix = "\n")
         if (record) {
             dir.mkdirs()
             file.writeText(text)
         } else {
-            assertTrue(file.exists(), "見本が無い: ${file.path}（KANADE_RECORD=1 で録る）")
+            assertTrue(file.exists(), "見本が無い: ${file.path}（:desktop:recordVectors で録る）")
             val old = file.readLines().filter { it.isNotEmpty() }
             assertEquals(old.size, lines.size, "$name の行数")
             for ((i, p) in old.zip(lines).withIndex()) assertEquals(p.first, p.second, "$name ${i + 1} 行目")

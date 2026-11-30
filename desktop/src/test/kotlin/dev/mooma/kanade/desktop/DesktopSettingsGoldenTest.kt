@@ -10,11 +10,17 @@ import kotlin.test.assertTrue
 /**
  * 設定の見本（testdata/settings）。Rust の kanade-settings が同じ入力から同じ結果を出すことの正本。
  * `props/` の .properties を読んだ結果、`import/` の .json を取り込んだ結果とその後の書き出しを `.expected` に録る。
- * 録り直すときは `KANADE_RECORD=1` で動かす（ふだんは照らすだけ。記録が無ければ失敗）
+ * 録り直すときは `:desktop:recordVectors`（ふだんは照らすだけ。記録が無ければ失敗）
  */
 class DesktopSettingsGoldenTest {
     private val dir = generateSequence(File("").absoluteFile) { it.parentFile }.map { File(it, "testdata/settings") }.first { it.isDirectory }
-    private val record = System.getenv("KANADE_RECORD") == "1"
+    /** 録り直しは専用のタスク（`./gradlew :desktop:recordVectors`）だけが `kanade.record` を付けて行う */
+    private val record = System.getProperty("kanade.record") == "1"
+
+    /** ふだんの試験で KANADE_RECORD が残っていたら失敗（前は見本を書き直して合格していた） */
+    private fun noStrayRecord() {
+        if (!record) assertTrue(System.getenv("KANADE_RECORD") == null, "KANADE_RECORD が設定されている。録り直しは ./gradlew :desktop:recordVectors で行う")
+    }
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
 
@@ -51,10 +57,11 @@ class DesktopSettingsGoldenTest {
     }
 
     private fun check(file: File, actual: String) {
+        noStrayRecord()
         if (record) {
             file.writeText(actual)
         } else {
-            assertTrue(file.exists(), "記録が無い: ${file.path}（KANADE_RECORD=1 で録る）")
+            assertTrue(file.exists(), "記録が無い: ${file.path}（:desktop:recordVectors で録る）")
             assertEquals(file.readText(), actual, file.path)
         }
     }

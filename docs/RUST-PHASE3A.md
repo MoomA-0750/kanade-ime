@@ -77,7 +77,7 @@ daily の 102 文を、読みの頭から 1 文字ずつ伸ばして依頼する
 
 ## 手順 5（kanade-settings・DesktopApp の役）の形
 
-- `kanade-settings`: `DesktopSettings`・`properties`（Java の `Properties.load`）・`Store`（置き場・保存・`import_android`・`export_android`）・`ui`。**Kotlin で録った見本（`testdata/settings`: props 17・import 9・保存の文面）と全件一致**（`rust/crates/kanade-settings/tests/golden.rs`。録り直しは `KANADE_RECORD=1 ./gradlew :desktop:test --tests '*DesktopSettingsGoldenTest*'`）。Kotlin の `DesktopStoreTest` 7 つの写し（`tests/store.rs`）と `properties` の単体 3
+- `kanade-settings`: `DesktopSettings`・`properties`（Java の `Properties.load`）・`Store`（置き場・保存・`import_android`・`export_android`）・`ui`。**Kotlin で録った見本（`testdata/settings`: props 17・import 9・保存の文面）と全件一致**（`rust/crates/kanade-settings/tests/golden.rs`。録り直しは `./gradlew :desktop:recordVectors`）。Kotlin の `DesktopStoreTest` 7 つの写し（`tests/store.rs`）と `properties` の単体 3
 - `kanade-server/src/app.rs` の `DesktopApp`: 設定・ユーザー辞書・スニペット・学習の読み込み（学習は最初だけファイル、あとはエンジンが持つもの）・2 秒ごとの見張り・30 秒ごとと終わりの保存・入力の記録の付け外し（頭の `start`）・menu・admin（`import-android`・`export-android`・`clear-learning`・`clear-input-log`）。単体 10（`tests/app.rs`。`KANADE_DICT_DIR` が要る）: 起動の読み込み（設定・辞書・スニペット・前回の日本語・日付の時計）、見張りが読み直す、壊れた設定は今のまま、admin 4 つ、入力の記録の付け外し、`last_japanese` の保存
 - 日付の候補: `DateCandidates::with_clock`。`serve` は地方時を渡す（手順 4 の未了 ④ は解消）。試験は「きょう」の候補に今年が入ること
 - `serve` を本物の辞書で起こして確かめた: 設定の置き場が作られ（`settings.properties`・`user_dictionary.txt`・`snippets.txt`）、`hello` に返事があり、SIGTERM で「終わる」を書いて exit 0

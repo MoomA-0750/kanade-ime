@@ -113,7 +113,7 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 
 ### 音声の部品の見本（`testdata/voice/`。作るのは core の `VoiceVectorsTest`・desktop の `VoiceCatalogVectorsTest`。3b の手順 0）
 
-Rust の kanade-voice が同じ入力から同じ結果を出すことの正本。ふだんは照らすだけで、`KANADE_RECORD=1` のときだけ録り直す（記録が無ければ失敗）。1 行 1 件の JSON。実数は Java の `Double.toString`、文字は ASCII 以外を `\uXXXX`（UTF-16 の単位）で書く。
+Rust の kanade-voice が同じ入力から同じ結果を出すことの正本。ふだんは照らすだけで、録り直しは専用のタスク `./gradlew :core:recordVectors :desktop:recordVectors` だけで行う（記録が無ければ失敗。ふだんの `test` で環境変数 `KANADE_RECORD` が残っていると失敗する）。1 行 1 件の JSON。実数は Java の `Double.toString`、文字は ASCII 以外を `\uXXXX`（UTF-16 の単位）で書く。
 
 - **音の作り方（`gen`）**: 試験の音は整数の式だけで作る（`sin`・乱数のライブラリは言語でビットが違いうる）。16kHz・モノラル、各標本は 16bit の整数を 32768 で割った f32。実装は `core/.../voice/TestSignal.kt`
   - `["noise",ms,seed]`: xorshift32（`x ^= x<<13; x ^= x>>17; x ^= x<<5`、32bit）。各標本は `(x を符号なしで 133 で割った余り) − 66`。`seed` は 0 でない（0 なら 1）

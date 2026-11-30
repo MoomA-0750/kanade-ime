@@ -41,6 +41,7 @@ class GoldenTest {
             val touches = scene.steps.any { s -> s.send.any { l -> l.startsWith("voice\t") || l.split("\t").getOrNull(3) == "123" } }
             if (touches) continue
             val now = Golden.replay(scene.withVoice(GoldenVoice.Spec()))
+            assertEquals(recorded.size, now.size, "${scene.id} のステップ数")
             for ((i, pair) in recorded.zip(now).withIndex()) {
                 assertEquals(pair.first.out, pair.second.out, "${scene.id} step $i out")
                 assertEquals(pair.first.req.map { it.toString() }, pair.second.req.map { it.toString() }, "${scene.id} step $i req")

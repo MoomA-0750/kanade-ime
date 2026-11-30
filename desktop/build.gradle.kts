@@ -37,6 +37,22 @@ tasks.test {
     useJUnitPlatform()
 }
 
+// 見本（testdata/voice・testdata/settings）の録り直しはこのタスクだけで行う（`kanade.record` を付ける）。
+// ふだんの test では KANADE_RECORD が残っていると試験が失敗する（見本を書き直して合格にしない）
+val recordVectors by tasks.registering(Test::class) {
+    group = "kanade"
+    description = "見本を録り直す"
+    testClassesDirs = sourceSets["test"].output.classesDirs
+    classpath = sourceSets["test"].runtimeClasspath
+    useJUnitPlatform()
+    systemProperty("kanade.record", "1")
+    filter {
+        includeTestsMatching("*DesktopSettingsGoldenTest")
+        includeTestsMatching("*VoiceCatalogVectorsTest")
+    }
+    outputs.upToDateWhen { false }
+}
+
 // 話しながらの音声認識（ReazonSpeech）に使う sherpa-onnx の Java 版と Windows のネイティブ（onnxruntime を含む）。
 // Android 版の AAR と同じく、版とハッシュを固定して .cache/ に取る
 // 入れる先は -Pkanade.target で選ぶ（win-x64・linux-aarch64・linux-x64・osx-aarch64・osx-x64。既定は Windows 版の win-x64）。

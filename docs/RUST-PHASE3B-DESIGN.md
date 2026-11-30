@@ -12,7 +12,7 @@
 | feature | kanade-asr は `sherpa`・`whisper`（既定でオン）。kanade-server は `audio`（cpal。**既定でオフ**。配布の組み立てと手順 5 以降で付ける）。kanade-tool は `sherpa-probe`（済） |
 | sherpa の読み込み | libloading で動的に読む（最初に音声を使うときに開き、閉じない。zenz と同じ）。構造体は版固定の `c-api.h`（1.13.8）から bindgen で一度作った `sherpa_sys.rs` を commit。開いたら `SherpaOnnxGetVersionStr()=="1.13.8"` を確かめる。静的リンクと、組み立て時の動的リンクは採らない |
 | whisper | `native/whisper/` に `whisper_capi.{h,cpp}`（`kw_*`、`KW_ABI_VERSION`）を足す。中身は JNI と分け合う（zenz の `zenz_core` と同じ形） |
-| 一致の取り方 | (1) 部品の見本 `testdata/voice/*.jsonl`（Kotlin の試験が `KANADE_RECORD=1` で録り、ふだんは照らすだけ）。(2) host の層の新しい場面 `testdata/golden/host-voice.jsonl`（偽の認識・偽の音。答えは必ず後から届ける。新 op `audio`・`partial`・`recognized`・`holdText`・`advance`、新欄 `svc`・`earcons`）。(3) 本物の音声は `kanade-engine voice` を Kotlin と Rust で同じ wav・同じモデルにかけ文字を比べる |
+| 一致の取り方 | (1) 部品の見本 `testdata/voice/*.jsonl`（Kotlin の試験が録り直し専用のタスク `recordVectors` で録り、ふだんは照らすだけ）。(2) host の層の新しい場面 `testdata/golden/host-voice.jsonl`（偽の認識・偽の音。答えは必ず後から届ける。新 op `audio`・`partial`・`recognized`・`holdText`・`advance`、新欄 `svc`・`earcons`）。(3) 本物の音声は `kanade-engine voice` を Kotlin と Rust で同じ wav・同じモデルにかけ文字を比べる |
 | 認識の中断 | Kotlin と同じ（走っている認識は止めず、世代の数で捨てる）。区切りを捨てても番号の順番を崩さない |
 | マイク | cpal の Stream は専用の録音スレッドが持つ。cpal の呼び返しは輪のバッファに書くだけ。100ms ずつ host へ送るのは別の送りスレッド。host の錠の中では録音スレッドへの指示を channel に積むだけ。録音の始めだけは、開けたかの答えを最大 1 秒待つ（Kotlin と同じく錠の中。F2 で審査） |
 | 宿題 (5) | sherpa-probe は済み。mac の cpal の試しは本人が Mac の前にいる時に手順 6（仮決定 (g)）。それまでは wav の流しで進め、止めない |

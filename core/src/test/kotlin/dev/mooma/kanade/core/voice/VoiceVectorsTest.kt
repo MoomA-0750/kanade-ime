@@ -10,13 +10,19 @@ import kotlin.test.assertTrue
 
 /**
  * 音声の部品の見本（testdata/voice。形は docs/GOLDEN.md「音声の部品の見本」）。Rust の kanade-voice が同じ入力から同じ結果を出すことの正本。
- * 録り直すときは `KANADE_RECORD=1`（ふだんは照らすだけ。記録が無ければ失敗）。
+ * 録り直すときは `:core:recordVectors`（ふだんは照らすだけ。記録が無ければ失敗）。
  * 見本の行は 1 行 1 件の JSON。実数は Java の `Double.toString`、文字は ASCII 以外を `\uXXXX`（UTF-16 の単位）で書く
  */
 class VoiceVectorsTest {
     private val repo = generateSequence(File("").absoluteFile) { it.parentFile }.first { File(it, "testdata").isDirectory }
     private val dir = File(repo, "testdata/voice")
-    private val record = System.getenv("KANADE_RECORD") == "1"
+    /** 録り直しは専用のタスク（`./gradlew :core:recordVectors`）だけが `kanade.record` を付けて行う */
+    private val record = System.getProperty("kanade.record") == "1"
+
+    /** ふだんの試験で KANADE_RECORD が残っていたら失敗（前は見本を書き直して合格していた） */
+    private fun noStrayRecord() {
+        if (!record) assertTrue(System.getenv("KANADE_RECORD") == null, "KANADE_RECORD が設定されている。録り直しは ./gradlew :core:recordVectors で行う")
+    }
 
     // ---- JSON の書き方 ----
     private fun q(s: String) = buildString {
@@ -42,13 +48,14 @@ class VoiceVectorsTest {
     private fun obj(vararg kv: Pair<String, Any?>) = kv.joinToString(",", "{", "}") { "${q(it.first)}:${j(it.second)}" }
 
     private fun check(name: String, lines: List<String>) {
+        noStrayRecord()
         val file = File(dir, name)
         val text = lines.joinToString("\n", postfix = "\n")
         if (record) {
             dir.mkdirs()
             file.writeText(text)
         } else {
-            assertTrue(file.exists(), "見本が無い: ${file.path}（KANADE_RECORD=1 で録る）")
+            assertTrue(file.exists(), "見本が無い: ${file.path}（:core:recordVectors で録る）")
             val old = file.readLines().filter { it.isNotEmpty() }
             assertEquals(old.size, lines.size, "$name の行数")
             for ((i, p) in old.zip(lines).withIndex()) assertEquals(p.first, p.second, "$name ${i + 1} 行目")
@@ -249,6 +256,7 @@ class VoiceVectorsTest {
     // ---- 効果音 ----
     @Test
     fun earcons() {
+        noStrayRecord()
         for (kind in VoiceEarcon.Kind.entries) {
             val pcm = VoiceEarcon.pcm(kind)
             val bytes = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN).also { b -> pcm.forEach { b.putShort(it) } }.array()
@@ -257,7 +265,7 @@ class VoiceVectorsTest {
                 dir.mkdirs()
                 file.writeBytes(bytes)
             } else {
-                assertTrue(file.exists(), "見本が無い: ${file.path}（KANADE_RECORD=1 で録る）")
+                assertTrue(file.exists(), "見本が無い: ${file.path}（:core:recordVectors で録る）")
                 // Java の Math.sin と Rust の libm はビットまで同じとは限らないので、全標本の差が 1 以内で合格にする（Rust 側）。Kotlin は自分の出力が同じ（再現）ことを確かめる
                 assertTrue(file.readBytes().contentEquals(bytes), "${file.name} が変わった")
             }
