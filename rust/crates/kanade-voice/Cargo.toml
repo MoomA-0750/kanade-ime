@@ -1,0 +1,15 @@
+[package]
+name = "kanade-voice"
+description = "デスクトップの音声入力の部品（区切りの判定・声のコマンド・話して入れる記号・効果音の合成）。入出力を持たない"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kanade-text.workspace = true
+kanade-dict.workspace = true
+
+[dev-dependencies]
+serde_json = { workspace = true, features = ["float_roundtrip"] }

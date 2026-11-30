@@ -9,6 +9,13 @@
   `LD_LIBRARY_PATH=<lib のフォルダ> kanade-tool sherpa-probe <libsherpa-onnx-c-api.so> <reazon のフォルダ> <wav>…`
 - 残り: Windows（to-fu）、cpal のマイクの mac の試し（本人が Mac の前にいる時）
 
+## 手順 2 kanade-voice の session 以外（済。2026-12-01）
+- 新 `kanade-voice`（依存は kanade-text・kanade-dict だけ。入出力なし）: `endpointer`・`segmenter`・`pause`（PauseSplitter）・`commands`（VoiceCommand・`is_candidate`）・`spoken`（SpokenPunctuation。UTF-16 で扱う）・`fillers`・`earcon`（`pcm(kind, cents)`。48k）・`catalog`（モデル一覧・`tidy`・`is_silent`・`should_drop`・幻聴の表）・`signal`（試験用の音 gen・fnv）・`jchar`（Java の `isWhitespace`・`isDigit`・`trim`）
+- **`testdata/voice` の全件一致**（`tests/golden.rs` 11 本）: endpointer 47 件・segmenter（音 12 種×塊×idle ほか）・pauses・commands・spoken（既定 150 件＋固定＋カスタム表 40 件）・fillers・tidy・silent（音の作りまで fnv で照合）・catalog・signal・効果音 4 種。**効果音は 4 種とも標本が 1 つも違わない**（最大の差 0）。見本が無ければ失敗
+- 写し: `tests/voice_test.rs` に VoiceTest 9・ContinuousSegmenterTest 8（`java.util.Random` を写して同じ雑音）・VoiceEarconTest 1。endpointer の係数を 1 つ変えると見本の照合が落ちることを確かめた
+- 仕様の置き方: Kotlin の `Regex`（Fillers）は手で書いた（`\s` は ASCII の空白だけ・後読みは直前の元の文字を見る）。`Char.isDigit` は BMP の Nd の表（JDK 21）。ほかは decisions.md 2026-12-01 手順 2
+- 次: 手順 3（session・host の差し込み・`host-voice.jsonl`。Opus 向き）
+
 ## 手順 1 kanade-asr（済。2026-12-01）
 - 新 `kanade-asr`: `sherpa_sys`（c-api.h 1.13.8 から bindgen 0.73.2 で生成して commit。`scripts/gen-sherpa-sys.sh`。オフライン認識の関数と `SherpaOnnxOfflineRecognizerConfig` だけ。`--dynamic-loading` なので共有ライブラリは実行時に `libloading` で開き、配布物が無くても組める）と `sherpa`（安全な包み。`Sherpa::open` → `recognizer(ModelKind, dir, threads)` → `recognize(&[f32])`。前後 0.5 秒の無音・greedy_search・特徴 80 次元・結果の trim・空は `None`。錠で 1 つずつ。種類は Transducer（ReazonSpeech）・NemoTransducer・NemoCtc・SenseVoice。Kotlin の `VoiceModels.kt` と同じ設定）
 - 構造体の大きさ・位置の試験（608 バイトなど、gcc の offsetof の値）で、bindgen を別の版から作り直すと落ちる

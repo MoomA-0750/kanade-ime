@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b の手順 0・手順 1（kanade-asr）が済み。次は手順 2: kanade-voice の session 以外）
+# 引き継ぎ（今の状態、2026-12-01・3b の手順 0・1・2（kanade-voice の session 以外）が済み。次は手順 3: session・host の差し込み。Opus 向き）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -36,9 +36,13 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 
 ## 次にやること
 1. （済）3b 手順 1: kanade-asr。結果は下の「3b 手順 1 の結果」
-2. 手順 2（kanade-voice の session 以外。`testdata/voice` の全件一致＋VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写し）→ 手順 3（session・host の差し込み・`host-voice.jsonl` 全件一致。**ここは Opus 向き**。2 章と 4.2 を読む）→ F2 → 手順 4…
-3. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
-4. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+2. （済）3b 手順 2: kanade-voice の session 以外。結果は下の「3b 手順 2 の結果」
+3. 手順 3（session・host の差し込み・`host-voice.jsonl` 全件一致。**ここは Opus 向き**。2 章と 4.2 を読む）→ F2 → 手順 4…
+4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
+5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 3b 手順 2 の結果（2026-12-01）
+- 新 `kanade-voice`（rust/crates/kanade-voice）。`testdata/voice` の全件一致（`tests/golden.rs` 11 本。効果音は標本が全部同じ）、VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写し（`tests/voice_test.rs`）。cargo test・clippy 無警告。詳細は docs/RUST-PHASE3B.md「手順 2」・decisions.md。session・ui・VoiceHost 等の trait は手順 3
 
 ## 3b 手順 1 の結果（2026-12-01）
 - 新 `kanade-asr`（`sherpa_sys` は bindgen で作って commit・`sherpa` は安全な包み）。ReazonSpeech の wav 3 つが **Kotlin と Linux・mac で完全一致**（`crates/kanade-asr/tests/reazon.rs`。環境変数があるときだけ走る）。kanade-tool の probe は asr 経由。構造体の大きさの試験つき。詳細は docs/RUST-PHASE3B.md・decisions.md。未: Windows・nemo 系と SenseVoice の Kotlin との一致（モデルが手元に無い）。無音の幻聴「いい」は voice の isSilent の役目（手順 2）

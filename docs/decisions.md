@@ -986,3 +986,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 認識器は `Mutex` の中に置き `Send`（Kotlin の `@Synchronized` と同じ）。結果は C の構造体の `text` から読む（JSON を使わず serde を足さない）
 - 結果: ReazonSpeech の 3 wav が Kotlin と Linux・mac で完全一致。無音の「いい」の幻聴は Kotlin と同じなので asr では除かず voice の `isSilent` に任せる
 
+## 2026-12-01 3b 手順 2: kanade-voice（session 以外）
+- 文字は UTF-16 の単位で扱う（spoken・fillers・tidy・commands の長さ）。Rust の `char` の `is_numeric`・`is_whitespace` は Java と範囲が違うので `jchar` に写した（空白は Kotlin の `Char.isWhitespace`＝Java の isWhitespace か isSpaceChar、数字は BMP の Nd）。外向きの口は `&str`/`String`（中で UTF-16 に直す）
+- `Fillers` は正規表現の crate（先読み・後読み）を足さず手で書いた。見本 160 件超で一致。戻し方: `regex`＋`fancy-regex` に替えても見本が守る
+- `kanade-voice` は `kanade-dict`（`parse_pairs` だけ）に依存（設計は engine＋text と書いたが、ユーザー辞書と同じ読み方の重複を避けた。engine が dict を持つので依存は増えない）
+- 効果音 `pcm(kind, cents)` は 48k 固定（設計の `rate` 引数にはしない。Kotlin も固定。機器に合わせる変換は kanade-audio の `resample`）。この PC では 4 種とも Kotlin のバイトと同じ。ほかの OS・CPU で `sin`・`exp` の最後の桁が違えば 1 ずれうる（試験は差 1 以内で合格）
+- `catalog` の既定モデルは `cfg!(windows)` で whisper-small、ほかは parakeet（Kotlin は `os.name`）。見本は Linux で録ったので Windows では `of` の既定の行を飛ばす
+- 試験用の音の `signal`（gen・fnv）は lib に置いた（手順 3 の golden の読み手も使う）
+

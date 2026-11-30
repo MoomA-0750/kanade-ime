@@ -352,6 +352,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kanade-voice"
+version = "0.1.0"
+dependencies = [
+ "kanade-dict",
+ "kanade-text",
+ "serde_json",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
