@@ -1033,3 +1033,10 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 直し（Kotlin `EngineHost`・Rust `Host` の `focus`）: `focus 1` を受けたら左右の文脈を空にする。新しい `ctx` が届けばそれを使う。もともと空なら何もしない（engine 層の記録へ要らない op を増やさないため）
 - 共通試験: `host-ctx-focus`（同じつなぎの focus 0→1・別のつなぎ）を足し、host-special・host-afuzz（13 場面）・host-voice（4 場面）を録り直した。Rust は host 208/208・engine 374/374 一致
 - 確定のあとに足す左の文（`append_left`）は同じ欄の文なので残す
+
+## 2026-11-30 Windows の VM（win-vm）で見つかった 3 件と確かめ
+- (a) `kanade-server/tests/socket.rs` が `std::os::unix` を使い Windows で組めず、`cargo test --workspace` が丸ごと失敗していた。`kanade_server::socket::UnixListener`（Windows は uds_windows）を使い、置き場の権限・uid の 2 つだけ `#[cfg(unix)]` にした。Windows でも 6 つ（admin を別の口で受ける試験を含む）が本物のソケットで走る
+- (b) `kanade-settings` の一致試験 2 件: 見本は Linux で録ったので既定の確定のモデルが parakeet、Windows の既定は whisper-small（SPEC 8-8・10-3、Kotlin の `VoiceFinal.DEFAULT` も同じ。Windows 側が正しい）。一致試験は `settings::override_default_voice_final(Some("parakeet"))` で既定をそろえて比べ、OS ごとの既定は settings.rs の単体試験で確かめる。見本を OS ごとに二重に持つ案は、Kotlin 側で os.name を偽る必要があるのでやめた
+- (c) `core.autocrlf=true` だと testdata が CRLF になる。`.gitattributes` に `testdata/** -text`。本人の指示は `eol=lf` だったが、CR・CRLF をわざと含む見本（`settings/props/10-crlf-cr.properties`・`03-continuation-escapes.properties`）を LF にそろえてしまうので、変換しない `-text` にした（LF の見本は LF のまま取り出される。VM で autocrlf=true の clone の testdata に CRLF 0 件）
+- ついでに直した: `kanade-tool` の `env_meta` は、llama.cpp のサブモジュールが無いと親のリポジトリの HEAD を llama の版として読んでいた（VM で「版 llama が違う」と出た）。`.git` が無ければ「引けない」にした
+- VM の結果（`C:\bld\kanade-review`、bundle から autocrlf=true で clone、`KANADE_DICT_DIR=C:\bld\dict`）: `cargo test --workspace --no-fail-fast` で不合格は `lm_replay_matches_kotlin` の 1 件だけ（zenz の gguf が VM に無い。環境の用意の問題）。約 122 秒。VM の既存の `C:\bld\kanade-ime`（未 commit の差分あり）には触っていない

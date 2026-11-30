@@ -226,13 +226,15 @@ pub fn env_meta(root: &Path, dict: &Path) -> Vec<(&'static str, Option<String>)>
         || root.join("app/build/generated/kanadeAssets/zenz.gguf"),
         PathBuf::from,
     );
+    // サブモジュールが取り出されていないと、git -C は親のリポジトリの HEAD を返す（版を取り違える）ので、.git が無ければ「引けない」
+    let llama_dir = root.join("third_party/llama.cpp");
     let llama = std::process::Command::new("git")
         .arg("-C")
-        .arg(root.join("third_party/llama.cpp"))
+        .arg(&llama_dir)
         .args(["rev-parse", "HEAD"])
         .output()
         .ok()
-        .filter(|o| o.status.success())
+        .filter(|o| o.status.success() && llama_dir.join(".git").exists())
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     vec![
         ("dict-system", crate::sha256_hex(&dict.join("system.kdic")).ok()),
