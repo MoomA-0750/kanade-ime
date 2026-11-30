@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b 手順 4 と CR①（FFI のレビューの直し）まで commit 済み。3b 手順 5 まで commit 済み（残りは cargo-deny の実行と手順 6）。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01・3b 手順 4 と CR①（FFI のレビューの直し）まで commit 済み。3b 手順 5 まで commit 済み（残りは手順 6）。push は本人の了承待ち）
 
 ## 今回の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -58,7 +58,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 3'. （済）F2。結論「直してから 4 へ」→ 決まり V4〜V10 を設計 6 章の末尾に足した。close の競りは直した（decisions.md 2026-12-01 F2）
 3''. （済）手順 4 の後半。結果は下の「3b 手順 4 の後半の結果」
 3'''. （済）CR①。直したものと残したものは decisions.md 2026-12-01「CR①」
-3''''. （済。結果は下の「3b 手順 5 の結果」。cargo-deny だけ未了）手順 5: 新 kanade-audio（cpal。録音の `AudioInput` 実装・効果音の `EarconSink`・標本化周波数の変換）、kanade-server の `audio` feature（既定オフ）、`app.rs` で設定を DesktopVoice・host に入れる（`spoken_punctuation`・`voice_final`・`voice_final_en`→`DesktopVoice::set_config`、`voice_commands`→`set_voice_commands`、`continuous_idle_seconds`、`voice_sounds`、表示の言語→`set_voice_ui_english`。DesktopApp に `DesktopVoice` の取っ手を渡す形にする）、`deny.toml`。確かめは設計 5 章の手順 5 の行（`audio` 付きで組む＝ALSA の開発用ファイルを `.cache` に展開か podman、設定を替えると次の回から効く単体、`serve` で wav を流しソケット越しに `voice toggle` → commit、podman の fcitx5 で 1 回）
+3''''. （済。結果は下の「3b 手順 5 の結果」。cargo-deny も済）手順 5: 新 kanade-audio（cpal。録音の `AudioInput` 実装・効果音の `EarconSink`・標本化周波数の変換）、kanade-server の `audio` feature（既定オフ）、`app.rs` で設定を DesktopVoice・host に入れる（`spoken_punctuation`・`voice_final`・`voice_final_en`→`DesktopVoice::set_config`、`voice_commands`→`set_voice_commands`、`continuous_idle_seconds`、`voice_sounds`、表示の言語→`set_voice_ui_english`。DesktopApp に `DesktopVoice` の取っ手を渡す形にする）、`deny.toml`。確かめは設計 5 章の手順 5 の行（`audio` 付きで組む＝ALSA の開発用ファイルを `.cache` に展開か podman、設定を替えると次の回から効く単体、`serve` で wav を流しソケット越しに `voice toggle` → commit、podman の fcitx5 で 1 回）
 4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）。未計測 2 つは 2026-12-01 に測った（RUST-PHASE3A.md 手順 6。差は無いか Rust が速い）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
 
@@ -66,7 +66,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 新 `kanade-audio`（`resample` は常に・`mic`/`player` は feature `device`）、kanade-server の feature `audio`（`audio.rs`: `CpalInput`・`earcon_sink`）、`DesktopApp::set_voice`/`set_earcon_switch` と `apply_voice`（音声の設定が DesktopVoice・host・効果音の旗に入る）。試験 `tests/app.rs::voice_settings_reach_voice_host_and_earcons`、resample 5。cargo test --workspace・clippy 無警告
 - `scripts/alsa-dev-prepare.sh` で ALSA の開発用ファイルを `.cache/alsa-dev` に展開 → `PKG_CONFIG_PATH=$(…) cargo build --release -p kanade-server --features audio`
 - `serve`（audio 付き）に wav を流しソケット越し `voice toggle` → commit 3 文が届いた（設定の `voice_final=whisper-small` も効いた）。podman の fcitx5 も audio 付きで通過。この PC は音の機器が無く、マイクは「Microphone unavailable」で止まり効果音は記録に出すだけ
-- 未: 実機のマイク・スピーカー（本人／mac は手順 6）、cargo-deny（この PC に入れている最中。結果は decisions.md 手順 5 の末尾か `deny.toml`）。判断は decisions.md 2026-12-01「3b 手順 5」
+- 未: 実機のマイク・スピーカー（本人／mac は手順 6）。cargo-deny は `cargo deny check` 全部 ok（decisions.md 手順 5 の末尾）。判断は decisions.md 2026-12-01「3b 手順 5」
 - 次は手順 6（本人の Mac の前）か、CR②（push 前）。手順 7（文書の最新化）は手順 6 の後
 
 ## CR① の結果（2026-12-01）
