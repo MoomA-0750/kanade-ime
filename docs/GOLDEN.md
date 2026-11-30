@@ -135,7 +135,7 @@ Rust の kanade-voice が同じ入力から同じ結果を出すことの正本�
 - 偽の VoiceService・Scheduler は答えをすぐ返さない。偽物が自分で通し番号を数えて `svc`（呼んだ順の文の列）に書く: `start <ja|en> #k`（k は start の k 回目。1 から。失敗は `… #k fail`）・`stop #k`（最後に始めた start の k）・`cancel`・`halt`・`trim <標本数>`・`recognize #n <ja|en> <標本数> fnv=<fnv>`（n は 0 から）・`schedule <ms> #m`（m は 1 から）・`unschedule #m`（まだ起きていない予約を実際に消したときだけ）。偽物の `modelName` は `fake-ja`・`fake-en`。`earcons` は鳴らした効果音の名前の列（`START_TAP` など）
 - op（どれも `out`・`req`・`log`・`t`・`svc`・`earcons` を持つ）: `{"op":"audio","gen":[…],"chunk":1600,"rec":k?}`（`rec` を省くと最後に始めた start。`chunk` で割り切れない最後の塊は短いまま。回が終わっても残りを最後まで送る。start が一度も成功していなければ何もしない）／`{"op":"partial","text":…,"rec":k?}`／`{"op":"recognized","seq":n,"text":…|null}`／`{"op":"holdText","stop":k,"text":…|null}`／`{"op":"advance"}`（時計をこのステップの `t` にして、期限 ≤ `t` の予約を（期限、番号）の順に起こす。**予約を起こすのは `advance` だけ**）／`{"op":"mic","ok":false|true}`（次からの start の返り値）。答えは `svc` に出た番号に 1 回だけ（出ていない・2 回目は場面を作る側が出さない。読み手は失敗にする）
 - 場面（36 + でたらめな列 50×40）: 短押し・長押し・Windows の F12/Esc・順の入れ替え・blur/bye/別のつなぎの後の答え・待たせた文（`commitall`・`select`・`mode`・`key`・`reset`・`voice cancel`）・声のコマンド（短い区切りと 2 秒超の区切りの対）・idle・マイクが開けない・古い形の `start`/`cue`/`stop`・`record:true`・`ui:"en"`
-- 既存の host の場面のうち、F12（vk 123）と `voice` の行を含まないものは、何も答えない偽の音声を付けても `out`・`req`・`log` が記録と同じ（Kotlin の `GoldenTest.existingScenesAreUnchangedWithIdleVoice`。Rust は手順 3 で同じことをする）
+- 既存の host の場面のうち、F12（vk 123）と `voice` の行を含まないものは、何も答えない偽の音声を付けても `out`・`req`・`log` が記録と同じ（Kotlin の `GoldenTest.existingScenesAreUnchangedWithIdleVoice`、Rust の `golden check` が場面ごとに流し直す）
 
 ### 予約（今は書かない。足すとき形を変えない）
 

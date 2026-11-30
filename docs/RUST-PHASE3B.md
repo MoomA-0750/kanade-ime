@@ -9,12 +9,18 @@
   `LD_LIBRARY_PATH=<lib のフォルダ> kanade-tool sherpa-probe <libsherpa-onnx-c-api.so> <reazon のフォルダ> <wav>…`
 - 残り: Windows（to-fu）、cpal のマイクの mac の試し（本人が Mac の前にいる時）
 
+## 手順 3 VoiceSession と host の差し込み（済。2026-12-01）
+- `kanade-voice/src/session.rs`（`VoiceSession`・`VoiceHost`・`VoiceService`・`Scheduler`・`VoiceEvent`）、`kanade-host` の `HostState { core, voice }`（`state.rs`）・`Core` の `VoiceHost` 実装（`voice.rs`）・`host.rs` の差し込み（F12・Esc・`voice` の行・待たせた文の 6 か所・`focus` の blur・切断）、`Host::set_voice`・`voice_event`・`set_voice_commands`・`set_continuous_idle_seconds`・`set_voice_ui_english`・`set_earcon_sink`・`set_diag_log`・`with_clocks`、kanade-engine の `set_left_context`
+- **`host-voice.jsonl` 86/86 全件一致**（ステップ 2449。`svc`・`earcons` も）。host 294/294（音声の無い場面は何も答えない偽の音声つきでも一致）・engine 374/374・log-json 583 行一致。`--socket` でも同じ。未対応は再変換の 24 だけ
+- `kanade-host/tests/voice_session.rs`: VoiceSessionTest 17 本の写し＋close の後の答えを捨てる 1 本
+- サーバー（`serve`）にはまだ音声を付けていない（手順 4 の DesktopVoice で付ける）。判断は decisions.md 2026-12-01 手順 3
+- 次: F2（Fable 審査。設計 6 章）→ 手順 4
+
 ## 手順 2 kanade-voice の session 以外（済。2026-12-01）
 - 新 `kanade-voice`（依存は kanade-text・kanade-dict だけ。入出力なし）: `endpointer`・`segmenter`・`pause`（PauseSplitter）・`commands`（VoiceCommand・`is_candidate`）・`spoken`（SpokenPunctuation。UTF-16 で扱う）・`fillers`・`earcon`（`pcm(kind, cents)`。48k）・`catalog`（モデル一覧・`tidy`・`is_silent`・`should_drop`・幻聴の表）・`signal`（試験用の音 gen・fnv）・`jchar`（Java の `isWhitespace`・`isDigit`・`trim`）
 - **`testdata/voice` の全件一致**（`tests/golden.rs` 11 本）: endpointer 47 件・segmenter（音 12 種×塊×idle ほか）・pauses・commands・spoken（既定 150 件＋固定＋カスタム表 40 件）・fillers・tidy・silent（音の作りまで fnv で照合）・catalog・signal・効果音 4 種。**効果音は 4 種とも標本が 1 つも違わない**（最大の差 0）。見本が無ければ失敗
 - 写し: `tests/voice_test.rs` に VoiceTest 9・ContinuousSegmenterTest 8（`java.util.Random` を写して同じ雑音）・VoiceEarconTest 1。endpointer の係数を 1 つ変えると見本の照合が落ちることを確かめた
 - 仕様の置き方: Kotlin の `Regex`（Fillers）は手で書いた（`\s` は ASCII の空白だけ・後読みは直前の元の文字を見る）。`Char.isDigit` は BMP の Nd の表（JDK 21）。ほかは decisions.md 2026-12-01 手順 2
-- 次: 手順 3（session・host の差し込み・`host-voice.jsonl`。Opus 向き）
 
 ## 手順 1 kanade-asr（済。2026-12-01）
 - 新 `kanade-asr`: `sherpa_sys`（c-api.h 1.13.8 から bindgen 0.73.2 で生成して commit。`scripts/gen-sherpa-sys.sh`。オフライン認識の関数と `SherpaOnnxOfflineRecognizerConfig` だけ。`--dynamic-loading` なので共有ライブラリは実行時に `libloading` で開き、配布物が無くても組める）と `sherpa`（安全な包み。`Sherpa::open` → `recognizer(ModelKind, dir, threads)` → `recognize(&[f32])`。前後 0.5 秒の無音・greedy_search・特徴 80 次元・結果の trim・空は `None`。錠で 1 つずつ。種類は Transducer（ReazonSpeech）・NemoTransducer・NemoCtc・SenseVoice。Kotlin の `VoiceModels.kt` と同じ設定）
@@ -29,5 +35,5 @@
 ## 手順 0（Kotlin の見本。済。2026-12-01）
 - F1（Fable 審査）の直しを設計に入れた（decisions.md 2026-12-01）
 - `testdata/voice/`: `endpointer`・`segmenter`・`pauses`・`commands`・`spoken`・`fillers`・`tidy`・`silent`・`catalog`・`signal`（jsonl）と `earcon-*.s16`。録り直しは `./gradlew :core:recordVectors :desktop:recordVectors`（`VoiceVectorsTest`・`VoiceCatalogVectorsTest`）。形は docs/GOLDEN.md
-- `testdata/golden/host-voice.jsonl`: 86 場面（個別 36＋でたらめな列 50×40）。録り直しは `./gradlew :dictool:run --args="golden record <絶対パス>/testdata/golden"`。Rust の `golden check` は `voice` 欄の場面を未対応に数える（今: host 207・engine 373・log-json 575 一致、未対応 110＝再変換 24＋音声 86）。手順 3 で流す
+- `testdata/golden/host-voice.jsonl`: 86 場面（個別 36＋でたらめな列 50×40）。録り直しは `./gradlew :dictool:run --args="golden record <絶対パス>/testdata/golden"`。手順 3 で Rust も流せるようになった（上）
 - Kotlin の `:core:test :desktop:test` 通過

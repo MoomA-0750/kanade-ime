@@ -1047,3 +1047,14 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
   2. `.gitattributes` は `eol=lf` ではなく `testdata/** -text`（2026-11-30 Windows の VM の 3 件 (c)）
   3. Windows は admin を `admin.sock` だけで受ける（2026-11-30 直し（4））
 - push はまだ了承が出ていない（行わない）
+
+## 2026-12-01 3b 手順 3: VoiceSession と host の差し込み
+- 形は設計 2 章のとおり（案 B）。`kanade-host` の `HostState` を `core: Core`（今までの欄の全部）と `voice: Option<VoiceSession<Arc<dyn Client>>>` に分け、Deref で `core` に届く。`voice` と `core` を同時に使う 8 か所（`key_line`・`test`・`voice` の行・`focus` の blur・`disconnected`・待たせた文の 6 か所を受ける `voice_pending`・`voice_key`・`voice_event`）は `let HostState { core, voice } = &mut *st;` で分けて取る。`Core` が `VoiceHost` を実装（`kanade-host/src/voice.rs`）。`activate` は `&mut Core` を受ける形にした
+- `kanade-voice/src/session.rs` は Kotlin の `VoiceSession.kt` を上から順に写した。kanade-voice は kanade-engine（`ImeCommand`・`MAX_CONTEXT`）に依存するようにした（設計 7 章のとおり。kanade-host には依存しない）。Kotlin のクロージャが握っていた値は表で持つ: 長押しの宛先（`holds`、録音の回 → 言語・宛先。blur・切断・世代で捨てない）、区切り（`segs`、番号 → 世代・途中の文字・コマンド候補・長さ）、予約（`cues`、予約の番号 → 録音の回）
+- 予約の取り消し: Kotlin は最後の予約の取り消しを何度でも呼び、偽物は「実際に消したときだけ」`unschedule` を書く。Rust は `cues` にまだある（起きていない）ときだけ `Scheduler::cancel` を呼ぶ。外から見える動きは同じ。本物の予約が取り消しと競って起きても、`cues` に無ければ捨てる（Kotlin はそのとき `recording == id && state == PRESSED` を見るが、取り消すのは状態を PRESSED から変える所だけなので同じ）
+- 知らない番号の答え（`HoldText`・`Segment`・`Timer`）は VoiceSession では黙って捨てる。golden の読み手は、偽物が出していない番号・2 回目の答えを失敗にする（場面の誤り）
+- 時計: `Host::new` は入力の記録に壁時計、音声に単調な時計（`Instant`）を使う（`Host::with_clocks`）。`with_clock` は両方に同じ時計（golden は `t`）
+- `Host::close` の後の `voice_event` は捨てる（設計 6 章）。`Host::set_voice` は付け替えても声のコマンド・idle・表示の言語の設定を引き継ぐ
+- golden（`golden_host.rs`）: Kotlin の `GoldenVoice.Fake` と同じ偽物（自分で通し番号を数える）を作り、`voice` の場面を流して `out`・`req`・`log`・`svc`・`earcons` を比べる。偽物の錠を持ったまま host を呼ばない（host の錠 → 偽物の錠 の順だけ）。音声の無い場面のうち F12 と `voice` の行を含まないものは、何も答えない偽の音声を付けてもう一度流す（Kotlin の `existingScenesAreUnchangedWithIdleVoice` と同じ）。`--socket` でも音声の場面を流す（音声の op は `Host::voice_event` に直に入れ、行数を待つ）
+- VoiceSessionTest 17 本の写しは `kanade-host/tests/voice_session.rs`（エンジンと host が要るので kanade-voice でなく host の試験にした）。Kotlin の偽物はその場で答える（`autoAnswer`）が、Rust の錠は再入しないので、偽物は答えを溜め、試験が呼ぶたびに `pump` で届ける。届く順は Kotlin と同じ（呼んだ直後・次の塊の前）。Kotlin の試験の音（`sin`・`java.util.Random`）は大きさの判定にしか使わないので Rust の `sin` と xorshift の雑音で置き換えた。ほかに close の後の答えを捨てる 1 本
+- 確かめ: `golden check` は host 294/294（host-voice 86/86、ステップ 2449）・engine 374/374・log-json 583 行一致、`--socket` でも同じ。壊すと落ちること: `trim` を消す → host-voice 40 場面、長押しの所要時間を 0 → 2 場面、世代の確かめを外す → 5 場面、音声つきのとき key の返事を常に「使った」→ 何も答えない偽の音声つきの流し直しで fuzz が落ちる

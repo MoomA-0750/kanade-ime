@@ -318,6 +318,11 @@ impl Engine {
         self.s.right_context = right;
     }
 
+    /// 左の文脈だけを入れる（音声で入れた文を足す・消すとき。Kotlin の `leftContext = …`。切り詰めは呼ぶ側）
+    pub fn set_left_context(&mut self, left: U16String) {
+        self.s.left_context = left;
+    }
+
     pub fn left_context(&self) -> &[u16] {
         &self.s.left_context
     }

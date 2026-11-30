@@ -9,8 +9,9 @@ pub mod host;
 pub mod jobs;
 pub mod protocol;
 pub mod state;
+pub mod voice;
 pub mod winkey;
 
 pub use host::{Client, Host};
-pub use state::HostState;
+pub use state::{Core, HostState};
 pub use winkey::{KeyStyle, WinKey, WinKeyMapper, WinToggle};

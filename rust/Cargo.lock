@@ -281,6 +281,7 @@ dependencies = [
  "kanade-lm",
  "kanade-log",
  "kanade-text",
+ "kanade-voice",
 ]
 
 [[package]]
@@ -348,6 +349,7 @@ dependencies = [
  "kanade-log",
  "kanade-server",
  "kanade-text",
+ "kanade-voice",
  "serde_json",
  "sha2",
 ]
@@ -357,6 +359,7 @@ name = "kanade-voice"
 version = "0.1.0"
 dependencies = [
  "kanade-dict",
+ "kanade-engine",
  "kanade-text",
  "serde_json",
 ]

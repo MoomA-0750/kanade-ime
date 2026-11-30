@@ -10,6 +10,7 @@ rust-version.workspace = true
 [dependencies]
 kanade-text.workspace = true
 kanade-dict.workspace = true
+kanade-engine.workspace = true
 
 [dev-dependencies]
 serde_json = { workspace = true, features = ["float_roundtrip"] }

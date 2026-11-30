@@ -10,6 +10,7 @@ pub mod fillers;
 pub mod jchar;
 pub mod pause;
 pub mod segmenter;
+pub mod session;
 pub mod signal;
 pub mod spoken;
 
@@ -17,3 +18,4 @@ pub use commands::VoiceCommand;
 pub use endpointer::{Event as EndpointEvent, VoiceEndpointer};
 pub use pause::{PauseSplitter, Span};
 pub use segmenter::{ContinuousSegmenter, SegEvent};
+pub use session::{Scheduler, State as VoiceState, VoiceEvent, VoiceHost, VoiceService, VoiceSession};

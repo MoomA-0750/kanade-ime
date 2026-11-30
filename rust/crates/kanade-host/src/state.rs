@@ -6,12 +6,15 @@ use crate::jobs::Jobs;
 use crate::winkey::{KeyStyle, WinKeyMapper};
 use kanade_engine::{Engine, FieldKind, ImeCommand, InputEvent, KeyInput, LogField};
 use kanade_text::U16String;
+use kanade_voice::VoiceSession;
 use std::collections::HashMap;
 use std::sync::{Arc, RwLock};
 
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
 pub type RequestListener = Box<dyn Fn(&ImeCommand) + Send + Sync>;
 pub type LogSink = Box<dyn FnMut(Vec<InputEvent>) + Send>;
+pub type EarconSink = Arc<dyn Fn(kanade_voice::earcon::Kind) + Send + Sync>;
+pub type DiagLog = Arc<dyn Fn(&str) + Send + Sync>;
 
 /// 標準の「確定と切り替えだけ残す」アプリ（名前に含まれていれば当たる。小文字で比べる。Kotlin の `LogField.DEFAULT_LIMITED_APPS`）
 pub const DEFAULT_LIMITED_APPS: &str = "terminal,iterm,alacritty,kitty,wezterm,konsole,foot,ghostty,warp,windowsterminal,cmd.exe,powershell,pwsh,putty,termux,tmux,1password,bitwarden,keepass,lastpass,dashlane,enpass,proton.pass";
@@ -27,11 +30,14 @@ pub fn is_limited_app(app: &str, list: &str) -> bool {
 /// 錠の外から差し替えられる、エンジンを呼ぶときの周り
 pub(crate) struct Env {
     pub clock: Clock,
+    /// 音声の時計（単調。golden では `clock` と同じ）
+    pub voice_clock: Clock,
     pub jobs: Arc<Jobs>,
     pub listener: RwLock<Option<RequestListener>>,
 }
 
-pub struct HostState {
+/// host の錠の中の、音声以外の状態（エンジン・つなぎ・`active` など）。VoiceSession には `VoiceHost` 越しに渡す
+pub struct Core {
     engine: Engine,
     env: Arc<Env>,
     sink: Option<LogSink>,
@@ -40,18 +46,22 @@ pub struct HostState {
     pub(crate) fields: HashMap<u32, LogField>,
     /// fcitx5・macOS のつなぎ（録音キーを教える相手。入った順）
     pub(crate) fcitx: Vec<Arc<dyn Client>>,
-    /// 録音を取り消した Esc を取ったか（音声は 3b。3a では常に false）
+    /// 録音を取り消した Esc を取ったか（離しもアプリへ渡さない）
     pub(crate) esc_taken: bool,
     pub start_mode: String,
     pub(crate) voice_keys: (String, String),
     pub(crate) mac_switch_keys: String,
     pub(crate) remote_apps: String,
     pub limited_apps: String,
+    /// 効果音を鳴らす口（音声。試験では鳴らした名前を集める）
+    pub(crate) earcon: Option<EarconSink>,
+    /// engine.log へ 1 行（音声の様子）
+    pub(crate) diag: Option<DiagLog>,
 }
 
-impl HostState {
+impl Core {
     pub(crate) fn new(engine: Engine, env: Arc<Env>) -> Self {
-        HostState {
+        Core {
             engine,
             env,
             sink: None,
@@ -66,6 +76,8 @@ impl HostState {
             mac_switch_keys: "KANADE".into(),
             remote_apps: String::new(),
             limited_apps: DEFAULT_LIMITED_APPS.into(),
+            earcon: None,
+            diag: None,
         }
     }
 
@@ -85,7 +97,7 @@ impl HostState {
 
     // ---- エンジンの状態を変える呼び出し（この下だけがエンジンを呼ぶ） ----
 
-    fn now(&self) -> i64 {
+    pub(crate) fn now(&self) -> i64 {
         (self.env.clock)()
     }
 
@@ -100,7 +112,7 @@ impl HostState {
     }
 
     /// 命令のうち、DLL に送らずエンジンで済ませるもの（並べ替えの依頼）を片付け、残りを返す
-    fn run(&self, commands: Vec<ImeCommand>) -> Vec<ImeCommand> {
+    pub(crate) fn run(&self, commands: Vec<ImeCommand>) -> Vec<ImeCommand> {
         commands
             .into_iter()
             .filter(|c| match c {
@@ -148,6 +160,26 @@ impl HostState {
 
     pub(crate) fn set_context(&mut self, left: U16String, right: U16String) {
         self.engine.set_context(left, right);
+    }
+
+    pub(crate) fn set_left_context(&mut self, left: U16String) {
+        self.engine.set_left_context(left);
+    }
+
+    pub(crate) fn log_voice(&mut self, mode: &str, model: &str, text: &[u16], audio_ms: i64) {
+        let now = self.now();
+        self.engine.log_voice(mode, model, text, audio_ms, now);
+        self.after();
+    }
+
+    pub(crate) fn log_voice_command(&mut self, cmd: &str) {
+        let now = self.now();
+        self.engine.log_voice_command(cmd, now);
+        self.after();
+    }
+
+    pub(crate) fn voice_now(&self) -> i64 {
+        (self.env.voice_clock)()
     }
 
     pub(crate) fn on_reranked(&mut self, id: i64, ranked: Vec<U16String>) -> Vec<ImeCommand> {
@@ -215,5 +247,31 @@ impl HostState {
             fld: fld.to_string(),
             limited: is_limited_app(app, &self.limited_apps),
         }
+    }
+}
+
+/// host の錠の中の状態。音声（`voice`）と、それ以外（`core`）に分ける（設計 2 章 C2）。
+/// 欄の読み書きは Deref で `core` に届く。**`voice` と `core` を同時に使う所は `let HostState { core, voice } = &mut *st;` と先に分けて取る**
+pub struct HostState {
+    pub(crate) core: Core,
+    pub(crate) voice: Option<VoiceSession<Arc<dyn Client>>>,
+}
+
+impl HostState {
+    pub(crate) fn new(engine: Engine, env: Arc<Env>) -> Self {
+        HostState { core: Core::new(engine, env), voice: None }
+    }
+}
+
+impl std::ops::Deref for HostState {
+    type Target = Core;
+    fn deref(&self) -> &Core {
+        &self.core
+    }
+}
+
+impl std::ops::DerefMut for HostState {
+    fn deref_mut(&mut self) -> &mut Core {
+        &mut self.core
     }
 }

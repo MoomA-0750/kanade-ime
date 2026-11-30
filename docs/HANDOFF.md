@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-11-30 深夜・push 前レビュー（change-reviewer）の指摘 1〜6 と Windows の VM の 3 件を直して commit 済み。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01 早朝・3b 手順 3（VoiceSession と host の差し込み）を commit 済み。次は F2（Fable 審査）→ 手順 4。push は本人の了承待ち）
 
 ## 今回の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -54,9 +54,14 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 0. push は本人の了承の後（取りまとめ役が伝える）。了承が出たら、レビューの直し（de03754〜f6b7f05）を含めて push する
 1. （済）3b 手順 1: kanade-asr。結果は下の「3b 手順 1 の結果」
 2. （済）3b 手順 2: kanade-voice の session 以外。結果は下の「3b 手順 2 の結果」
-3. 手順 3（session・host の差し込み・`host-voice.jsonl` 全件一致。**ここは Opus 向き**。2 章と 4.2 を読む）→ F2 → 手順 4…
+3. （済）3b 手順 3。結果は下の「3b 手順 3 の結果」
+3'. **F2**（fable-reviewer。設計 6 章: スレッド・錠・中断・終わり方・マイクを開くのを待つこと。計画で決めた審査点なので了承済み）→ 直す → 手順 4（whisper の C の口・DesktopVoice・`voice` CLI。Opus 向き）
 4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 3b 手順 3 の結果（2026-12-01）
+- `kanade-voice/src/session.rs`（VoiceSession の写し・`VoiceHost`・`VoiceService`・`Scheduler`・`VoiceEvent`）、kanade-host の `HostState { core, voice }`・`voice.rs`・`host.rs` の差し込み、`Host::set_voice`・`voice_event` ほか。**host-voice 86/86 全件一致**、host 294/294（音声の無い場面は何も答えない偽の音声つきでも一致）・engine 374/374・log-json 583 行、`--socket` でも同じ。`kanade-host/tests/voice_session.rs`（VoiceSessionTest 17＋1）。cargo test 全通過・clippy 無警告。壊すと落ちることも確かめた。判断は decisions.md 2026-12-01 手順 3、数は docs/RUST-PHASE3B.md
+- サーバー（`serve`）にはまだ音声を付けていない（手順 4）
 
 ## 3b 手順 2 の結果（2026-12-01）
 - 新 `kanade-voice`（rust/crates/kanade-voice）。`testdata/voice` の全件一致（`tests/golden.rs` 11 本。効果音は標本が全部同じ）、VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写し（`tests/voice_test.rs`）。cargo test・clippy 無警告。詳細は docs/RUST-PHASE3B.md「手順 2」・decisions.md。session・ui・VoiceHost 等の trait は手順 3

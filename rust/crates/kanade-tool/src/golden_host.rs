@@ -1,11 +1,16 @@
 //! 共通試験の host の層（docs/GOLDEN.md「ステップ（host の層）」「答えのステップ」）を Rust の `Host` で流す。
 //! `send` の行をそのまま `Host::on_line` に流し、全つなぎに届いた行を `out`、エンジンが出した依頼を `req`、
 //! 入力の記録を取る場面は出来事を `log` と比べる。答えのステップは `deliver_*` を直に呼ぶ（世代の確かめは通らない）。
-//! Kotlin の `FakeDll`・`KeyScript` は写さない
+//! Kotlin の `FakeDll`・`KeyScript` は写さない。
+//! 音声の場面（`voice` 欄。`host-voice.jsonl`）は Kotlin の `GoldenVoice.Fake` と同じ偽の録音・認識・予約を付けて流し、
+//! 答えは op（`audio`・`partial`・`recognized`・`holdText`・`advance`・`mic`）が `Host::voice_event` で後から届ける。
+//! 音声の無い場面のうち F12 と `voice` の行を含まないものは、何も答えない偽の音声を付けてもう一度流し、同じことを確かめる
 
 use crate::golden::{event_json, new_engine, settings_of, Outcome};
 use kanade_engine::{ImeCommand, InputEvent};
 use kanade_host::{Client, Host, KeyStyle, WinToggle};
+use kanade_voice::signal::{self, Part};
+use kanade_voice::{Scheduler, VoiceEvent, VoiceService};
 use kanade_text::{u16s, U16String};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -163,15 +168,201 @@ fn strs(v: &Value) -> Result<Vec<U16String>, String> {
         .collect()
 }
 
+// ---- 偽の音声（Kotlin の `GoldenVoice.Fake`）。自分で通し番号を数えて `svc` に書く ----
+
+#[derive(Default)]
+struct Fake {
+    svc: Vec<String>,
+    earcons: Vec<String>,
+    mic_fails: bool,
+    start_count: u32,
+    last_start: u32,
+    /// start の k → VoiceSession の録音の回
+    recs: HashMap<u32, u32>,
+    /// stop の k → 録音の回
+    holds: HashMap<u32, u32>,
+    recognize_count: u32,
+    /// recognize の n → 区切りの番号
+    waiting: HashMap<u32, u32>,
+    schedule_count: u32,
+    /// (m, 期限, 予約の番号)
+    timers: Vec<(u32, i64, u64)>,
+}
+
+type SharedFake = Arc<Mutex<Fake>>;
+
+fn lang(english: bool) -> &'static str {
+    if english {
+        "en"
+    } else {
+        "ja"
+    }
+}
+
+struct FakeService(SharedFake);
+
+impl VoiceService for FakeService {
+    fn start(&mut self, english: bool, rec: u32) -> bool {
+        let mut f = self.0.lock().unwrap();
+        f.start_count += 1;
+        let k = f.start_count;
+        f.last_start = k;
+        if f.mic_fails {
+            f.svc.push(format!("start {} #{k} fail", lang(english)));
+            return false;
+        }
+        f.svc.push(format!("start {} #{k}", lang(english)));
+        f.recs.insert(k, rec);
+        true
+    }
+    fn stop(&mut self, rec: u32) {
+        let mut f = self.0.lock().unwrap();
+        let k = f.last_start;
+        f.svc.push(format!("stop #{k}"));
+        f.holds.insert(k, rec);
+    }
+    fn cancel(&mut self) {
+        self.0.lock().unwrap().svc.push("cancel".into());
+    }
+    fn halt(&mut self) {
+        self.0.lock().unwrap().svc.push("halt".into());
+    }
+    fn trim(&mut self, keep: usize) {
+        self.0.lock().unwrap().svc.push(format!("trim {keep}"));
+    }
+    fn recognize(&mut self, seq: u32, pcm: Vec<f32>, english: bool) {
+        let mut f = self.0.lock().unwrap();
+        let n = f.recognize_count;
+        f.recognize_count += 1;
+        f.svc.push(format!("recognize #{n} {} {} fnv={}", lang(english), pcm.len(), signal::fnv(&pcm)));
+        f.waiting.insert(n, seq);
+    }
+    fn model_name(&self, english: bool) -> String {
+        format!("fake-{}", lang(english))
+    }
+}
+
+struct FakeScheduler(SharedFake, Arc<AtomicI64>);
+
+impl Scheduler for FakeScheduler {
+    fn schedule(&mut self, ms: i64, token: u64) {
+        let mut f = self.0.lock().unwrap();
+        f.schedule_count += 1;
+        let m = f.schedule_count;
+        f.svc.push(format!("schedule {ms} #{m}"));
+        let due = self.1.load(Ordering::SeqCst) + ms;
+        f.timers.push((m, due, token));
+    }
+    fn cancel(&mut self, token: u64) {
+        let mut f = self.0.lock().unwrap();
+        if let Some(i) = f.timers.iter().position(|t| t.2 == token) {
+            let (m, _, _) = f.timers.remove(i);
+            f.svc.push(format!("unschedule #{m}"));
+        }
+    }
+}
+
+fn parts(v: &Value) -> Result<Vec<Part>, String> {
+    let a = v.as_array().ok_or("gen が配列でない")?;
+    a.iter()
+        .map(|p| {
+            let n = |i: usize| p[i].as_i64().map(|x| x as i32).ok_or_else(|| format!("gen の数: {p}"));
+            match p[0].as_str() {
+                Some("noise") => Ok(Part::Noise { ms: n(1)?, seed: n(2)? }),
+                Some("tone") => Ok(Part::Tone { ms: n(1)?, peak16: n(2)? }),
+                _ => Err(format!("知らない gen: {p}")),
+            }
+        })
+        .collect()
+}
+
+/// 音声の op を 1 つ流す。偽物の錠を持ったまま host を呼ばない（host の錠 → 偽物の錠 の順だけにする）
+fn apply_voice(host: &Host, fake: &SharedFake, now: &AtomicI64, s: &Value) -> Result<(), String> {
+    let op = s["op"].as_str().unwrap_or("");
+    let k_of = |f: &Fake| s["rec"].as_u64().map_or(f.last_start, |k| k as u32);
+    let text = s["text"].as_str().map(String::from);
+    match op {
+        "audio" => {
+            let rec = {
+                let f = fake.lock().unwrap();
+                f.recs.get(&k_of(&f)).copied()
+            };
+            let Some(rec) = rec else { return Ok(()) };
+            let pcm = signal::gen(&parts(&s["gen"])?);
+            let chunk = s["chunk"].as_u64().ok_or("chunk が無い")? as usize;
+            if chunk == 0 {
+                return Err("chunk が 0".into());
+            }
+            for c in pcm.chunks(chunk) {
+                host.voice_event(VoiceEvent::Audio { rec, chunk: c.to_vec() });
+            }
+        }
+        "partial" => {
+            let rec = {
+                let f = fake.lock().unwrap();
+                f.recs.get(&k_of(&f)).copied()
+            };
+            if let Some(rec) = rec {
+                host.voice_event(VoiceEvent::Partial { rec, text: text.ok_or("partial の text が無い")? });
+            }
+        }
+        "recognized" => {
+            let n = s["seq"].as_u64().ok_or("seq が無い")? as u32;
+            let seq = fake.lock().unwrap().waiting.remove(&n).ok_or_else(|| format!("出していない（または答えた）認識: #{n}"))?;
+            host.voice_event(VoiceEvent::Segment { seq, text });
+        }
+        "holdText" => {
+            let k = s["stop"].as_u64().ok_or("stop が無い")? as u32;
+            let rec = fake.lock().unwrap().holds.remove(&k).ok_or_else(|| format!("出していない（または答えた）stop: #{k}"))?;
+            host.voice_event(VoiceEvent::HoldText { rec, text });
+        }
+        "mic" => fake.lock().unwrap().mic_fails = !s["ok"].as_bool().ok_or("ok が無い")?,
+        "advance" => loop {
+            let t = now.load(Ordering::SeqCst);
+            let next = {
+                let mut f = fake.lock().unwrap();
+                let best = f.timers.iter().enumerate().filter(|(_, x)| x.1 <= t).min_by_key(|(_, x)| (x.1, x.0)).map(|(i, _)| i);
+                best.map(|i| f.timers.remove(i).2)
+            };
+            let Some(token) = next else { break };
+            host.voice_event(VoiceEvent::Timer { token });
+        },
+        other => return Err(format!("知らない音声の op {other}")),
+    }
+    Ok(())
+}
+
+const VOICE_OPS: [&str; 6] = ["audio", "partial", "recognized", "holdText", "advance", "mic"];
+
+/// F12（vk 123）か `voice` の行を送る場面か（何も答えない偽の音声を付けて流し直せない）
+fn touches_voice(j: &Value) -> bool {
+    j["steps"].as_array().is_some_and(|steps| {
+        steps.iter().any(|s| {
+            s["send"].as_array().is_some_and(|a| {
+                a.iter().filter_map(Value::as_str).any(|l| l.starts_with("voice\t") || l.split('\t').nth(3) == Some("123"))
+            })
+        })
+    })
+}
+
 pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
+    let first = run_scene_with(file, j, false);
+    // 音声の無い場面: 何も答えない偽の音声を付けても、out・req・log が同じ（本番の経路を守る。GOLDEN.md）
+    if matches!(first, Outcome::Match { .. }) && j["voice"].is_null() && !touches_voice(j) {
+        if let Outcome::Differ { steps, diff } = run_scene_with(file, j, true) {
+            return Outcome::Differ { steps, diff: format!("（何も答えない偽の音声つき）{diff}") };
+        }
+    }
+    first
+}
+
+fn run_scene_with(file: &str, j: &Value, idle_voice: bool) -> Outcome {
     let id = j["id"].as_str().unwrap_or("?");
     if j["dict"]["kind"] != "fake" {
         return Outcome::Unsupported(format!("host の層の辞書 {}", j["dict"]["kind"]));
     }
-    // 音声の場面（`voice` 欄）は動きを変える欄なので、音声に対応するまで（3b の手順 3）は未対応に数える
-    if !j["voice"].is_null() {
-        return Outcome::Unsupported("音声の場面（voice 欄）".into());
-    }
+    let voice = &j["voice"];
+    let has_voice = !voice.is_null();
     let engine = match new_engine(j) {
         Ok(e) => e,
         Err(o) => return o,
@@ -203,6 +394,20 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
     host.set_key_style(style);
     host.set_start_mode(h["startMode"].as_str().unwrap_or("LAST"));
     host.set_toggles(toggles);
+    let fake: SharedFake = Arc::default();
+    if has_voice || idle_voice {
+        host.set_voice(Box::new(FakeService(fake.clone())), Box::new(FakeScheduler(fake.clone(), now.clone())));
+        let f = fake.clone();
+        host.set_earcon_sink(Some(Arc::new(move |k: kanade_voice::earcon::Kind| f.lock().unwrap().earcons.push(k.name().to_uppercase()))));
+    }
+    if has_voice {
+        let (Some(ui), Some(commands), Some(idle)) = (voice["ui"].as_str(), voice["commands"].as_bool(), voice["idleSeconds"].as_i64()) else {
+            return bad(format!("voice 欄 {voice}"));
+        };
+        host.set_voice_commands(commands);
+        host.set_continuous_idle_seconds(idle as i32);
+        host.set_voice_ui_english(ui == "en");
+    }
 
     let out: Arc<Mutex<Vec<String>>> = Arc::default();
     let reqs: Arc<Mutex<Vec<Value>>> = Arc::default();
@@ -235,8 +440,27 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
         out.lock().unwrap().clear();
         reqs.lock().unwrap().clear();
         events.lock().unwrap().clear();
+        {
+            let mut f = fake.lock().unwrap();
+            f.svc.clear();
+            f.earcons.clear();
+        }
         now.store(s["t"].as_i64().unwrap_or(0), Ordering::SeqCst);
-        if let Some(op) = s["op"].as_str() {
+        let vop = s["op"].as_str().filter(|o| VOICE_OPS.contains(o));
+        if let Some(op) = vop {
+            if !has_voice {
+                return bad(format!("ステップ {i}: voice 欄の無い場面の音声の op {op}"));
+            }
+            if let Err(e) = apply_voice(host, &fake, &now, s) {
+                return Outcome::Differ { steps: i, diff: format!("{file} {id} ステップ {i}（{op}）: {e}") };
+            }
+            if let Some(w) = wire.as_mut() {
+                match w.wait(s["out"].as_array().map_or(0, |a| a.len())) {
+                    Ok(got) => *out.lock().unwrap() = got,
+                    Err(e) => return bad(format!("ステップ {i}: {e}")),
+                }
+            }
+        } else if let Some(op) = s["op"].as_str() {
             let (Some(aid), Ok(ranked)) = (s["id"].as_i64(), strs(&s["ranked"])) else {
                 return bad(format!("ステップ {i}: 答えの形"));
             };
@@ -305,6 +529,18 @@ pub(crate) fn run_scene(file: &str, j: &Value) -> Outcome {
             let got = Value::Array(events.lock().unwrap().iter().map(event_json).collect());
             if got != s["log"] {
                 return differ("log", &s["log"], &got);
+            }
+        }
+        if has_voice {
+            let (svc, earcons) = {
+                let f = fake.lock().unwrap();
+                (json!(f.svc), json!(f.earcons))
+            };
+            if svc != s["svc"] {
+                return differ("svc", &s["svc"], &svc);
+            }
+            if earcons != s["earcons"] {
+                return differ("earcons", &s["earcons"], &earcons);
             }
         }
     }
