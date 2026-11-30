@@ -109,11 +109,12 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     let started = Instant::now();
     let res = Resources::new(data);
     // 日付の候補は引くたびに今の時刻を見る（常駐しても日をまたいで合う）
+    // 辞書が無い・壊れているときも止まらず、かなだけで動く（記録に理由を書く）
     let source: Arc<DictSource> = match res.dict_source_with(DateCandidates::with_clock(local_now)) {
         Ok(s) => Arc::new(s),
         Err(e) => {
-            log(&format!("辞書を読めない: {e}"));
-            return ExitCode::from(1);
+            log(&format!("辞書を読めない（辞書なしで動く）: {e}"));
+            Arc::new(res.empty_dict_source(DateCandidates::with_clock(local_now)))
         }
     };
     log(&format!("辞書を読んだ {}ms", started.elapsed().as_millis()));

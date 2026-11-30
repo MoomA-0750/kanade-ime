@@ -26,6 +26,16 @@ impl Bytes {
         Ok(Bytes(Arc::new(Storage::Mapped(map))))
     }
 
+    /// 読み終えたページをこのプロセスの常駐から外す（中を全部確かめた後に呼ぶ。ファイルのキャッシュには残り、引くときに読み直す）。
+    /// mmap でなければ何もしない
+    pub fn release_pages(&self) {
+        #[cfg(unix)]
+        if let Storage::Mapped(m) = &*self.0 {
+            // SAFETY: 読み取り専用のファイルの写しなので、外したページは次に触ったときファイルから同じ中身で読み直される
+            let _ = unsafe { m.unchecked_advise(memmap2::UncheckedAdvice::DontNeed) };
+        }
+    }
+
     pub fn from_vec(v: Vec<u8>) -> Bytes {
         Bytes(Arc::new(Storage::Owned(v)))
     }

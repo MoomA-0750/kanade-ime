@@ -106,8 +106,8 @@ impl Resources {
         Some(self.data.join("zenz.gguf")).filter(|p| p.exists())
     }
 
-    /// 辞書のファイルの実体の場所（なければ `.kgz` を展開する）
-    fn file(&self, name: &str) -> io::Result<PathBuf> {
+    /// 辞書のファイルの実体の場所（なければ `.kgz` を展開する）。`again` なら、展開したものが新しくても展開し直す（展開したものが壊れていたとき）
+    fn file_with(&self, name: &str, again: bool) -> io::Result<PathBuf> {
         let plain = self.data.join(name);
         if plain.exists() {
             return Ok(plain);
@@ -117,7 +117,7 @@ impl Resources {
             return Err(io::Error::new(io::ErrorKind::NotFound, format!("{} も {} もない", plain.display(), gz.display())));
         }
         let out = self.cache.join(name);
-        let fresh = match (fs::metadata(&out).and_then(|m| m.modified()), fs::metadata(&gz).and_then(|m| m.modified())) {
+        let fresh = !again && match (fs::metadata(&out).and_then(|m| m.modified()), fs::metadata(&gz).and_then(|m| m.modified())) {
             (Ok(o), Ok(g)) => o >= g,
             _ => false,
         };
@@ -147,20 +147,42 @@ impl Resources {
     }
 
     /// 日付の候補の出し方（固定の時刻か、引くたびの時計か）を渡す
+    /// 辞書は開くときに中を全部確かめる（壊れていれば誤り。引くときに範囲の外を読まない）。
+    /// 展開したものが壊れていたら（途中で切れた・書き換わった）、`.kgz` から 1 回だけ展開し直す
     pub fn dict_source_with(&self, dates: DateCandidates) -> io::Result<DictSource> {
-        let converter = KanaKanjiConverter::new(
-            SystemDictionary::open(self.file("system.kdic")?)?,
-            ConnectionMatrix::open(self.file("connection.kcon")?)?,
-        );
-        let pos = PosTable::read(&fs::read(self.file("pos.kpos")?)?)
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("pos.kpos: {e:?}")))?;
-        Ok(DictSource::new(
-            converter,
+        let (dict, conn, pos) = match self.open_dict(false) {
+            Ok(v) => v,
+            Err(e) if e.kind() == io::ErrorKind::InvalidData => self.open_dict(true).map_err(|e2| {
+                io::Error::new(io::ErrorKind::InvalidData, format!("{e}（展開し直しても {e2}）"))
+            })?,
+            Err(e) => return Err(e),
+        };
+        Ok(self.source_from(dict, conn, pos, dates))
+    }
+
+    /// 辞書のファイルが無い・壊れているときの、語の無い候補（かなと記号・絵文字・英語の表だけ）。エンジンを止めずに動かし続ける
+    pub fn empty_dict_source(&self, dates: DateCandidates) -> DictSource {
+        self.source_from(SystemDictionary::empty(), ConnectionMatrix::empty(), PosTable::default(), dates)
+    }
+
+    fn open_dict(&self, again: bool) -> io::Result<(SystemDictionary, ConnectionMatrix, PosTable)> {
+        let invalid = |name: &str, e: &dyn std::fmt::Display| io::Error::new(io::ErrorKind::InvalidData, format!("{name}: {e}"));
+        let dict = SystemDictionary::open(self.file_with("system.kdic", again)?).map_err(|e| invalid("system.kdic", &e))?;
+        let conn = ConnectionMatrix::open(self.file_with("connection.kcon", again)?).map_err(|e| invalid("connection.kcon", &e))?;
+        dict.check_ids(conn.size()).map_err(|e| invalid("system.kdic", &e))?;
+        dict.release_pages();
+        let pos = PosTable::read(&fs::read(self.file_with("pos.kpos", again)?)?).map_err(|e| invalid("pos.kpos", &e))?;
+        Ok((dict, conn, pos))
+    }
+
+    fn source_from(&self, dict: SystemDictionary, conn: ConnectionMatrix, pos: PosTable, dates: DateCandidates) -> DictSource {
+        DictSource::new(
+            KanaKanjiConverter::new(dict, conn),
             Segmenter::new(pos),
             self.table("symbol.ksym"),
             self.table("emoji.ksym"),
             dates,
             self.table("english.ksym"),
-        ))
+        )
     }
 }

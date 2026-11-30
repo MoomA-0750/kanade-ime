@@ -44,19 +44,23 @@ impl SystemDictionary {
         if version != VERSION {
             return Err(FormatError(format!("kdic の版が違う: {version}")));
         }
-        let reading_count = be_i32(&buf, 8) as usize;
-        let entry_count = be_i32(&buf, 12) as usize;
-        let reading_chars = be_i32(&buf, 16) as usize;
-        let surface_chars = be_i32(&buf, 20) as usize;
+        let count = |pos: usize| usize::try_from(be_i32(&buf, pos)).map_err(|_| FormatError("kdic の数が負".into()));
+        let reading_count = count(8)?;
+        let entry_count = count(12)?;
+        let reading_chars = count(16)?;
+        let surface_chars = count(20)?;
+        // 数が壊れていても計算があふれないよう、u64 で足してファイルの長さと比べる
+        let (rc, ec, rch, sch) = (reading_count as u64, entry_count as u64, reading_chars as u64, surface_chars as u64);
+        let end = HEADER_SIZE as u64 + 8 * (rc + 1) + 2 * rch + ENTRY_SIZE as u64 * ec + 2 * sch;
+        if end > buf.len() as u64 {
+            return Err(FormatError("kdic が途中で切れている".into()));
+        }
         let reading_offsets_pos = HEADER_SIZE;
         let entry_starts_pos = reading_offsets_pos + 4 * (reading_count + 1);
         let reading_chars_pos = entry_starts_pos + 4 * (reading_count + 1);
         let entries_pos = reading_chars_pos + 2 * reading_chars;
         let surface_chars_pos = entries_pos + ENTRY_SIZE * entry_count;
-        if surface_chars_pos + 2 * surface_chars > buf.len() {
-            return Err(FormatError("kdic が途中で切れている".into()));
-        }
-        Ok(SystemDictionary {
+        let d = SystemDictionary {
             buf,
             reading_count,
             entry_count,
@@ -65,7 +69,59 @@ impl SystemDictionary {
             reading_chars_pos,
             entries_pos,
             surface_chars_pos,
-        })
+        };
+        d.check(reading_chars, surface_chars)?;
+        Ok(d)
+    }
+
+    /// 語の無い辞書（辞書のファイルが壊れていて、かなだけで動くとき）
+    pub fn empty() -> SystemDictionary {
+        SystemDictionary::new(Bytes::from_vec(write_kdic(&[]))).expect("空の辞書")
+    }
+
+    /// 中の位置を全部確かめる（引くときに範囲の外を読まないことを、開くときに保証する。数十 ms）。
+    /// 読みの位置・語の始まりは 0 から単調に増えて表の終わりで終わる、各語の表記は表記の文字の中に収まる
+    fn check(&self, reading_chars: usize, surface_chars: usize) -> Result<(), FormatError> {
+        let bad = |what: &str, i: usize| Err(FormatError(format!("kdic が壊れている: {what}（{i}）")));
+        for (pos, last, what) in [
+            (self.reading_offsets_pos, reading_chars, "読みの位置"),
+            (self.entry_starts_pos, self.entry_count, "語の始まり"),
+        ] {
+            let mut prev = 0i64;
+            for i in 0..=self.reading_count {
+                let v = be_i32(&self.buf, pos + 4 * i) as i64;
+                if (i == 0 && v != 0) || v < prev || (i == self.reading_count && v != last as i64) {
+                    return bad(what, i);
+                }
+                prev = v;
+            }
+        }
+        for e in 0..self.entry_count {
+            let len = self.surface_kind(e);
+            if len == SURFACE_SAME || len == SURFACE_KATAKANA {
+                continue;
+            }
+            let off = be_i32(&self.buf, self.entries_pos + ENTRY_SIZE * e + 8) as i64;
+            if off < 0 || off + len as i64 > surface_chars as i64 {
+                return bad("表記の位置", e);
+            }
+        }
+        Ok(())
+    }
+
+    /// 確かめるために読んだページを常駐から外す（[`Bytes::release_pages`]）
+    pub fn release_pages(&self) {
+        self.buf.release_pages();
+    }
+
+    /// 語の左右の ID がすべて `size` 未満か（接続表の外を引かないこと。辞書と接続表を組むときに呼ぶ）
+    pub fn check_ids(&self, size: usize) -> Result<(), FormatError> {
+        for e in 0..self.entry_count {
+            if self.lid(e) as usize >= size || self.rid(e) as usize >= size {
+                return Err(FormatError(format!("kdic の語 {e} の品詞の ID が接続表（{size}）の外")));
+            }
+        }
+        Ok(())
     }
 
     pub fn open(path: impl AsRef<std::path::Path>) -> std::io::Result<SystemDictionary> {
@@ -401,4 +457,60 @@ mod tests {
         assert_eq!(lossy(&d.reading(1)), "｡");
         assert_eq!(d.prefix_search(&u16s("😀"), 0, 64), vec![(2, 0)]);
     }
+
+    /// 壊れた kdic は開くときに誤りになるか、開けたなら引いても panic しない（どのバイトを書き換えても・どこで切っても）
+    #[test]
+    fn corrupt_kdic_never_panics_on_lookup() {
+        let good = write_kdic(&sample());
+        let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+        let mut next = move || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let texts: Vec<U16String> = ["はしてすとけーす", "てすと", "は", "あ", ""].iter().map(|t| u16s(t)).collect();
+        let mut opened = 0;
+        for round in 0..20000 {
+            let mut b = good.clone();
+            if round % 10 == 0 {
+                b.truncate(next() as usize % b.len());
+            } else {
+                for _ in 0..1 + next() % 4 {
+                    let p = next() as usize % b.len();
+                    b[p] = next() as u8;
+                }
+            }
+            let Ok(d) = SystemDictionary::new(Bytes::from_vec(b)) else { continue };
+            opened += 1;
+            let _ = d.check_ids(3);
+            for t in &texts {
+                for start in 0..t.len().max(1) {
+                    for (_, i) in d.prefix_search(t, start, 8) {
+                        let r = d.reading(i);
+                        for e in d.entries_of(i) {
+                            let _ = (d.surface(e, &r), d.lid(e), d.rid(e), d.cost(e));
+                        }
+                    }
+                }
+                let _ = d.prefix_range(t);
+            }
+        }
+        assert!(opened > 100, "書き換えても開けるものが少なすぎる（{opened}）");
+    }
+
+    #[test]
+    fn rejects_negative_counts_and_bad_offsets() {
+        let mut b = write_kdic(&sample());
+        b[8..12].copy_from_slice(&(-1i32).to_be_bytes());
+        assert!(SystemDictionary::new(Bytes::from_vec(b)).is_err());
+        let mut b = write_kdic(&sample());
+        // 2 つ目の読みの位置を大きくする（単調でなくなる）
+        b[HEADER_SIZE + 4..HEADER_SIZE + 8].copy_from_slice(&1000i32.to_be_bytes());
+        assert!(SystemDictionary::new(Bytes::from_vec(b)).is_err());
+        assert!(dict(&sample()).check_ids(3).is_ok());
+        assert!(dict(&sample()).check_ids(2).is_err());
+        assert_eq!(SystemDictionary::empty().reading_count(), 0);
+    }
+
 }
