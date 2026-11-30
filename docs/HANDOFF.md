@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b 手順 4 の後半（DesktopVoice のスレッド群・serve に音声・voice --listen・試験）まで commit 済み。CR①（FFI の change-reviewer）を回している途中。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01・3b 手順 4 と CR①（FFI のレビューの直し）まで commit 済み。次は 3b 手順 5（kanade-audio・設定の取り付け）。push は本人の了承待ち）
 
 ## 今回の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -57,9 +57,14 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 3. （済）3b 手順 3。結果は下の「3b 手順 3 の結果」
 3'. （済）F2。結論「直してから 4 へ」→ 決まり V4〜V10 を設計 6 章の末尾に足した。close の競りは直した（decisions.md 2026-12-01 F2）
 3''. （済）手順 4 の後半。結果は下の「3b 手順 4 の後半の結果」
-3'''. **CR①（次はここ）**: change-reviewer に kanade-asr・whisper_capi・bindgen の構造体・使う側（voice.rs・desktop_voice.rs）を見せ、指摘を直す。その後 手順 5（新 kanade-audio（cpal）、`audio` feature、app.rs の設定の取り付け（`spoken_punctuation`・`voice_final`・`voice_final_en`・`voice_commands`・`continuous_idle_seconds`・`voice_sounds`）、効果音、deny.toml。設計 5 章の手順 5 の行）
+3'''. （済）CR①。直したものと残したものは decisions.md 2026-12-01「CR①」
+3''''. **手順 5（次はここ。Sonnet でよい）**: 新 kanade-audio（cpal。録音の `AudioInput` 実装・効果音の `EarconSink`・標本化周波数の変換）、kanade-server の `audio` feature（既定オフ）、`app.rs` で設定を DesktopVoice・host に入れる（`spoken_punctuation`・`voice_final`・`voice_final_en`→`DesktopVoice::set_config`、`voice_commands`→`set_voice_commands`、`continuous_idle_seconds`、`voice_sounds`、表示の言語→`set_voice_ui_english`。DesktopApp に `DesktopVoice` の取っ手を渡す形にする）、`deny.toml`。確かめは設計 5 章の手順 5 の行（`audio` 付きで組む＝ALSA の開発用ファイルを `.cache` に展開か podman、設定を替えると次の回から効く単体、`serve` で wav を流しソケット越しに `voice toggle` → commit、podman の fcitx5 で 1 回）
 4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）。未計測 2 つは 2026-12-01 に測った（RUST-PHASE3A.md 手順 6。差は無いか Rust が速い）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## CR① の結果（2026-12-01）
+- 直した: sherpa の版の確かめ（1.13.8 でなければ・関数が欠けていれば開かない）、sherpa のライブラリを閉じない、Windows の onnxruntime.dll の探し方（`cargo check --target x86_64-pc-windows-gnu` だけ）、英語の途中の文字が whisper を使わない、`kw_*` の引数の端。ReazonSpeech（wav 3 つ）・whisper（small・kotoba で wav 3 つ、組み直した libkanade_whisper）の Kotlin との一致は直した後も同じ。`cargo test --workspace`・clippy 無警告
+- 残した: 壊れたモデルで落ちうる（本人に確認。確認一覧）、whisper の中断はつないでいない（close は時間切れで放置→`_exit`）
 
 ## 3b 手順 4 の後半の結果（2026-12-01）
 - `kanade-server/src/desktop_voice.rs`（録音・送り・認識の作業・途中の文字・予約の 5 スレッド。V4〜V10）、`serve` に音声を付けた（録音は今は「開けない口」、`KANADE_VOICE_STREAM_WAV` で wav を流せる）、`voice --listen <wav> [待ちms] [--fast]`
@@ -118,7 +123,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - push 済み（2026-11-22、本人の了承。bd2fd0f まで）。それ以降の commit（MIXED-INPUT・REWRITE-PLAN・決定の記録）は未 push。push は本人の確認のあと
 - Rust と Kotlin の試験は辞書が要る（無いと件数つきで失敗。docs/BUILD.md「共通試験の辞書」）: `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で展開し、`KANADE_DICT_DIR` に指定して `cd rust && cargo test`（無いと件数つきで失敗する）
 - win-vm の `C:\bld\kanade-review` は今回の確かめ用の clone（autocrlf=true。消してよい）。`C:\bld\kanade-ime` は別の作業の未 commit の差分があるので触らない
-- 裏で動かしている作業: CR①の change-reviewer（このセッション。結果を待って直す）。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
+- 裏で動かしている作業は無い。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
 
 ## 資料
 - docs/RUST-PHASE3B-DESIGN.md（3b の設計。判断 (a)〜(i) は仮決定の推しで進める）、docs/RUST-PHASE3B.md（3b の今の状態）

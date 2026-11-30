@@ -1088,4 +1088,4 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
   3. 壊れたモデル（途中で切れた .onnx など）で、C++ の例外や abort で落ちうる。`is_ready` はファイルが有るかしか見ない。Kotlin（JNI）も同じ見込み（未確認）。大きさか sha をカタログに持って比べるかは本人に聞く（確認一覧）
   6. whisper の中断（`WhisperCancel`）はつないでいない。`DesktopVoice::close` は長い whisper（kotoba は 1 本 1〜3 分）を止められず時間切れで放置し、serve は `_exit` で終える。つなぐときは旗を下ろす時点（transcribe の頭）と競る形を直す（回の番号で比べる）
   7 の残り: Linux の .so が `kw_core::*` も外に出す（害なし）、`kw_transcribe` の負の戻り値を Rust が記録に残さない（`None` にまとめる）
-- 確かめ: ReazonSpeech の wav 3 つが Kotlin と一致のまま（新しい読み込みで）、whisper の一致は下の HANDOFF の数。`cargo test --workspace`・clippy 無警告
+- 確かめ: ReazonSpeech の wav 3 つ・whisper（small・kotoba、組み直したライブラリ）の wav 3 つが Kotlin と一致のまま。`cargo test --workspace`・clippy 無警告
