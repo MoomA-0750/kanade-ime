@@ -1098,3 +1098,6 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - ALSA の開発用ファイル: `scripts/alsa-dev-prepare.sh`（dnf download で rpm を取り `.cache/alsa-dev` に展開。sudo 不要）。確かめは `PKG_CONFIG_PATH=$(scripts/alsa-dev-prepare.sh) cargo build --release -p kanade-server --features audio`
 - 確かめ: `audio` 付きで組めて clippy 無警告。`serve`（`audio` 付き、設定に `voice_final=whisper-small`）に `KANADE_VOICE_STREAM_WAV` で wav を流し、ソケット越しの `voice toggle` ×2 で commit 3 文が届いた（whisper-small が読まれた＝設定が効いた）。この PC は録音・再生の機器が無く（`snd_pcm_open` が Host is down）、マイクは「Microphone unavailable」の表示で止まり、効果音は記録に出すだけで落ちない。podman の fcitx5（D-Bus 13・GTK）は `audio` 付きの engine で通過。**実機のマイク・スピーカーでの確かめは本人待ち（mac は手順 6）**
 - cargo-deny（0.22.2 をこの PC に入れた）: `cd rust && cargo deny check` は advisories・bans・licenses・sources すべて ok（`all-features = true` なので cpal 一式も含む）。`deny.toml` は変えていない。警告は重複した版（thiserror・syn・jni-sys）と使っていない許可のライセンスだけ
+
+## 2026-12-01 F2 の Kotlin と違える 2 点の追認
+- 本人が追認した（取りまとめ役のセッション経由）。上の「2026-12-01 F2」の (1) 確定のモデルの 5 分後の解放は録音していない時だけ、(2) 解放と途中の文字の認識を 1 つの錠で守る（V7）。どちらもこのまま進める
