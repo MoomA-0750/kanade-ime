@@ -39,7 +39,10 @@ DICTIONARY_FILE = os.path.join(CONFIG_DIR, "user_dictionary.txt")
 SNIPPETS_FILE = os.path.join(CONFIG_DIR, "snippets.txt")
 INPUT_LOG_DIR = os.path.join(CONFIG_DIR, "input-log")
 LOG_FILE = os.path.join(xdg("XDG_STATE_HOME", ".local/state"), "kanade", "engine.log")
-SOCKET_PATH = os.environ.get("KANADE_SOCKET") or os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "kanade-engine.sock")
+# エンジンと同じ場所。XDG_RUNTIME_DIR が無いときは共有の /tmp に直接置かず、自分専用のフォルダー（エンジンが 0700 で作る）
+SOCKET_PATH = os.environ.get("KANADE_SOCKET") or (
+    os.path.join(os.environ["XDG_RUNTIME_DIR"], "kanade-engine.sock") if os.environ.get("XDG_RUNTIME_DIR")
+    else os.path.join(os.environ.get("TMPDIR") or "/tmp", f"kanade-{os.geteuid()}", "engine.sock"))
 ENGINE = os.path.join(INSTALL_DIR, "bin", "kanade-engine")
 
 # ---- 設定のファイル ----

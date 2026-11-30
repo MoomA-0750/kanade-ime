@@ -100,7 +100,8 @@ private fun serve(data: File, socket: Path) {
     app.start()
     host.onMenu = app::handleMenu
     host.onAdmin = app::handleAdmin
-    val started = runCatching { SocketServer(socket, host, ::log).start() }.getOrElse {
+    // Windows は admin を別の口で受ける（ふだんの口は隔離されたアプリにも開くため）
+    val started = runCatching { SocketServer(socket, host, ::log, adminPath = SocketServer.adminPathFor(socket)).start() }.getOrElse {
         log("待ち受けられない: $it")
         false
     }
@@ -112,7 +113,7 @@ private fun serve(data: File, socket: Path) {
     // インストーラーを作るとき（フェーズ7）に外す
     System.getenv("LOCALAPPDATA")?.let { local ->
         val legacy = Path.of(local, "Kanade", "engine.sock")
-        if (legacy != socket) runCatching { SocketServer(legacy, host, ::log).start() }.onFailure { log("前の場所で待てない: $it") }
+        if (legacy != socket) runCatching { SocketServer(legacy, host, ::log, mainTakesAdmin = false).start() }.onFailure { log("前の場所で待てない: $it") }
     }
 }
 

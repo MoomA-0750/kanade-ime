@@ -1015,3 +1015,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 直し: 録り直すかは system property `kanade.record` で決め、付けるのは Gradle の専用タスク `:core:recordVectors`・`:desktop:recordVectors` だけ。ふだんの `test` で `KANADE_RECORD` が設定されていたら（値を問わず）その試験を失敗にする。行数の比較を足した
 - 確かめ: `KANADE_RECORD=1 ./gradlew :core:test :desktop:test` で 14 件失敗、ふだんは通過、`recordVectors` で録り直しても見本は変わらない
 - 戻し方: 各試験の `record` を `System.getenv("KANADE_RECORD") == "1"` に戻し、`noStrayRecord()` と recordVectors を消す
+
+## 2026-11-30 push 前レビューの直し（4）: ソケットの相手の範囲
+- 指摘: (a) Linux で `XDG_RUNTIME_DIR` が無いと共有の `/tmp/kanade-engine.sock` に置く（ほかの人がすり替える・先に置いて打鍵を受け取りうる）。(b) admin の `import-android`・`export-android` は、ソケットの相手が誰でも任意のパスを指せる（Windows のソケットは隔離されたアプリにも開くので、隔離されたアプリがエンジンを使って利用者のファイルを読み書きできる）
+- (a) の直し（Rust・Kotlin・fcitx5・設定の画面 Qt/GTK）: 置き場は `<TMPDIR か /tmp>/kanade-<uid>/engine.sock`。エンジンは Windows の外で、置き場のフォルダーが無ければ 0700 で作り、シンボリックリンク・自分の持ち物でない・ほかの人が書けるなら起動を失敗にする。ソケットは 0600。fcitx5 のアドオンも同じ確かめをして、だめならつながない（打鍵を偽のエンジンへ送らない）。設定の画面は場所だけ合わせた（admin の文は打鍵ほど秘密でないので確かめは入れない）
+- (b) の直し: Windows では admin を別の口 `admin.sock`（権限を足さない）だけで受け、`engine.sock` からの admin は断る（Rust の `Client::may_admin`、Kotlin の `Client.mayAdmin`）。設定の画面（WinUI、パッケージ化しない＝ふだんの権限）は `admin.sock` へつなぐ。移行のための前の場所の口（Kotlin の `%LOCALAPPDATA%\Kanade\engine.sock`）も admin を断る。ほかの OS は置き場が自分専用（同じ利用者しかつなげない）なので `engine.sock` で受ける
+- 選ばなかった案: パスを設定のフォルダーに限る（設定の画面はファイルの選び窓で好きな場所を選ぶので、取り込み・書き出しが使えなくなる）。相手の資格の確かめ（Windows の AF_UNIX は SO_PEERCRED が無い。`SIO_AF_UNIX_GETPEERPID` で相手のプロセスのトークンを見る手はあるが、Kotlin（Java）からは呼べず、この PC で組めない FFI が増える）。Linux・mac に SO_PEERCRED を足すこと（置き場が 0700・0600 になったので同じ利用者しかつなげず、足しても守りが増えない）
+- **ALL APPLICATION PACKAGES への権限は外せない**: TSF の DLL は各アプリのプロセスの中で動くので、隔離されたアプリ（スタートメニューの検索・設定・ストアのアプリなど）の中の DLL がエンジンにつなぐには、`engine.sock` に S-1-15-2-1・S-1-15-2-2 の書き込みと低い整合性が要る。外すとそれらのアプリで日本語入力ができなくなる（DLL は返事が無ければ素通し）。打鍵の口（engine.sock）に隔離されたアプリが来るのは仕組み上避けられないので、危ない頼みごと（admin）を口ごと分けた
+- 未: Windows で組んで動かすのは未（Rust の uds_windows・Kotlin・C# とも。Windows の機械で `admin.sock` に隔離されたアプリからつなげないこと、設定の画面の取り込み・書き出しが動くことを見る）。Qt の設定の画面の自分の 1 つだけ起動の口（`kanade-settings-qt.sock`）は XDG_RUNTIME_DIR が無いと一時フォルダーに置くまま（打鍵も admin も通らないので今回は直さない）

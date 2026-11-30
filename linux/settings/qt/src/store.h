@@ -14,7 +14,7 @@ QString settingsFile();
 QString dictionaryFile();
 QString snippetsFile();
 QString logFile();     // $XDG_STATE_HOME/kanade/engine.log
-QString socketPath();  // $KANADE_SOCKET か $XDG_RUNTIME_DIR/kanade-engine.sock
+QString socketPath();  // $KANADE_SOCKET か $XDG_RUNTIME_DIR/kanade-engine.sock（無ければ <TMPDIR か /tmp>/kanade-<uid>/engine.sock）
 QString engine();      // installDir/bin/kanade-engine
 }
 

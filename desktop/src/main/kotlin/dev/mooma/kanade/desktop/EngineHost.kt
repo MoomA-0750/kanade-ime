@@ -15,6 +15,12 @@ interface Client {
     val id: Int
     /** 1行ずつ送る（改行は送る側が足す） */
     fun send(lines: List<String>)
+
+    /**
+     * 設定の画面からの頼みごと（admin。取り込み・書き出しのパスを受ける）を受けてよいつなぎか。ソケットは Windows では
+     * 隔離されたアプリにも開くので、admin は権限を足さない別の口からだけ受ける（[SocketServer]）。既定は受ける
+     */
+    val mayAdmin: Boolean get() = true
 }
 
 /** 言語モデルでの並べ替え（zenz）。重いので裏のスレッドから呼ぶ。できなければ null */
@@ -202,6 +208,10 @@ class EngineHost(
             // 設定の画面（windows/settings）からの頼みごと。時間のかかるものもあるので別のスレッドで
             "admin" -> {
                 val id = f.getOrElse(1) { "0" }
+                if (!client.mayAdmin) {
+                    client.send(listOf(Protocol.encode("admin", id, 0, "この口では受けられない")))
+                    return
+                }
                 Thread({
                     val (ok, message) = runCatching { onAdmin(f.getOrElse(2) { "" }, f.getOrElse(3) { "" }) }
                         .getOrElse { false to (it.message ?: it.toString()) }

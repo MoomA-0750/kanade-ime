@@ -5,7 +5,8 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 
 ## つなぎ方
 
-- AF_UNIX のソケット。場所は `%USERPROFILE%\.kanade\engine.sock`（AppData に置くと、パッケージ化されたアプリから WSAEINVAL でつながらない）（Linux では `$XDG_RUNTIME_DIR/kanade-engine.sock`）
+- AF_UNIX のソケット。場所は `%USERPROFILE%\.kanade\engine.sock`（AppData に置くと、パッケージ化されたアプリから WSAEINVAL でつながらない）（Linux では `$XDG_RUNTIME_DIR/kanade-engine.sock`。`XDG_RUNTIME_DIR` が無ければ共有の /tmp に直接置かず `<TMPDIR か /tmp>/kanade-<uid>/engine.sock`）。Windows の外では、エンジンは置き場のフォルダーを確かめ（無ければ 0700 で作る。シンボリックリンク・自分の持ち物でない・ほかの人が書けるなら起動を失敗にする）、ソケットを 0600 にする。fcitx5 のアドオンも、フォルダーが自分専用でなければつながない
+- Windows では `admin` を別の口 `%USERPROFILE%\.kanade\admin.sock` だけで受ける。`engine.sock` は隔離されたアプリ（AppContainer。DLL はアプリの中で動く）にも開く（ALL APPLICATION PACKAGES に許し、整合性を低にする）ので、そこで `admin` を受けると、隔離されたアプリが取り込み・書き出しで任意のパスを指せる。`admin.sock` には権限を足さない（ふだんの利用者・整合性は中）。`engine.sock` で `admin` が届いたら `admin	<id>	0	この口では受けられない` を返す。ほかの OS は置き場が自分専用なので `engine.sock` で受ける
   - 名前付きパイプにしなかった理由: Java だけではパイプのサーバーを作れない（JNA が要る）。同期の読み書きは1本のパイプで直列になり、エンジンから自分から送る（並べ替えの結果）のに重なった読み書きが要る。ソケットなら Java も Winsock もそのまま両方向に使え、Linux でも同じ形で試せる
   - 気をつけること: AppContainer のアプリ（スタートメニューの検索など）からはソケットのファイルに触れない見込み。主に使うアプリ（ブラウザ・ターミナル・エディタ）は AppContainer ではない。要るときは名前付きパイプ（ACL に ALL APPLICATION PACKAGES）を足す
 - 1行1メッセージ。UTF-8、`\n` で区切る。欄はタブ区切り。欄の中の `\`・タブ・改行・CR は `\\`・`\t`・`\n`・`\r`
@@ -27,7 +28,7 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 | `select	<番号>` | 候補の窓で候補をクリックした（数字キーと同じ）。結果はエンジンから id 0 で届く |
 | `mode	<1\|0>` | 言語バーなど、キー以外で日本語のオン/オフが変わった |
 | `menu	<項目>` | タスクバーの入力の表示の右クリックのメニューで選んだ（`settings`・`user-dictionary`・`snippets`・`import-android`・`log`）。エンジンが画面を開く |
-| `admin	<id>	<頼みごと>	<引数>` | 設定の画面（windows/settings）から。`import-android <json>`・`export-android <json>`・`clear-learning`・`clear-input-log`（入力の記録を全部消す）。返事は `admin	<id>	<1\|0>	<文>` |
+| `admin	<id>	<頼みごと>	<引数>` | 設定の画面（windows/settings）から（Windows は `admin.sock` だけ）。`import-android <json>`・`export-android <json>`・`clear-learning`・`clear-input-log`（入力の記録を全部消す）。返事は `admin	<id>	<1\|0>	<文>` |
 | `voice	<down\|toggle>	<ja\|en>`・`voice	up`・`voice	cancel`・`voice	blur` | （fcitx5 のアドオンと macOS の入力方式）入力方式に関わらない音声入力。録音キーを押した（`down`。`ja` は Kanade のとき、`en` はほかの入力方式のときで英語のモデル）・離した（`up`）をそのまま送る。押し方の判定はエンジン: 0.3 秒以上押していたら押している間だけ録音して離したら文字にし、それより短ければ聞き続けるモード（黙るたびにそこまでを `commit` で id 0 で返す。もう一度 `down` で終える）。`toggle` は押すたびに聞き続けるモードを始める・終えるキー。`cancel` は Esc（録音を捨てる。聞き続けるモードなら話している途中を捨てて終える）。`blur` は録音を始めた入力欄から離れた（聞き続けるモードを終える）。Windows の DLL は F12・Esc を `key` で送り、`focus` で入力欄の移動が分かるので、これは使わない |
 | `voice	<start\|stop\|cancel\|cue>	…` | 古いフロントのための形（押し方をフロントが決める）。`start ja\|en [hold\|tap\|none]` で押している間の録音を始め、`stop` で文字にする。`cue tap\|hold` は始めの音。新しいフロントは使わない |
 | `bye` | 切る |

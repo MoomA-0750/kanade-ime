@@ -316,6 +316,7 @@ dependencies = [
  "kanade-log",
  "kanade-settings",
  "kanade-text",
+ "libc",
  "uds_windows",
 ]
 

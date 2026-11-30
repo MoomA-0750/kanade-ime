@@ -29,7 +29,9 @@ pub fn is_alive(path: &Path) -> bool {
 }
 
 /// 既定のソケットの場所。Windows は `%USERPROFILE%\.kanade\engine.sock`、macOS は `~/Library/Application Support/Kanade/engine.sock`、
-/// ほかは `$XDG_RUNTIME_DIR/kanade-engine.sock`（AppData に置かない理由は Kotlin の `SocketServer.defaultPath`）
+/// ほかは `$XDG_RUNTIME_DIR/kanade-engine.sock`（AppData に置かない理由は Kotlin の `SocketServer.defaultPath`）。
+/// `XDG_RUNTIME_DIR` が無いときは、共有の一時フォルダーに直接置かず、自分専用のフォルダー `<一時フォルダー>/kanade-<uid>/engine.sock`
+/// （0700。[`SocketServer::start`] が作って確かめる）に置く
 pub fn default_path() -> PathBuf {
     let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).unwrap_or_default();
     if std::env::var_os("LOCALAPPDATA").is_some() {
@@ -38,12 +40,77 @@ pub fn default_path() -> PathBuf {
     if cfg!(target_os = "macos") {
         return home.join("Library/Application Support/Kanade/engine.sock");
     }
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-    runtime.join("kanade-engine.sock")
+    runtime_socket_path(std::env::var_os("XDG_RUNTIME_DIR").as_deref())
+}
+
+/// Linux などの置き場: `XDG_RUNTIME_DIR` があればその下、無ければ（空も）自分専用のフォルダーの下
+pub fn runtime_socket_path(xdg_runtime_dir: Option<&std::ffi::OsStr>) -> PathBuf {
+    match xdg_runtime_dir.filter(|d| !d.is_empty()) {
+        Some(run) => PathBuf::from(run).join("kanade-engine.sock"),
+        None => fallback_dir().join("engine.sock"),
+    }
+}
+
+/// 設定の画面からの頼みごと（admin）だけを受ける口（Windows）。ふだんの口は隔離されたアプリ（AppContainer）にも開くので、
+/// admin はそこで受けず、権限を足さないこの口で受ける（docs/decisions.md 2026-11-30「ソケットの相手の範囲」）。ほかの OS は None（ふだんの口で受ける）
+pub fn admin_path_for(socket: &Path) -> Option<PathBuf> {
+    if cfg!(windows) {
+        Some(socket.with_file_name("admin.sock"))
+    } else {
+        None
+    }
+}
+
+#[cfg(unix)]
+fn fallback_dir() -> PathBuf {
+    // SAFETY: geteuid は引数を取らず、失敗しない
+    let uid = unsafe { libc::geteuid() };
+    std::env::temp_dir().join(format!("kanade-{uid}"))
+}
+
+#[cfg(not(unix))]
+fn fallback_dir() -> PathBuf {
+    std::env::temp_dir().join("kanade")
+}
+
+/// ソケットを置くフォルダーを確かめる（unix）。無ければ 0700 で作る。シンボリックリンク・フォルダーでない・
+/// 自分の持ち物でない・ほかの人（グループ・その他）が書けるフォルダーなら失敗にする（共有の /tmp に置かない・すり替えられない）
+#[cfg(unix)]
+pub fn ensure_private_dir(dir: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+    if let Err(e) = std::fs::symlink_metadata(dir) {
+        if e.kind() != ErrorKind::NotFound {
+            return Err(e);
+        }
+        if let Some(parent) = dir.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        match std::fs::DirBuilder::new().mode(0o700).create(dir) {
+            Ok(()) => {}
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(e),
+        }
+    }
+    let m = std::fs::symlink_metadata(dir)?;
+    let bad = |why: &str| Err(Error::new(ErrorKind::PermissionDenied, format!("ソケットを置けない（{why}）: {}", dir.display())));
+    if !m.is_dir() {
+        return bad("フォルダーでない・シンボリックリンク");
+    }
+    // SAFETY: geteuid は引数を取らず、失敗しない
+    if m.uid() != unsafe { libc::geteuid() } {
+        return bad("自分の持ち物でない");
+    }
+    if m.mode() & 0o022 != 0 {
+        return bad("ほかの人が書ける");
+    }
+    Ok(())
 }
 
 struct SocketClient {
     id: u32,
+    /// 設定の画面からの頼みごと（admin）を受けてよい口からのつなぎか
+    admin: bool,
     tx: SyncSender<Vec<u8>>,
     stream: UnixStream,
     log: Log,
@@ -66,6 +133,9 @@ impl Client for SocketClient {
     fn id(&self) -> u32 {
         self.id
     }
+    fn may_admin(&self) -> bool {
+        self.admin
+    }
     fn send(&self, lines: Vec<String>) {
         let mut bytes = Vec::new();
         for l in &lines {
@@ -82,6 +152,8 @@ impl Client for SocketClient {
 
 pub struct SocketServer {
     path: PathBuf,
+    /// admin だけを受ける口（[`admin_path_for`]）。あれば、ふだんの口からの admin は断る
+    admin_path: Option<PathBuf>,
     host: Arc<Host>,
     log: Log,
     ids: Arc<AtomicU32>,
@@ -91,45 +163,81 @@ pub struct SocketServer {
 
 impl SocketServer {
     pub fn new(path: PathBuf, host: Arc<Host>, log: Log) -> Self {
-        SocketServer { path, host, log, ids: Arc::new(AtomicU32::new(0)), listener: Mutex::new(None) }
+        SocketServer { path, admin_path: None, host, log, ids: Arc::new(AtomicU32::new(0)), listener: Mutex::new(None) }
     }
 
-    /// 待ち受けを始める（受けのスレッドを起こして返る）。別のエンジンがもう動いていれば `Ok(false)`
+    /// admin を別の口で受ける（Windows の本番は [`admin_path_for`] の場所）
+    pub fn with_admin_socket(mut self, path: PathBuf) -> Self {
+        self.admin_path = Some(path);
+        self
+    }
+
+    /// 待ち受けを始める（受けのスレッドを起こして返る）。別のエンジンがもう動いていれば `Ok(false)`。
+    /// 置き場のフォルダーが自分専用でなければ（unix）失敗する
     pub fn start(&self) -> std::io::Result<bool> {
-        if self.path.exists() {
-            if is_alive(&self.path) {
-                return Ok(false);
-            }
-            std::fs::remove_file(&self.path)?;
+        let Some(listener) = self.bind(&self.path, true)? else { return Ok(false) };
+        let admin = match &self.admin_path {
+            Some(p) => match self.bind(p, false)? {
+                Some(l) => Some(l),
+                None => return Ok(false),
+            },
+            None => None,
+        };
+        *self.listener.lock().unwrap_or_else(|e| e.into_inner()) = listener.try_clone().ok();
+        self.accept(listener, self.admin_path.is_none(), "accept")?;
+        if let Some(l) = admin {
+            self.accept(l, true, "accept-admin")?;
         }
-        if let Some(dir) = self.path.parent() {
+        Ok(true)
+    }
+
+    /// 口を開く。`app_containers` なら隔離されたアプリからもつなげるようにする（Windows）
+    fn bind(&self, path: &Path, app_containers: bool) -> std::io::Result<Option<UnixListener>> {
+        if let Some(dir) = path.parent() {
+            #[cfg(unix)]
+            ensure_private_dir(dir)?;
+            #[cfg(not(unix))]
             std::fs::create_dir_all(dir)?;
         }
-        let listener = UnixListener::bind(&self.path)?;
-        if cfg!(windows) {
-            allow_app_containers(&self.path, &self.log);
+        if path.exists() {
+            if is_alive(path) {
+                return Ok(None);
+            }
+            std::fs::remove_file(path)?;
         }
-        (self.log)(&format!("listening {}", self.path.display()));
-        *self.listener.lock().unwrap_or_else(|e| e.into_inner()) = listener.try_clone().ok();
+        let listener = UnixListener::bind(path)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+        }
+        if cfg!(windows) && app_containers {
+            allow_app_containers(path, &self.log);
+        }
+        (self.log)(&format!("listening {}", path.display()));
+        Ok(Some(listener))
+    }
+
+    fn accept(&self, listener: UnixListener, admin: bool, name: &str) -> std::io::Result<()> {
         let (host, log, ids) = (self.host.clone(), self.log.clone(), self.ids.clone());
-        std::thread::Builder::new().name("accept".into()).spawn(move || {
+        std::thread::Builder::new().name(name.into()).spawn(move || {
             for conn in listener.incoming() {
                 let Ok(stream) = conn else { break };
                 let id = ids.fetch_add(1, Ordering::SeqCst) + 1;
-                spawn_client(id, stream, host.clone(), log.clone());
+                spawn_client(id, admin, stream, host.clone(), log.clone());
             }
         })?;
-        Ok(true)
+        Ok(())
     }
 }
 
-fn spawn_client(id: u32, stream: UnixStream, host: Arc<Host>, log: Log) {
+fn spawn_client(id: u32, admin: bool, stream: UnixStream, host: Arc<Host>, log: Log) {
     let (Ok(read_half), Ok(write_half), Ok(ctl)) = (stream.try_clone(), stream.try_clone(), stream.try_clone()) else {
         log(&format!("client {id}: ソケットを複製できない"));
         return;
     };
     let (tx, rx) = sync_channel::<Vec<u8>>(QUEUE);
-    let client = Arc::new(SocketClient { id, tx, stream: ctl, log: log.clone() });
+    let client = Arc::new(SocketClient { id, admin, tx, stream: ctl, log: log.clone() });
     // 書きのスレッド: Client が（host の保持も含めて）全部落ちると tx が閉じて終わる
     let wlog = log.clone();
     let wclient = Arc::downgrade(&client);

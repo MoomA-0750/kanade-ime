@@ -15,7 +15,7 @@ use kanade_host::Host;
 use kanade_lm::{Reranker, ZenzModel};
 use kanade_server::app::{local_now, DesktopApp};
 use kanade_server::resources::{default_data_dir, zenz_library, Resources};
-use kanade_server::socket::{default_path, is_alive, SocketServer, UnixStream};
+use kanade_server::socket::{admin_path_for, default_path, is_alive, SocketServer, UnixStream};
 use kanade_settings::Store;
 use kanade_text::u16s;
 use std::io::{Read, Write};
@@ -117,7 +117,10 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     let zenz = start_zenz(&host, &res, dyn_source, &log);
     let app = DesktopApp::new(Store::new(store_dir), host.clone(), source, log.clone(), log_file(), zenz);
     app.start();
-    let server = SocketServer::new(socket.clone(), host.clone(), log.clone());
+    let mut server = SocketServer::new(socket.clone(), host.clone(), log.clone());
+    if let Some(admin) = admin_path_for(&socket) {
+        server = server.with_admin_socket(admin);
+    }
     match server.start() {
         Ok(true) => {}
         Ok(false) => {

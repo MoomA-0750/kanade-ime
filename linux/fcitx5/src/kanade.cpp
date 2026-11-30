@@ -22,6 +22,7 @@
 #include <fcitx/text.h>
 #include <fcitx/userinterfacemanager.h>
 
+#include <cerrno>
 #include <chrono>
 #include <cstdlib>
 #include <fcntl.h>
@@ -31,6 +32,7 @@
 #include <poll.h>
 #include <set>
 #include <sys/socket.h>
+#include <sys/stat.h>
 #include <sys/un.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -48,8 +50,24 @@ static std::string env(const char *name, const std::string &fallback) {
     return v && *v ? v : fallback;
 }
 
+// エンジン（rust/crates/kanade-server の default_path）と同じ場所。XDG_RUNTIME_DIR が無いときは、共有の /tmp に直接置かず
+// 自分専用のフォルダー <TMPDIR か /tmp>/kanade-<uid>/engine.sock（エンジンが 0700 で作る）
 static std::string socketPath() {
-    return env("KANADE_SOCKET", env("XDG_RUNTIME_DIR", "/tmp") + "/kanade-engine.sock");
+    const char *run = std::getenv("XDG_RUNTIME_DIR");
+    std::string fallback = run && *run ? std::string(run) + "/kanade-engine.sock"
+                                       : env("TMPDIR", "/tmp") + "/kanade-" + std::to_string(geteuid()) + "/engine.sock";
+    return env("KANADE_SOCKET", fallback);
+}
+
+// ソケットのフォルダーが自分専用か（自分の持ち物・シンボリックリンクでない・ほかの人が書けない）。
+// 0: 良い、1: まだ無い（エンジンが作る）、2: だめ（ほかの人がすり替えうる。つながない）
+static int socketDirState(const std::string &sock) {
+    auto slash = sock.rfind('/');
+    std::string dir = slash == std::string::npos ? "." : sock.substr(0, slash == 0 ? 1 : slash);
+    struct stat st{};
+    if (lstat(dir.c_str(), &st) != 0) return errno == ENOENT ? 1 : 2;
+    if (!S_ISDIR(st.st_mode) || st.st_uid != geteuid() || (st.st_mode & 022) != 0) return 2;
+    return 0;
 }
 
 static std::string enginePath() {
@@ -292,7 +310,14 @@ private:
             return false;
         }
         std::copy(path.begin(), path.end(), addr.sun_path);
-        if (::connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0) {
+        int dirState = socketDirState(path);
+        if (dirState == 2) {
+            close(fd);
+            if (!warnedDir_) KLOG() << "ソケットのフォルダーが自分専用でないので、つながない: " << path;
+            warnedDir_ = true;
+            return false;
+        }
+        if (dirState == 1 || ::connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0) {
             close(fd);
             launchEngine();
             return false;
@@ -677,6 +702,7 @@ private:
 
     fcitx::Instance *instance_;
     int fd_ = -1;
+    bool warnedDir_ = false;
     std::unique_ptr<fcitx::EventSourceIO> io_;
     std::unique_ptr<fcitx::EventSourceTime> indicatorTimer_;
     std::string buffer_;

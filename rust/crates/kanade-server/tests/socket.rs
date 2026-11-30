@@ -133,3 +133,71 @@ fn client_that_never_reads_is_cut_without_blocking_others() {
     drop(slow);
     let _ = writer.join();
 }
+
+#[test]
+fn admin_only_on_admin_socket_when_configured() {
+    let e = env("admin");
+    e.host.set_on_admin(|c, a| (true, format!("did {c} {a}")));
+    let admin = e.dir.join("admin.sock");
+    assert!(server(&e).with_admin_socket(admin.clone()).start().unwrap());
+    // ふだんの口（Windows では隔離されたアプリにも開く）からの admin は、パスを受け取らずに断る
+    let mut a = UnixStream::connect(&e.path).unwrap();
+    a.write_all(b"admin\t7\texport-android\t/x/y.json\n").unwrap();
+    let got = read_until(&mut a, |s| s.contains('\n'), 3);
+    assert_eq!(got, "admin\t7\t0\tこの口では受けられない\n");
+    // admin の口からは受ける
+    let mut b = UnixStream::connect(&admin).unwrap();
+    b.write_all(b"admin\t8\texport-android\t/x/y.json\n").unwrap();
+    let got = read_until(&mut b, |s| s.contains('\n'), 3);
+    assert_eq!(got, "admin\t8\t1\tdid export-android /x/y.json\n");
+}
+
+#[test]
+fn admin_on_main_socket_without_admin_socket() {
+    let e = env("admin1");
+    e.host.set_on_admin(|c, _| (true, c.to_string()));
+    assert!(server(&e).start().unwrap());
+    let mut a = UnixStream::connect(&e.path).unwrap();
+    a.write_all(b"admin\t1\tclear-learning\t\n").unwrap();
+    assert_eq!(read_until(&mut a, |s| s.contains('\n'), 3), "admin\t1\t1\tclear-learning\n");
+}
+
+#[test]
+fn socket_dir_must_be_private() {
+    use std::os::unix::fs::PermissionsExt;
+    // 無いフォルダーは 0700 で作り、ソケットは 0600
+    let e = env("private");
+    let sub = e.dir.join("run").join("kanade-1");
+    let path = sub.join("engine.sock");
+    let sv = SocketServer::new(path.clone(), e.host.clone(), Arc::new(|_| {}));
+    assert!(sv.start().unwrap());
+    assert_eq!(std::fs::metadata(&sub).unwrap().permissions().mode() & 0o777, 0o700);
+    assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+    // ほかの人が書けるフォルダー（共有の /tmp と同じ）には置かない
+    let shared = e.dir.join("shared");
+    std::fs::create_dir(&shared).unwrap();
+    std::fs::set_permissions(&shared, std::fs::Permissions::from_mode(0o1777)).unwrap();
+    let sv = SocketServer::new(shared.join("e.sock"), e.host.clone(), Arc::new(|_| {}));
+    let err = sv.start().unwrap_err();
+    assert!(err.to_string().contains("ほかの人が書ける"), "{err}");
+    assert!(!shared.join("e.sock").exists());
+    // シンボリックリンクのフォルダーも断る
+    let link = e.dir.join("link");
+    std::os::unix::fs::symlink(&sub, &link).unwrap();
+    let sv = SocketServer::new(link.join("e.sock"), e.host.clone(), Arc::new(|_| {}));
+    assert!(sv.start().unwrap_err().to_string().contains("シンボリックリンク"));
+}
+
+#[test]
+fn default_path_without_xdg_runtime_dir_is_private() {
+    use kanade_server::socket::runtime_socket_path;
+    assert_eq!(runtime_socket_path(Some("/run/user/5".as_ref())), PathBuf::from("/run/user/5/kanade-engine.sock"));
+    for none in [None, Some("".as_ref())] {
+        let p = runtime_socket_path(none);
+        let dir = p.parent().unwrap();
+        assert_ne!(dir, std::env::temp_dir(), "共有の一時フォルダーに直接置かない: {}", p.display());
+        // SAFETY: geteuid は引数を取らず、失敗しない
+        let uid = unsafe { libc::geteuid() };
+        assert_eq!(dir, std::env::temp_dir().join(format!("kanade-{uid}")));
+    }
+}

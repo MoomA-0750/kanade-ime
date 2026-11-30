@@ -5,11 +5,12 @@ namespace Kanade.Settings;
 
 /// <summary>
 /// エンジン（常駐の Kotlin のプロセス）に頼みごとをする（docs/WINDOWS-PROTOCOL.md の admin）。
-/// ソケットは %USERPROFILE%\.kanade\engine.sock。返事は1行で「admin 番号 成功(1/0) 文」
+/// ソケットは admin だけを受ける %USERPROFILE%\.kanade\admin.sock（ふだんの engine.sock は隔離されたアプリにも開くので、
+/// エンジンはそこからの admin を断る。docs/decisions.md 2026-11-30「ソケットの相手の範囲」）。返事は1行で「admin 番号 成功(1/0) 文」
 /// </summary>
 public static class Engine
 {
-    private static readonly string SocketPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".kanade", "engine.sock");
+    private static readonly string SocketPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".kanade", "admin.sock");
 
     public static async Task<(bool Ok, string Message)> RequestAsync(string command, string argument = "")
     {

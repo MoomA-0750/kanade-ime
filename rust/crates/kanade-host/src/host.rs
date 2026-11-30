@@ -20,6 +20,11 @@ pub trait Client: Send + Sync {
     /// 1 行ずつ送る（改行は送る側が足す）。**host の錠の中で呼ばれる**ので、待たない（待ち行列に積むだけ。
     /// 上限を超えたら積み続けずに切る）・host を呼び返さない（`disconnected` は書き手のスレッドから呼ぶ）
     fn send(&self, lines: Vec<String>);
+    /// 設定の画面からの頼みごと（admin。取り込み・書き出しのパスを受ける）を受けてよいつなぎか。
+    /// ソケットは Windows では隔離されたアプリにも開くので、admin は権限を足さない別の口からだけ受ける（kanade-server）。既定は受ける
+    fn may_admin(&self) -> bool {
+        true
+    }
 }
 
 type Admin = Arc<dyn Fn(&str, &str) -> (bool, String) + Send + Sync>;
@@ -320,6 +325,10 @@ impl Host {
             // 設定の画面（windows/settings）からの頼みごと。時間のかかるものもあるので別のスレッドで
             "admin" => {
                 let id = arg(1).unwrap_or("0").to_string();
+                if !client.may_admin() {
+                    client.send(vec![protocol::encode(&["admin", &id, "0", "この口では受けられない"])]);
+                    return;
+                }
                 let (a, b) = (arg(2).unwrap_or("").to_string(), arg(3).unwrap_or("").to_string());
                 let f = self.on_admin.read().unwrap_or_else(|e| e.into_inner()).clone();
                 let client = client.clone();

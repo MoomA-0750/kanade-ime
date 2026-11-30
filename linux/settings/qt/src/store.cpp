@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QMap>
 #include <QSaveFile>
+#include <unistd.h>
 
 namespace {
 
@@ -92,7 +93,10 @@ QString socketPath()
     const QString v = env("KANADE_SOCKET");
     if (!v.isEmpty()) return v;
     const QString run = env("XDG_RUNTIME_DIR");
-    return (run.isEmpty() ? QStringLiteral("/tmp") : run) + "/kanade-engine.sock";
+    if (!run.isEmpty()) return run + "/kanade-engine.sock";
+    // エンジンと同じ: 共有の /tmp に直接置かず、自分専用のフォルダー（エンジンが 0700 で作る）
+    const QString tmp = env("TMPDIR");
+    return (tmp.isEmpty() ? QStringLiteral("/tmp") : tmp) + "/kanade-" + QString::number(geteuid()) + "/engine.sock";
 }
 QString engine() { return installDir() + "/bin/kanade-engine"; }
 }  // namespace paths
