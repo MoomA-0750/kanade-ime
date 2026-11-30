@@ -1133,5 +1133,6 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
   - 試し読み: whisper は**開くだけ**にした（推論は 30 秒の窓で、kotoba は 2 スレッドで約 28 秒かかるため。whisper.cpp は開くときに寸法・名前・形・長さを全部確かめる）。初回の手間は zenz 約 0.44 秒・whisper-small 0.24 秒・kotoba 0.43 秒・ReazonSpeech 約 1.4 秒（2 回目からは 0）
   - 選んだ確定のモデルが読めなければ既定のモデルを試す（前は選んだものが有れば既定を試さず None）。前のモデルは開く前に放す（今までどおり）
   - 通し: 語彙の壊れた zenz（前はエンジンごと abort）→「zenz を読めない: 形が壊れている」で打ち続けられる。decoder の壊れた ReazonSpeech（前は abort）→ 子がシグナル 6 で落ち、「reazon を読めない」で動き続け、次の回は子を起こさない。正しい zenz は初回だけ試し、2 回目は 14ms で読んだ
-  - Windows: 子は CREATE_NO_WINDOW で起こす。メモリの上限は無い（Job object は未）。`cargo check --target x86_64-pc-windows-gnu` だけ（win-vm では未実行）
+  - Windows: 子は CREATE_NO_WINDOW で起こし、Job object（JOB_OBJECT_LIMIT_PROCESS_MEMORY・KILL_ON_JOB_CLOSE）でメモリに上限を付ける（起こした直後に入れるので、入る前のわずかな間は上限が無い）。win-vm（`C:\bld\kanade-guard`）で kanade-dict・kanade-modelcheck・kanade-server の試験が全部合格（子の abort・返らない・64GiB の確保が上限で止まる、を含む）。本物のモデルでの試し読みは VM では未（モデルとネイティブが VM に無い）
+  - Windows で揺れた試験: 全体で走らせると初回の子の起動が 3 秒を超えた（Defender の走査と見る）→ 返らない子の確かめだけ 3 秒、ほかは 60 秒。作り物の形の試験はファイルを書かずメモリ上で回す（VM で 49 秒 → 0.06 秒）
   - 残り: Kotlin（JNI）の版は同じ穴が残る。試し読みに通ったモデルの推論の途中の落ち（重みだけ壊れたとき）は拾わない

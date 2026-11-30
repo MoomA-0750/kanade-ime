@@ -70,7 +70,8 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 新 `kanade-modelcheck`（c15deaf）: GGUF・whisper の ggml・ONNX・tokens.txt の形の検査
 - `kanade-server/src/modelguard.rs`（876df35 と次の commit）: 形の検査→子プロセス（`kanade-engine probe`、RLIMIT_AS・180 秒）での試し読み→結果を `<cache>/model-check.tsv` に覚える。serve の zenz・確定のモデル・ReazonSpeech につないだ。選んだ確定のモデルが読めなければ既定も試す
 - 確かめ: cargo test --workspace 合格・clippy 無警告・`cargo check --target x86_64-pc-windows-gnu`・golden（engine 374/374・host 294/294・log-json 583 行）不変。通しで、壊れた zenz・ReazonSpeech の data で serve が落ちずに打てる・音声は「読めない」で続く
-- 未: Windows の実機（win-vm）での試し読み、Windows の子のメモリ上限（Job object）、Kotlin（JNI）側の同じ穴
+- Windows: 子は窓を出さず Job object でメモリに上限（5b4f680）。win-vm の `C:\bld\kanade-guard`（今夜作った写し）で kanade-dict・modelcheck・server の試験が全部合格（53bda0b）
+- 未: Windows での本物のモデルの試し読み（VM にモデル・ネイティブが無い）、Kotlin（JNI）側の同じ穴。本人の判断待ち: ハッシュを足すか・whisper の試し読みで推論もするか・辞書なしで動くことをフロントに知らせるか（確認一覧）
 
 ## 3b 手順 5 の結果（2026-12-01）
 - 新 `kanade-audio`（`resample` は常に・`mic`/`player` は feature `device`）、kanade-server の feature `audio`（`audio.rs`: `CpalInput`・`earcon_sink`）、`DesktopApp::set_voice`/`set_earcon_switch` と `apply_voice`（音声の設定が DesktopVoice・host・効果音の旗に入る）。試験 `tests/app.rs::voice_settings_reach_voice_host_and_earcons`、resample 5。cargo test --workspace・clippy 無警告
