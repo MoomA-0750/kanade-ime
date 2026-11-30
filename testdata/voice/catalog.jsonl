@@ -1,0 +1,16 @@
+{"id":"parakeet","path":"parakeet-ja","files":["model.int8.onnx","tokens.txt"],"kind":"NEMO","english":false,"japanese":true}
+{"id":"reazon","path":"reazonspeech","files":["encoder-epoch-35-avg-1.int8.onnx","decoder-epoch-35-avg-1.int8.onnx","joiner-epoch-35-avg-1.int8.onnx","tokens.txt"],"kind":"TRANSDUCER","english":false,"japanese":true}
+{"id":"sensevoice","path":"sensevoice-2024-07-17","files":["model.int8.onnx","tokens.txt"],"kind":"SENSEVOICE","english":false,"japanese":true}
+{"id":"whisper-small","path":"ggml-small-q5_1.bin","files":[],"kind":"WHISPER","english":true,"japanese":true}
+{"id":"whisper-kotoba","path":"ggml-kotoba-whisper-v2.0-q5_0.bin","files":[],"kind":"WHISPER","english":false,"japanese":true}
+{"id":"whisper-turbo","path":"ggml-large-v3-turbo-q5_0.bin","files":[],"kind":"WHISPER","english":true,"japanese":true}
+{"id":"parakeet-en","path":"parakeet-v3","files":["encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt"],"kind":"NEMO_TRANSDUCER","english":true,"japanese":false}
+{"of":"parakeet","out":"parakeet","english":"parakeet-en"}
+{"of":"reazon","out":"reazon","english":"parakeet-en"}
+{"of":"sensevoice","out":"sensevoice","english":"parakeet-en"}
+{"of":"whisper-small","out":"whisper-small","english":"whisper-small"}
+{"of":"whisper-kotoba","out":"whisper-kotoba","english":"parakeet-en"}
+{"of":"whisper-turbo","out":"whisper-turbo","english":"whisper-turbo"}
+{"of":"parakeet-en","out":"parakeet","english":"parakeet-en"}
+{"of":"","out":"parakeet","english":"parakeet-en"}
+{"of":"unknown","out":"parakeet","english":"parakeet-en"}

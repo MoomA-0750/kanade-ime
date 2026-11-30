@@ -1,0 +1,77 @@
+{"name":"empty","len":0,"fnv":2166136261,"silent":true}
+{"name":"zeros","len":1600,"fnv":4108235205,"silent":true}
+{"name":"noise-1","len":8000,"fnv":2300235637,"silent":true}
+{"name":"noise-2","len":8000,"fnv":599889593,"silent":true}
+{"name":"noise-3","len":8000,"fnv":909205623,"silent":true}
+{"name":"tone-50","len":8000,"fnv":3272237159,"silent":true}
+{"name":"tone-100","len":8000,"fnv":2478587560,"silent":true}
+{"name":"tone-150","len":8000,"fnv":2659932334,"silent":true}
+{"name":"tone-200","len":8000,"fnv":1809899368,"silent":false}
+{"name":"tone-300","len":8000,"fnv":1478680423,"silent":false}
+{"name":"tone-400","len":8000,"fnv":2208172461,"silent":false}
+{"name":"tone-600","len":8000,"fnv":144240110,"silent":false}
+{"name":"tone-650","len":8000,"fnv":1420274777,"silent":false}
+{"name":"tone-655","len":8000,"fnv":2852100636,"silent":false}
+{"name":"tone-656","len":8000,"fnv":2587292025,"silent":false}
+{"name":"tone-700","len":8000,"fnv":302230710,"silent":false}
+{"name":"tone-1000","len":8000,"fnv":3287659529,"silent":false}
+{"name":"tone-6000","len":8000,"fnv":1053683270,"silent":false}
+{"name":"tone-32767","len":8000,"fnv":3457023546,"silent":false}
+{"name":"noise-then-tone","len":33600,"fnv":263314148,"silent":false}
+{"name":"one-spike","len":16000,"fnv":3713068440,"silent":false}
+{"name":"peak-just-below","len":16000,"fnv":1286672325,"silent":false}
+{"name":"peak-at","len":16000,"fnv":3251793905,"silent":false}
+{"name":"flat-rms","len":16000,"fnv":2533795781,"silent":false}
+{"name":"flat-below","len":16000,"fnv":3050314949,"silent":true}
+{"text":"Thank you for watching","drop":true}
+{"text":"Thanks for watching","drop":true}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f","drop":true}
+{"text":"\u304a\u3084\u3059\u307f\u306a\u3055\u3044","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u304a\u9858\u3044\u3057\u307e\u3059","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u3088\u308d\u3057\u304f\u304a\u9858\u3044\u3057\u307e\u3059","drop":true}
+{"text":"\u5b57\u5e55\u306f\u8996\u8074\u8005\u306b\u3088\u3063\u3066\u4f5c\u6210\u3055\u308c\u307e\u3057\u305f","drop":true}
+{"text":"Thank you for watching\u3002","drop":true}
+{"text":"Thanks for watching\u3002","drop":true}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f\u3002","drop":true}
+{"text":"\u304a\u3084\u3059\u307f\u306a\u3055\u3044\u3002","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f\u3002","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059\u3002","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u304a\u9858\u3044\u3057\u307e\u3059\u3002","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u3088\u308d\u3057\u304f\u304a\u9858\u3044\u3057\u307e\u3059\u3002","drop":true}
+{"text":"\u5b57\u5e55\u306f\u8996\u8074\u8005\u306b\u3088\u3063\u3066\u4f5c\u6210\u3055\u308c\u307e\u3057\u305f\u3002","drop":true}
+{"text":"Thank you for watching!!","drop":true}
+{"text":"Thanks for watching!!","drop":true}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f!!","drop":true}
+{"text":"\u304a\u3084\u3059\u307f\u306a\u3055\u3044!!","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f!!","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059!!","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u304a\u9858\u3044\u3057\u307e\u3059!!","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u3088\u308d\u3057\u304f\u304a\u9858\u3044\u3057\u307e\u3059!!","drop":true}
+{"text":"\u5b57\u5e55\u306f\u8996\u8074\u8005\u306b\u3088\u3063\u3066\u4f5c\u6210\u3055\u308c\u307e\u3057\u305f!!","drop":true}
+{"text":"Thank you for watching\uff01\u3002","drop":true}
+{"text":"Thanks for watching\uff01\u3002","drop":true}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f\uff01\u3002","drop":true}
+{"text":"\u304a\u3084\u3059\u307f\u306a\u3055\u3044\uff01\u3002","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f\uff01\u3002","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059\uff01\u3002","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u304a\u9858\u3044\u3057\u307e\u3059\uff01\u3002","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u3088\u308d\u3057\u304f\u304a\u9858\u3044\u3057\u307e\u3059\uff01\u3002","drop":true}
+{"text":"\u5b57\u5e55\u306f\u8996\u8074\u8005\u306b\u3088\u3063\u3066\u4f5c\u6210\u3055\u308c\u307e\u3057\u305f\uff01\u3002","drop":true}
+{"text":"Thank you for watching.","drop":true}
+{"text":"Thanks for watching.","drop":true}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f.","drop":true}
+{"text":"\u304a\u3084\u3059\u307f\u306a\u3055\u3044.","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f.","drop":true}
+{"text":"\u3054\u8996\u8074\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3059.","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u304a\u9858\u3044\u3057\u307e\u3059.","drop":true}
+{"text":"\u30c1\u30e3\u30f3\u30cd\u30eb\u767b\u9332\u3088\u308d\u3057\u304f\u304a\u9858\u3044\u3057\u307e\u3059.","drop":true}
+{"text":"\u5b57\u5e55\u306f\u8996\u8074\u8005\u306b\u3088\u3063\u3066\u4f5c\u6210\u3055\u308c\u307e\u3057\u305f.","drop":true}
+{"text":"","drop":true}
+{"text":"\u3002","drop":false}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f\u3002\u4eca\u65e5\u306f","drop":false}
+{"text":"\u4eca\u65e5\u306f\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f","drop":false}
+{"text":"\u3042\u308a\u304c\u3068\u3046\u3054\u3056\u3044\u307e\u3057\u305f!","drop":true}
+{"text":"thank you for watching","drop":false}
+{"text":"Thank you for watching.","drop":true}

@@ -1,0 +1,233 @@
+{"in":"\u4eca\u65e5\u306f","out":"\u4eca\u65e5\u306f"}
+{"in":"\u6674\u308c","out":"\u6674\u308c"}
+{"in":"\u3067\u3059","out":"\u3067\u3059"}
+{"in":" ","out":""}
+{"in":"  ","out":""}
+{"in":"\u3000","out":""}
+{"in":"hello","out":"hello"}
+{"in":"world","out":"world"}
+{"in":"OK","out":"OK"}
+{"in":"?","out":"?"}
+{"in":"!","out":"!"}
+{"in":"\uff1f","out":"\uff1f"}
+{"in":"\uff01","out":"\uff01"}
+{"in":"\u3002","out":"\u3002"}
+{"in":"\u3001","out":"\u3001"}
+{"in":"a","out":"a"}
+{"in":"1","out":"1"}
+{"in":"\u3042","out":"\u3042"}
+{"in":"\u30a2","out":"\u30a2"}
+{"in":"\u6f22\u5b57","out":"\u6f22\u5b57"}
+{"in":"\u0009","out":""}
+{"in":"\u000a","out":""}
+{"in":"e-mail","out":"e-mail"}
+{"in":"A B","out":"A B"}
+{"in":"\u65e5\u672c \u8a9e","out":"\u65e5\u672c\u8a9e"}
+{"in":"\u000a    \u0009ae-mailOK","out":"ae-mailOK"}
+{"in":"!","out":"!"}
+{"in":"?\u3067\u3059OK\u4eca\u65e5\u306f\u4eca\u65e5\u306fOK ","out":"?\u3067\u3059OK\u4eca\u65e5\u306f\u4eca\u65e5\u306fOK"}
+{"in":"\uff01!","out":"\uff01\uff01"}
+{"in":"\u3000a\u000a  \u000a","out":"a"}
+{"in":"\u4eca\u65e5\u306fA B\u0009\u3067\u3059\uff1f\u3002","out":"\u4eca\u65e5\u306fA B\u0009\u3067\u3059\uff1f\u3002"}
+{"in":"\u3067\u3059a  \u3000","out":"\u3067\u3059a"}
+{"in":"\u3042\u3002  world","out":"\u3042\u3002world"}
+{"in":"\u0009\u3002?world","out":"\u3002\uff1fworld"}
+{"in":"A B1\u3067\u3059A BA B\u000a\u3000","out":"A B1\u3067\u3059A BA B"}
+{"in":"\uff1f\uff1fA B\u3067\u3059\u65e5\u672c \u8a9e\u30a2","out":"\uff1f\uff1fA B\u3067\u3059\u65e5\u672c\u8a9e\u30a2"}
+{"in":"\u6674\u308c\u30a2","out":"\u6674\u308c\u30a2"}
+{"in":"\uff01\uff01??\u3001","out":"\uff01\uff01\uff1f\uff1f\u3001"}
+{"in":" \uff1f","out":"\uff1f"}
+{"in":"?\u6f22\u5b57","out":"?\u6f22\u5b57"}
+{"in":"e-mail","out":"e-mail"}
+{"in":"\u65e5\u672c \u8a9e\u3001","out":"\u65e5\u672c\u8a9e\u3001"}
+{"in":"\u0009?\u30a2","out":"?\u30a2"}
+{"in":"\u3000","out":""}
+{"in":"e-mail\u3000world!","out":"e-mail\u3000world!"}
+{"in":"\u3002","out":"\u3002"}
+{"in":"  !\u3042","out":"!\u3042"}
+{"in":"a\u3067\u3059\u3067\u3059\u0009\uff01\u0009","out":"a\u3067\u3059\u3067\u3059\u0009\uff01"}
+{"in":"\u4eca\u65e5\u306f","out":"\u4eca\u65e5\u306f"}
+{"in":"a\u3000A B\u000a\u6f22\u5b57","out":"a\u3000A B\u000a\u6f22\u5b57"}
+{"in":"\u000a\u0009hello\u30a2","out":"hello\u30a2"}
+{"in":"\u0009  \u3000\u6f22\u5b57","out":"\u6f22\u5b57"}
+{"in":" \u3001\u65e5\u672c \u8a9e","out":"\u3001\u65e5\u672c\u8a9e"}
+{"in":"\u6674\u308c A B\uff01A B\u3000\u000a","out":"\u6674\u308cA B\uff01A B"}
+{"in":"\u65e5\u672c \u8a9e\u3002hello\u6f22\u5b57a","out":"\u65e5\u672c\u8a9e\u3002hello\u6f22\u5b57a"}
+{"in":"\u3042\u65e5\u672c \u8a9ee-mail?\u6674\u308c","out":"\u3042\u65e5\u672c\u8a9ee-mail?\u6674\u308c"}
+{"in":"?!\u6f22\u5b57","out":"?!\u6f22\u5b57"}
+{"in":"worldA B\u3002","out":"worldA B\u3002"}
+{"in":"\u3067\u30591\u3067\u3059\uff011\u000a","out":"\u3067\u30591\u3067\u3059\uff011"}
+{"in":"?A B\u3042a\u3002","out":"?A B\u3042a\u3002"}
+{"in":"\u30011\u3067\u3059\u65e5\u672c \u8a9e\u30a2\u6674\u308c","out":"\u30011\u3067\u3059\u65e5\u672c\u8a9e\u30a2\u6674\u308c"}
+{"in":"aOKworld","out":"aOKworld"}
+{"in":"?  a","out":"? a"}
+{"in":" ","out":""}
+{"in":"aworld\u3002OK?","out":"aworld\u3002OK?"}
+{"in":"\u3042\u3002\u30a2\u3002\u3002hello\u6674\u308c","out":"\u3042\u3002\u30a2\u3002\u3002hello\u6674\u308c"}
+{"in":"\u65e5\u672c \u8a9e\u0009!1\uff01\u3042\u3002","out":"\u65e5\u672c\u8a9e\u0009!1\uff01\u3042\u3002"}
+{"in":"\u3042\u0009\u0009A B\u6f22\u5b57hello","out":"\u3042\u0009\u0009A B\u6f22\u5b57hello"}
+{"in":"\u3000","out":""}
+{"in":"OK1","out":"OK1"}
+{"in":"!\u6674\u308c\uff1f","out":"!\u6674\u308c\uff1f"}
+{"in":"world\uff1f1\uff01e-mail","out":"world\uff1f1\uff01e-mail"}
+{"in":"OKOK\u3001a\u6674\u308ce-mail\u65e5\u672c \u8a9e","out":"OKOK\u3001a\u6674\u308ce-mail\u65e5\u672c\u8a9e"}
+{"in":"a","out":"a"}
+{"in":"world\uff01A B\u4eca\u65e5\u306f","out":"world\uff01A B\u4eca\u65e5\u306f"}
+{"in":"e-mail\u3002\u0009world  A B","out":"e-mail\u3002\u0009world A B"}
+{"in":"1\u000a1","out":"1\u000a1"}
+{"in":"\u6f22\u5b571","out":"\u6f22\u5b571"}
+{"in":"!\u3002hello\uff01\u000aOK","out":"!\u3002hello\uff01\u000aOK"}
+{"in":"\u3042hello\u0009?","out":"\u3042hello\u0009?"}
+{"in":"\u6f22\u5b57\u3001world\u3000\u3000!\u3000","out":"\u6f22\u5b57\u3001world\u3000\uff01"}
+{"in":"!\u6674\u308c\u30a2\u30a2","out":"!\u6674\u308c\u30a2\u30a2"}
+{"in":"\u65e5\u672c \u8a9e\u3002!A B\u6f22\u5b57\u000a","out":"\u65e5\u672c\u8a9e\u3002\uff01A B\u6f22\u5b57"}
+{"in":"e-mail \u65e5\u672c \u8a9e","out":"e-mail\u65e5\u672c\u8a9e"}
+{"in":"!","out":"!"}
+{"in":"\u3001","out":"\u3001"}
+{"in":"?\u4eca\u65e5\u306f?\u3067\u3059","out":"?\u4eca\u65e5\u306f\uff1f\u3067\u3059"}
+{"in":"A B\uff1fworld\u3042!1","out":"A B\uff1fworld\u3042\uff011"}
+{"in":"\u3042A B \u4eca\u65e5\u306f ","out":"\u3042A B\u4eca\u65e5\u306f"}
+{"in":"\uff01\u6674\u308c\u3042\uff01","out":"\uff01\u6674\u308c\u3042\uff01"}
+{"in":"world\u3067\u3059\u30a2\u3001OK\u6f22\u5b57\u3042","out":"world\u3067\u3059\u30a2\u3001OK\u6f22\u5b57\u3042"}
+{"in":"A B\u3067\u3059\u4eca\u65e5\u306f1","out":"A B\u3067\u3059\u4eca\u65e5\u306f1"}
+{"in":"\u3001\uff01\u0009\u3067\u3059","out":"\u3001\uff01\u0009\u3067\u3059"}
+{"in":"e-mail!\uff01hello\u3001\u4eca\u65e5\u306f","out":"e-mail!\uff01hello\u3001\u4eca\u65e5\u306f"}
+{"in":"\u3067\u3059OK\u30a2\u3000","out":"\u3067\u3059OK\u30a2"}
+{"in":"\u4eca\u65e5\u306f\uff1f","out":"\u4eca\u65e5\u306f\uff1f"}
+{"in":"\u0009hello\u30a2\u3067\u3059 ","out":"hello\u30a2\u3067\u3059"}
+{"in":"\u3000","out":""}
+{"in":"e-mail\u4eca\u65e5\u306f\uff1f","out":"e-mail\u4eca\u65e5\u306f\uff1f"}
+{"in":"  ","out":""}
+{"in":"a\u3002OK\u3000a\u3002","out":"a\u3002OK\u3000a\u3002"}
+{"in":"?!\u3067\u3059\u000a\u6674\u308c\u3067\u3059OK","out":"?!\u3067\u3059\u000a\u6674\u308c\u3067\u3059OK"}
+{"in":"\u3002\u3001","out":"\u3002\u3001"}
+{"in":"\uff1f\uff01hello\u000a1a","out":"\uff1f\uff01hello\u000a1a"}
+{"in":"!","out":"!"}
+{"in":"OK\u65e5\u672c \u8a9e ","out":"OK\u65e5\u672c\u8a9e"}
+{"in":"\u3000","out":""}
+{"in":"\u0009e-mail\u3001\uff01","out":"e-mail\u3001\uff01"}
+{"in":"\u000a\u30a2","out":"\u30a2"}
+{"in":"\u6f22\u5b57\u65e5\u672c \u8a9e\u3067\u3059","out":"\u6f22\u5b57\u65e5\u672c\u8a9e\u3067\u3059"}
+{"in":"\uff1f","out":"\uff1f"}
+{"in":"!\u3067\u3059hello?A B","out":"!\u3067\u3059hello?A B"}
+{"in":"\u30a2\u0009\u3002\u000aa\u0009\u6f22\u5b57","out":"\u30a2\u0009\u3002\u000aa\u0009\u6f22\u5b57"}
+{"in":"\u4eca\u65e5\u306f","out":"\u4eca\u65e5\u306f"}
+{"in":"\u3002  \uff1f?\uff01","out":"\u3002\uff1f\uff1f\uff01"}
+{"in":"world\uff1fOK\u4eca\u65e5\u306f","out":"world\uff1fOK\u4eca\u65e5\u306f"}
+{"in":"1aOKworld","out":"1aOKworld"}
+{"in":"e-mailA B\u3002!\u6f22\u5b57\u65e5\u672c \u8a9e","out":"e-mailA B\u3002\uff01\u6f22\u5b57\u65e5\u672c\u8a9e"}
+{"in":"\u6f22\u5b57","out":"\u6f22\u5b57"}
+{"in":"\u3001\u3000\u6674\u308ca","out":"\u3001\u6674\u308ca"}
+{"in":"\u6674\u308c\uff1f\u4eca\u65e5\u306f","out":"\u6674\u308c\uff1f\u4eca\u65e5\u306f"}
+{"in":"\u30a2!\uff01\u6674\u308c1\u3002\u3001","out":"\u30a2\uff01\uff01\u6674\u308c1\u3002\u3001"}
+{"in":"\u65e5\u672c \u8a9e","out":"\u65e5\u672c\u8a9e"}
+{"in":"  world\u6f22\u5b57 1\u30a2","out":"world\u6f22\u5b571\u30a2"}
+{"in":"\u3067\u3059\u0009\u3002!a","out":"\u3067\u3059\u0009\u3002\uff01a"}
+{"in":" \u30a2\u0009e-mail\u3042\uff1f","out":"\u30a2\u0009e-mail\u3042\uff1f"}
+{"in":"\u3001","out":"\u3001"}
+{"in":"\u3067\u3059e-mailA B\u3001","out":"\u3067\u3059e-mailA B\u3001"}
+{"in":"\u65e5\u672c \u8a9e\u3042 \u3001!\u3000","out":"\u65e5\u672c\u8a9e\u3042\u3001\uff01"}
+{"in":"\u6f22\u5b57a\u3000","out":"\u6f22\u5b57a"}
+{"in":"\uff1f","out":"\uff1f"}
+{"in":" OK","out":"OK"}
+{"in":"world\uff1fhellohello\u000ae-mail\u0009","out":"world\uff1fhellohello\u000ae-mail"}
+{"in":"hello\u3000world\u3067\u3059\uff011","out":"hello\u3000world\u3067\u3059\uff011"}
+{"in":"helloA B","out":"helloA B"}
+{"in":"\u30a2e-mail\u3002","out":"\u30a2e-mail\u3002"}
+{"in":"\u0009\u0009\u3000\u3000!","out":"!"}
+{"in":"\u65e5\u672c \u8a9ehello\u3000\uff1f\u3042OK","out":"\u65e5\u672c\u8a9ehello\uff1f\u3042OK"}
+{"in":"\u000aa\u65e5\u672c \u8a9e\u3067\u3059\u4eca\u65e5\u306f!","out":"a\u65e5\u672c\u8a9e\u3067\u3059\u4eca\u65e5\u306f\uff01"}
+{"in":"\u30a2e-mail\u3067\u3059\u000a  \u65e5\u672c \u8a9e!","out":"\u30a2e-mail\u3067\u3059\u000a \u65e5\u672c\u8a9e\uff01"}
+{"in":"\u30a2?","out":"\u30a2\uff1f"}
+{"in":"\u3002?\u4eca\u65e5\u306fa\u3067\u3059e-mail","out":"\u3002\uff1f\u4eca\u65e5\u306fa\u3067\u3059e-mail"}
+{"in":"\u30a2\u00091hello\u6f22\u5b57","out":"\u30a2\u00091hello\u6f22\u5b57"}
+{"in":"A B \u000a\u0009OKOKworld","out":"A B \u000a\u0009OKOKworld"}
+{"in":"\u000a\u65e5\u672c \u8a9ea  ","out":"\u65e5\u672c\u8a9ea"}
+{"in":"\u65e5\u672c \u8a9e?","out":"\u65e5\u672c\u8a9e\uff1f"}
+{"in":"\u4eca\u65e5\u306fA B","out":"\u4eca\u65e5\u306fA B"}
+{"in":"\u4eca\u65e5\u306fOK\u3067\u3059","out":"\u4eca\u65e5\u306fOK\u3067\u3059"}
+{"in":"1e-mailA B\u3000","out":"1e-mailA B"}
+{"in":"e-mail\u000aa\u0009\u4eca\u65e5\u306fA B1","out":"e-mail\u000aa\u0009\u4eca\u65e5\u306fA B1"}
+{"in":"\u000a\u3001\u6f22\u5b57a","out":"\u3001\u6f22\u5b57a"}
+{"in":"\u3002\u3002OKA B","out":"\u3002\u3002OKA B"}
+{"in":"\u4eca\u65e5\u306f\u0009 e-mail","out":"\u4eca\u65e5\u306f\u0009 e-mail"}
+{"in":"\u3067\u3059\u3042\u3042","out":"\u3067\u3059\u3042\u3042"}
+{"in":"  \u30a2","out":"\u30a2"}
+{"in":"world\u3067\u3059\u65e5\u672c \u8a9eworld ","out":"world\u3067\u3059\u65e5\u672c\u8a9eworld"}
+{"in":"\u3000\uff1f\u3000\u3042!","out":"\uff1f\u3042\uff01"}
+{"in":"e-mail","out":"e-mail"}
+{"in":"\uff1f\u30a2\u6f22\u5b57\u3001hello","out":"\uff1f\u30a2\u6f22\u5b57\u3001hello"}
+{"in":"\u3000","out":""}
+{"in":" ","out":""}
+{"in":"A B\u3002","out":"A B\u3002"}
+{"in":"!","out":"!"}
+{"in":"\u6f22\u5b57\u000a","out":"\u6f22\u5b57"}
+{"in":"\u6f22\u5b57world\u3000\u3001\u0009!","out":"\u6f22\u5b57world\u3001\u0009!"}
+{"in":"helloworld\u000a","out":"helloworld"}
+{"in":"\u4eca\u65e5\u306f!\u000a\u4eca\u65e5\u306f!\uff1f\u3002","out":"\u4eca\u65e5\u306f\uff01\u000a\u4eca\u65e5\u306f\uff01\uff1f\u3002"}
+{"in":"\u30a2helloA Be-mail\u65e5\u672c \u8a9e","out":"\u30a2helloA Be-mail\u65e5\u672c\u8a9e"}
+{"in":"a\u65e5\u672c \u8a9e!e-mail\u3067\u3059\u65e5\u672c \u8a9e\u3001","out":"a\u65e5\u672c\u8a9e\uff01e-mail\u3067\u3059\u65e5\u672c\u8a9e\u3001"}
+{"in":"\u000a?  \u3000world\u0009","out":"? world"}
+{"in":"\u3001\u3002a  \u30a2\u3002A B","out":"\u3001\u3002a \u30a2\u3002A B"}
+{"in":"\uff1f","out":"\uff1f"}
+{"in":"!OK","out":"!OK"}
+{"in":"\u000a\u6f22\u5b57","out":"\u6f22\u5b57"}
+{"in":"OKworld \u6674\u308c","out":"OKworld\u6674\u308c"}
+{"in":"\u000a\uff1f\u0009world\u0009\u000a","out":"\uff1f\u0009world"}
+{"in":"\u65e5\u672c \u8a9ehello\u4eca\u65e5\u306f e-mailworld","out":"\u65e5\u672c\u8a9ehello\u4eca\u65e5\u306fe-mailworld"}
+{"in":"\uff1fe-mail\u3000  ","out":"\uff1fe-mail"}
+{"in":"\uff1f\u3002A B","out":"\uff1f\u3002A B"}
+{"in":"hello  ","out":"hello"}
+{"in":"\u3042a\u0009\uff01","out":"\u3042a\u0009\uff01"}
+{"in":"\u000a","out":""}
+{"in":"world\uff1f","out":"world\uff1f"}
+{"in":" \u3002\u30a2?\u6f22\u5b57world\u3067\u3059","out":"\u3002\u30a2\uff1f\u6f22\u5b57world\u3067\u3059"}
+{"in":"OK","out":"OK"}
+{"in":"a\u3001","out":"a\u3001"}
+{"in":"!","out":"!"}
+{"in":"1","out":"1"}
+{"in":"a!1\u3000","out":"a!1"}
+{"in":" \u3000\uff01","out":"\uff01"}
+{"in":"a\u3002world\u3001\u65e5\u672c \u8a9e\u000a","out":"a\u3002world\u3001\u65e5\u672c\u8a9e"}
+{"in":"\u3042","out":"\u3042"}
+{"in":"a\u3067\u3059\u6674\u308c","out":"a\u3067\u3059\u6674\u308c"}
+{"in":"\u6f22\u5b57A B\u3001world\uff1f\u3067\u3059A B","out":"\u6f22\u5b57A B\u3001world\uff1f\u3067\u3059A B"}
+{"in":"\u3002","out":"\u3002"}
+{"in":"\u6674\u308c \u3001A B","out":"\u6674\u308c\u3001A B"}
+{"in":"\u6f22\u5b57\u3067\u3059hello?","out":"\u6f22\u5b57\u3067\u3059hello?"}
+{"in":"world\u3067\u3059\u6674\u308ce-mail1","out":"world\u3067\u3059\u6674\u308ce-mail1"}
+{"in":"?\u6674\u308c","out":"?\u6674\u308c"}
+{"in":"\u3002","out":"\u3002"}
+{"in":"?? \u3000e-mail\u30a2","out":"??\u3000e-mail\u30a2"}
+{"in":"\u000a","out":""}
+{"in":"\u3002\uff01","out":"\u3002\uff01"}
+{"in":"helloworldhello\u3001\u30a2!\uff1f","out":"helloworldhello\u3001\u30a2\uff01\uff1f"}
+{"in":"\u3067\u3059\u3042\uff1f ?\u3042","out":"\u3067\u3059\u3042\uff1f\uff1f\u3042"}
+{"in":"\u6f22\u5b57\uff1f\u3000a   \uff01","out":"\u6f22\u5b57\uff1fa \uff01"}
+{"in":"\u3002\u6674\u308c  A B?","out":"\u3002\u6674\u308cA B?"}
+{"in":"\u3042\u3002A B","out":"\u3042\u3002A B"}
+{"in":"\u3000\u3002\u30a2\u4eca\u65e5\u306f\u3001","out":"\u3002\u30a2\u4eca\u65e5\u306f\u3001"}
+{"in":"\u65e5\u672c \u8a9e\u65e5\u672c \u8a9e\u6674\u308c\u000a","out":"\u65e5\u672c\u8a9e\u65e5\u672c\u8a9e\u6674\u308c"}
+{"in":"e-mail\uff1f\u000a?\u3042A B\uff01","out":"e-mail\uff1f\u000a?\u3042A B\uff01"}
+{"in":"\u00091\u6674\u308c","out":"1\u6674\u308c"}
+{"in":"A Ba","out":"A Ba"}
+{"in":"\u3067\u3059\u65e5\u672c \u8a9e\u000ahello\u3001","out":"\u3067\u3059\u65e5\u672c\u8a9e\u000ahello\u3001"}
+{"in":"\u65e5\u672c \u8a9e!\u30a2A B\u6674\u308c","out":"\u65e5\u672c\u8a9e\uff01\u30a2A B\u6674\u308c"}
+{"in":"\u3067\u3059\u3042e-mail\u3067\u3059a\uff1f","out":"\u3067\u3059\u3042e-mail\u3067\u3059a\uff1f"}
+{"in":"\uff1f\u30a2\u65e5\u672c \u8a9e\u0009\u3042\u0009\u3067\u3059","out":"\uff1f\u30a2\u65e5\u672c\u8a9e\u0009\u3042\u0009\u3067\u3059"}
+{"in":"?","out":"?"}
+{"in":"\u65e5\u672c \u8a9e\u6674\u308c\u4eca\u65e5\u306f","out":"\u65e5\u672c\u8a9e\u6674\u308c\u4eca\u65e5\u306f"}
+{"in":"\u3067\u3059\u6674\u308c\u6f22\u5b57\u4eca\u65e5\u306f\u4eca\u65e5\u306fA B","out":"\u3067\u3059\u6674\u308c\u6f22\u5b57\u4eca\u65e5\u306f\u4eca\u65e5\u306fA B"}
+{"in":"\u6f22\u5b57\u30a2\u3067\u3059","out":"\u6f22\u5b57\u30a2\u3067\u3059"}
+{"in":"\u3067\u3059\u3042","out":"\u3067\u3059\u3042"}
+{"in":"\u3002\uff01helloOKhello","out":"\u3002\uff01helloOKhello"}
+{"in":"\u0009\u30a2\u3001","out":"\u30a2\u3001"}
+{"in":"\u3000e-mail\u3001! \u4eca\u65e5\u306f","out":"e-mail\u3001\uff01\u4eca\u65e5\u306f"}
+{"in":"","out":""}
+{"in":" ","out":""}
+{"in":"  hello  world  ","out":"hello world"}
+{"in":"\u3053\u3093\u306b\u3061\u306f ? \u306f\u3044 ! hello ? yes !","out":"\u3053\u3093\u306b\u3061\u306f\uff1f\u306f\u3044\uff01hello ? yes !"}
+{"in":"a ? b","out":"a ? b"}
+{"in":"\u3042 ?","out":"\u3042\uff1f"}
+{"in":"? \u3042","out":"?\u3042"}
+{"in":"\u65e5\u672c\u8a9e \u306e \u6587 \u3067\u3059 ?","out":"\u65e5\u672c\u8a9e\u306e\u6587\u3067\u3059\uff1f"}
