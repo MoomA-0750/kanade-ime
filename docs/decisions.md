@@ -973,3 +973,9 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 ## 2026-12-01 フェーズ 3b の設計を置いた
 - design-planner の案を docs/RUST-PHASE3B-DESIGN.md に置いた。C2 は「`HostState` を `core`＋`voice` の 2 欄に分け同じ錠」、クレートは kanade-voice・kanade-asr・kanade-audio、sherpa は libloading＋bindgen、golden は偽の認識を「後から届ける」形。Fable 審査点は F1（手順 0 の前）・F2（手順 4 の前）、change-reviewer は CR①②
 - 本人の判断 (a)〜(i) は設計 8 章の推しで仮決定（すべて戻せる）。F1 は次のセッションの頭で行う
+
+## 2026-12-01 3b F1（Fable 審査）と手順 0（Kotlin の見本）
+- **F1（fable-reviewer、読み取りのみ）**: 2 章の `core`＋`voice` の分け方は成り立つ（借用の誤りはコンパイルエラーになる）。4.2 の形は Kotlin 側が録れない所があったので直した: (1) `svc` の番号は偽物が自分で数える通し番号（VoiceSession の `recording` は `stopListening` でも進み、Rust の `rec` と一致しない）。(2) 後から届く答えに宛先の番号（`holdText` の `stop`、`recognized` の `seq`、`audio`・`partial` の任意の `rec`）。Kotlin のクロージャが握る値（english・target・gen・fallback など）は Rust では VoiceSession が表で持つ。blur・切断で捨てない。(3) 時計は `t` だけ、予約を起こすのは `advance` だけ。(4) `mic` の op（開けない口）。(5) `voice` 欄は動きを変える欄なので、対応前の読み手は未対応に数える。(6) `voicePending` は 5 か所でなく 6 か所（`voice cancel` を含む）。(7) `unschedule` は実際に消したときだけ `svc` に書く。(8) listening の確かめは `Host::voice_event` の入口に置く（V2）。本文は docs/RUST-PHASE3B-DESIGN.md の 2 章・4.2
+- **判断 (a)〜(i) と新しい (j) は推しで仮決定**（すべて戻せる）。(j) 長押しの答えが届いたとき Kotlin は `activate` せずに `engine.commitAll()` を呼び、その命令を録音を始めたつなぎへ送る（別のアプリで打っている途中なら打ちかけの文字が移る）。(c) と同じく写して記録する。直すなら Kotlin と Rust を同時に直して録り直す
+- **手順 0 の成果物**: `testdata/voice/`（部品の見本 12 ファイル。core の `VoiceVectorsTest`・desktop の `VoiceCatalogVectorsTest`）と、整数の式の試験用の音 `TestSignal`（長さは 64bit で計算。200 秒の雑音で Int が溢れたため）、`testdata/golden/host-voice.jsonl`（86 場面。`GoldenVoice.kt`）。既存の golden・settings の見本は git diff で不変。`GoldenTest` に「何も答えない偽の音声を付けても既存の場面は同じ」を足した
+- 見本の `VoiceFinal.of` の既定は OS で変わる（Linux で録った）。効果音は Kotlin がバイトで再現を確かめ、Rust は各標本の差 1 以内（(f)）

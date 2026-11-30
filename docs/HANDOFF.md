@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b の設計（docs/RUST-PHASE3B-DESIGN.md）と宿題 (5) sherpa-probe が済み。次は F1 の Fable 審査と手順 0）
+# 引き継ぎ（今の状態、2026-12-01・3b の F1（Fable 審査）と手順 0（Kotlin の見本）が済み。次は手順 1: kanade-asr）
 
 ## 目的
 Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は Rust 書き直し（`docs/REWRITE-PLAN.md`）のフェーズ 3a（入力。kanade-host）。入口の宿題 (1)〜(4) は済んだ（decisions.md「2026-11-27 関門A の判断」。(5) mac の cpal のマイク許可・sherpa-onnx の C API の配布の小さな試し、(6) 中断の決まりと本物の zenz での中断の繰り返し試験は、host を作る前／中に行う）。
@@ -35,10 +35,13 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／未計測 2 つ（上）／本物の GNOME での確かめ（本人待ち）
 
 ## 次にやること
-1. **3b F1（Fable 審査）**: `fable-reviewer` に docs/RUST-PHASE3B-DESIGN.md の 4.2（golden の音声の形）と 2 章（C2 の構造）を渡して審査し、直しを設計に入れる。そのあと **手順 0（Kotlin）**（`VoiceVectorsTest`・`GoldenVoice.kt`・testdata/voice・host-voice.jsonl）。手順は設計 5 章。各手順で cargo test・clippy・golden・Kotlin の試験
-2. 手順 1: kanade-asr（sherpa の本実装・bindgen）。宿題 (5) の probe は済（a0fdff3、decisions 2026-12-01、docs/RUST-PHASE3B.md）
+1. **3b 手順 1（脇 A）**: 新 kanade-asr（`sherpa`・`sherpa_sys`。bindgen は版固定の c-api.h 1.13.8 から一度作って commit）。1.13.8 の C API を開き、ReazonSpeech で wav を文字に（probe は済・a0fdff3）。kanade-tool の probe を asr 経由に。この PC と `ssh mac` で Kotlin の `voice --reazon` と同じ文字。どれかの OS で通らなければ本人に「音声だけ Kotlin に残すか、フェーズ 3 を止めるか」を聞く。手順は設計 5 章
+2. 手順 2（kanade-voice の session 以外。`testdata/voice` の全件一致＋VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写し）→ 手順 3（session・host の差し込み・`host-voice.jsonl` 全件一致。**ここは Opus 向き**。2 章と 4.2 を読む）→ F2 → 手順 4…
 3. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
 4. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 3b 手順 0 の結果（2026-12-01）
+- F1 の指摘 8 点を設計 2 章・4.2 に反映（decisions.md）。見本は `testdata/voice/`、音声の場面は `testdata/golden/host-voice.jsonl`（86 場面）。Rust の `golden check` は voice 欄を未対応に数える（host 207・engine 373・log-json 575 は不変、未対応 110）。Kotlin の `:core:test :desktop:test` 通過。詳細は docs/RUST-PHASE3B.md・docs/GOLDEN.md
 
 ## Fable 審査（済。2026-11-30）
 結論: 手順 1 の実装に重い不具合なし。手順 2 の設計の穴 A1〜A6・B1・C2 を 4 章へ反映した（HANDOFF の次の項目参照）。手順 1 側の直し（`Client` の注釈・`admin` のスレッド作れない時の返事・`voice_keys` など 3 欄を非公開）は commit 済み。手順 3・4 に回したもの: つなぎの読み手の `catch_unwind` と落ちても `disconnected`、捨てた行を engine.log に 1 行。未検証: 入力中に並べ替えと予測の依頼が同時に出る経路（id 0 の行の順）
