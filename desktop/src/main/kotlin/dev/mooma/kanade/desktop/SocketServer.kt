@@ -95,7 +95,8 @@ class SocketServer(
                     host.onLine(client, line)
                 } catch (e: Exception) {
                     // 1つの命令の失敗で DLL との接続を切らない（DLL は返事が来なければ素通しにする）
-                    log("client ${client.id}: $line -> $e")
+                    // 行と例外の文はキー・文字を含みうるので、種類名と長さ、例外の型だけ書く
+                    log("client ${client.id}: ${Protocol.redact(line)} -> ${e.javaClass.name}")
                 }
             }
         } catch (_: Exception) {

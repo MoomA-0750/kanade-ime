@@ -75,4 +75,13 @@ class SocketServerTest {
             assertTrue(p.parent.fileName.toString().matches(Regex("kanade-\\d+")), p.toString())
         }
     }
+
+    @Test
+    fun redactKeepsOnlyTheKindAndLength() {
+        // Rust の protocol::redact と同じ
+        assertEquals("key（12 文字）", Protocol.redact("key\t1\t65\t0\t0"))
+        assertEquals("admin（38 文字）", Protocol.redact("admin\t1\texport-android\t/home/a/秘密.json"))
+        assertEquals("?（5 文字）", Protocol.redact("あいう\tx"))
+        assertEquals("?（0 文字）", Protocol.redact(""))
+    }
 }

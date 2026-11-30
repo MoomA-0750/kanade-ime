@@ -40,6 +40,16 @@ object Protocol {
         return fields
     }
 
+    /**
+     * engine.log に書くための行の要約。キー・文字・パスを含みうるので中身は書かず、先頭の種類名（英数字 16 字まで。それ以外は `?`）と
+     * 長さ（コードポイントの数）だけにする（Rust の `protocol::redact`）
+     */
+    fun redact(line: String): String {
+        val head = line.substringBefore('\t')
+        val kind = if (head.isNotEmpty() && head.length <= 16 && head.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '-' || it == '_' }) head else "?"
+        return "$kind（${line.codePointCount(0, line.length)} 文字）"
+    }
+
     fun escape(s: String): String {
         if (s.none { it == '\\' || it == '\t' || it == '\n' || it == '\r' }) return s
         val sb = StringBuilder(s.length + 8)

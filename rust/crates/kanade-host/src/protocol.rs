@@ -49,6 +49,18 @@ pub fn decode(line: &str) -> Vec<String> {
     fields
 }
 
+/// engine.log に書くための行の要約。キー・文字・パスを含みうるので中身は書かず、先頭の種類名（英数字 16 字まで。
+/// それ以外は `?`）と長さ（文字の数）だけにする（Kotlin の `Protocol.redact`）
+pub fn redact(line: &str) -> String {
+    let head = line.split('\t').next().unwrap_or("");
+    let kind = if !head.is_empty() && head.len() <= 16 && head.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_') {
+        head
+    } else {
+        "?"
+    };
+    format!("{kind}（{} 文字）", line.chars().count())
+}
+
 pub fn escape(s: &str) -> String {
     if !s.contains(['\\', '\t', '\n', '\r']) {
         return s.to_string();
@@ -123,6 +135,14 @@ impl LineReader {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn redact_keeps_only_the_kind_and_length() {
+        assert_eq!(redact("key\t1\t65\t0\t0"), "key（12 文字）");
+        assert_eq!(redact("admin\t1\texport-android\t/home/a/秘密.json"), "admin（38 文字）");
+        assert_eq!(redact("あいう\tx"), "?（5 文字）");
+        assert_eq!(redact(""), "?（0 文字）");
+    }
 
     #[test]
     fn roundtrip_and_no_newline() {

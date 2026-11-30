@@ -270,7 +270,8 @@ fn serve(client: Arc<SocketClient>, mut stream: UnixStream, host: Arc<Host>, log
             }
             // 1 つの命令の失敗で DLL との接続を切らない（DLL は返事が来なければ素通しにする）
             if catch_unwind(AssertUnwindSafe(|| host.on_line(&dyn_client, line))).is_err() {
-                log(&format!("client {id}: {line} -> panic（この行は捨てた）"));
+                // 行はキー・文字を含みうるので、種類名と長さだけ書く
+                log(&format!("client {id}: {} -> panic（この行は捨てた）", kanade_host::protocol::redact(line)));
             }
         };
         loop {

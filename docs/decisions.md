@@ -1023,3 +1023,7 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - 選ばなかった案: パスを設定のフォルダーに限る（設定の画面はファイルの選び窓で好きな場所を選ぶので、取り込み・書き出しが使えなくなる）。相手の資格の確かめ（Windows の AF_UNIX は SO_PEERCRED が無い。`SIO_AF_UNIX_GETPEERPID` で相手のプロセスのトークンを見る手はあるが、Kotlin（Java）からは呼べず、この PC で組めない FFI が増える）。Linux・mac に SO_PEERCRED を足すこと（置き場が 0700・0600 になったので同じ利用者しかつなげず、足しても守りが増えない）
 - **ALL APPLICATION PACKAGES への権限は外せない**: TSF の DLL は各アプリのプロセスの中で動くので、隔離されたアプリ（スタートメニューの検索・設定・ストアのアプリなど）の中の DLL がエンジンにつなぐには、`engine.sock` に S-1-15-2-1・S-1-15-2-2 の書き込みと低い整合性が要る。外すとそれらのアプリで日本語入力ができなくなる（DLL は返事が無ければ素通し）。打鍵の口（engine.sock）に隔離されたアプリが来るのは仕組み上避けられないので、危ない頼みごと（admin）を口ごと分けた
 - 未: Windows で組んで動かすのは未（Rust の uds_windows・Kotlin・C# とも。Windows の機械で `admin.sock` に隔離されたアプリからつなげないこと、設定の画面の取り込み・書き出しが動くことを見る）。Qt の設定の画面の自分の 1 つだけ起動の口（`kanade-settings-qt.sock`）は XDG_RUNTIME_DIR が無いと一時フォルダーに置くまま（打鍵も admin も通らないので今回は直さない）
+
+## 2026-11-30 push 前レビューの直し（5）: 落ちた行を engine.log に丸ごと書かない
+- 指摘: 1 行の処理が落ちたとき、受けた行を丸ごと engine.log に書いていた（Rust socket.rs、Kotlin SocketServer.kt）。key・文字・パスを含む
+- 直し: `protocol::redact`（Rust）・`Protocol.redact`（Kotlin）で、先頭の種類名（英数字 16 字まで。ほかは `?`）と長さ（文字の数）だけにする。Kotlin は例外の文も行を含みうるので型の名前だけ書く。行の種類を問わず伏せる（種類ごとに選ぶと漏れが出るので）
