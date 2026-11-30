@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b 手順 4 と CR①（FFI のレビューの直し）まで commit 済み。3b 手順 5 まで commit 済み（残りは手順 6）。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01・3b 手順 5 まで・壊れたモデル／辞書で落ちない作り（3'''''）まで commit 済み。残りは手順 6。push は本人の了承待ち）
 
 ## 今回の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -59,9 +59,18 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 3''. （済）手順 4 の後半。結果は下の「3b 手順 4 の後半の結果」
 3'''. （済）CR①。直したものと残したものは decisions.md 2026-12-01「CR①」
 3''''. （済。結果は下の「3b 手順 5 の結果」。cargo-deny も済）手順 5: 新 kanade-audio（cpal。録音の `AudioInput` 実装・効果音の `EarconSink`・標本化周波数の変換）、kanade-server の `audio` feature（既定オフ）、`app.rs` で設定を DesktopVoice・host に入れる（`spoken_punctuation`・`voice_final`・`voice_final_en`→`DesktopVoice::set_config`、`voice_commands`→`set_voice_commands`、`continuous_idle_seconds`、`voice_sounds`、表示の言語→`set_voice_ui_english`。DesktopApp に `DesktopVoice` の取っ手を渡す形にする）、`deny.toml`。確かめは設計 5 章の手順 5 の行（`audio` 付きで組む＝ALSA の開発用ファイルを `.cache` に展開か podman、設定を替えると次の回から効く単体、`serve` で wav を流しソケット越しに `voice toggle` → commit、podman の fcitx5 で 1 回）
-3'''''. **次はこれ（Opus）**: 壊れたモデル・辞書でエンジンが落ちないようにする。本人が 2026-12-01 に「受け入れる」の仮決定を取り下げた。(a) 落ちない作り（読み込みを別プロセス・catch_unwind・fork などで隔離し、失敗はエラーで返して辞書・zenz・音声なしで動き続ける）、(b) それが難しい所は読み込み前の検証（サイズ・ヘッダ・版・ハッシュ／チェックサム、GGUF などの形式の最低限の構文検査）。どちらか・両方ができるか調べ、できるものを実装する。何が落ちうるか（sherpa-onnx・whisper・llama.cpp/zenz・辞書の読み込みなど）の洗い出しと、検証の強さの仮決定を decisions.md に残す。push はしない
+3'''''. （済。結果は下の「壊れたモデル・辞書で落ちない作りの結果」）壊れたモデル・辞書でエンジンが落ちないようにする。次は手順 6（本人の Mac の前）か CR②（push 前のレビュー）
 4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）。未計測 2 つは 2026-12-01 に測った（RUST-PHASE3A.md 手順 6。差は無いか Rust が速い）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
+
+## 壊れたモデル・辞書で落ちない作りの結果（2026-12-01）
+本人の指示: CR① の 3「壊れたモデルで落ちうる」の「受け入れる」を取り下げ。(a) 隔離・(b) 事前検証のできるものを実装。洗い出し・仮決定・結果は decisions.md 2026-12-01「壊れたモデル・辞書でエンジンを落とさない」、動きは SPEC 1-6
+- 実験で落ちたもの: zenz（語彙の重複で GGML_ASSERT の abort）、whisper（頭の寸法の書き換えで 8.5GB を確保し PC 全体の OOM。**実験の再現は必ず `ulimit -v` を付ける**）、sherpa-onnx（切れ・書き換え・tokens のどれでも C++ の例外が突き抜けて abort）。辞書はプロセスは落ちないが引くたびに panic しえた
+- 辞書（a1dc0a7）: 開くときに全部確かめる・展開し直す・だめなら辞書なしで動く
+- 新 `kanade-modelcheck`（c15deaf）: GGUF・whisper の ggml・ONNX・tokens.txt の形の検査
+- `kanade-server/src/modelguard.rs`（876df35 と次の commit）: 形の検査→子プロセス（`kanade-engine probe`、RLIMIT_AS・180 秒）での試し読み→結果を `<cache>/model-check.tsv` に覚える。serve の zenz・確定のモデル・ReazonSpeech につないだ。選んだ確定のモデルが読めなければ既定も試す
+- 確かめ: cargo test --workspace 合格・clippy 無警告・`cargo check --target x86_64-pc-windows-gnu`・golden（engine 374/374・host 294/294・log-json 583 行）不変。通しで、壊れた zenz・ReazonSpeech の data で serve が落ちずに打てる・音声は「読めない」で続く
+- 未: Windows の実機（win-vm）での試し読み、Windows の子のメモリ上限（Job object）、Kotlin（JNI）側の同じ穴
 
 ## 3b 手順 5 の結果（2026-12-01）
 - 新 `kanade-audio`（`resample` は常に・`mic`/`player` は feature `device`）、kanade-server の feature `audio`（`audio.rs`: `CpalInput`・`earcon_sink`）、`DesktopApp::set_voice`/`set_earcon_switch` と `apply_voice`（音声の設定が DesktopVoice・host・効果音の旗に入る）。試験 `tests/app.rs::voice_settings_reach_voice_host_and_earcons`、resample 5。cargo test --workspace・clippy 無警告

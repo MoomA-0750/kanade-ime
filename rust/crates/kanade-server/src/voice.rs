@@ -4,6 +4,7 @@
 
 use kanade_asr::whisper::DEFAULT_PROMPT;
 use kanade_asr::{ModelKind, Sherpa, SherpaRecognizer, WhisperModel};
+use crate::modelguard::{ModelGuard, ModelJob};
 use kanade_voice::catalog::{self, Kind, VoiceFinal};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -56,6 +57,15 @@ pub struct ModelPlaces {
     pub data: PathBuf,
     pub whisper_library: PathBuf,
     pub sherpa_library: PathBuf,
+    /// 開く前の形の検査と子での試し読み（serve。`None` なら確かめずに開く＝CLI・試験）
+    pub guard: Option<Arc<ModelGuard>>,
+}
+
+impl ModelPlaces {
+    /// 開いてよいか（`guard` が無ければいつでもよい）
+    fn check(&self, job: ModelJob) -> Result<(), String> {
+        self.guard.as_ref().map_or(Ok(()), |g| g.check(&job))
+    }
 }
 
 /// 読んだモデル（言語ごとに 1 つ）。作業のスレッドだけが持つ（別のスレッドから放さない）
@@ -76,33 +86,42 @@ impl Models {
     /// 確定の文を作るモデルを読む（Kotlin の `DesktopVoice.model`）。選んだものが入っていなければ既定のもの、それもなければ `None`。
     /// 英語と日本語を行き来しても読み直さないよう、読んだものは言語ごとに 1 つずつ持つ
     pub fn get(&mut self, english: bool, chosen: VoiceFinal) -> Option<&mut dyn FinalRecognizer> {
-        let data = &self.places.data;
+        let data = self.places.data.clone();
         let fallback = if english { VoiceFinal::default_english() } else { VoiceFinal::default_model() };
-        let wanted = [chosen, fallback].into_iter().find(|m| m.is_ready(data))?;
-        if self.loaded.get(&english).is_some_and(|(m, _)| *m == wanted) {
+        let mut tried = None;
+        // 選んだものが無い・壊れていれば既定のもの、それも無い・壊れていれば None（音声なしで動き続ける）
+        for wanted in [chosen, fallback].into_iter().filter(|m| m.is_ready(&data)) {
+            if tried == Some(wanted) {
+                continue;
+            }
+            tried = Some(wanted);
+            if self.loaded.get(&english).is_some_and(|(m, _)| *m == wanted) {
+                return self.loaded.get_mut(&english).map(|(_, r)| &mut **r as &mut dyn FinalRecognizer);
+            }
+            // 同じ言語で別のモデルに替えるなら、前のものは開く前に放す（メモリを 2 つ分使わない）
+            self.loaded.remove(&english);
+            let started = std::time::Instant::now();
+            let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8) as i32;
+            let r = match self.open(wanted, english, threads) {
+                Ok(r) => r,
+                Err(e) => {
+                    (self.log)(&format!("{} を読めない: {e}", wanted.id));
+                    continue;
+                }
+            };
+            (self.log)(&format!("{} を読んだ {}ms", wanted.id, started.elapsed().as_millis()));
+            self.last_model = Some(wanted);
+            self.loaded.insert(english, (wanted, r));
             return self.loaded.get_mut(&english).map(|(_, r)| &mut **r as &mut dyn FinalRecognizer);
         }
-        // 同じ言語で別のモデルに替えたなら、前のものは放す
-        self.loaded.remove(&english);
-        let started = std::time::Instant::now();
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get()).clamp(1, 8) as i32;
-        let r = match self.open(wanted, english, threads) {
-            Ok(r) => r,
-            Err(e) => {
-                (self.log)(&format!("{} を読めない: {e}", wanted.id));
-                return None;
-            }
-        };
-        (self.log)(&format!("{} を読んだ {}ms", wanted.id, started.elapsed().as_millis()));
-        self.last_model = Some(wanted);
-        self.loaded.insert(english, (wanted, r));
-        self.loaded.get_mut(&english).map(|(_, r)| &mut **r as &mut dyn FinalRecognizer)
+        None
     }
 
     fn open(&mut self, m: VoiceFinal, english: bool, threads: i32) -> Result<Box<dyn FinalRecognizer>, String> {
         let p = self.places.data.join(m.path);
         let kind = match m.kind {
             Kind::Whisper => {
+                self.places.check(ModelJob::Whisper { library: self.places.whisper_library.clone(), model: p.clone() })?;
                 let model = WhisperModel::open(&self.places.whisper_library, &p, threads)?;
                 return Ok(Box::new(WhisperFinal { model, english }));
             }
@@ -111,6 +130,8 @@ impl Models {
             Kind::Nemo => ModelKind::NemoCtc,
             Kind::SenseVoice => ModelKind::SenseVoice,
         };
+        let files = m.files.iter().map(|f| f.to_string()).collect();
+        self.places.check(ModelJob::Sherpa { library: self.places.sherpa_library.clone(), kind, dir: p.clone(), files })?;
         if self.sherpa.is_none() {
             self.sherpa = Some(Sherpa::open(&self.places.sherpa_library).map_err(|e| e.to_string())?);
         }
@@ -155,6 +176,7 @@ impl Slots for Models {
 pub struct ReazonPartial {
     dir: PathBuf,
     library: PathBuf,
+    guard: Option<Arc<ModelGuard>>,
     log: Log,
     rec: Option<SherpaRecognizer>,
     failed: bool,
@@ -162,7 +184,13 @@ pub struct ReazonPartial {
 
 impl ReazonPartial {
     pub fn new(dir: PathBuf, library: PathBuf, log: Log) -> ReazonPartial {
-        ReazonPartial { dir, library, log, rec: None, failed: false }
+        ReazonPartial { dir, library, guard: None, log, rec: None, failed: false }
+    }
+
+    /// 開く前に形の検査と子での試し読みをする
+    pub fn with_guard(mut self, guard: Option<Arc<ModelGuard>>) -> ReazonPartial {
+        self.guard = guard;
+        self
     }
 }
 
@@ -177,9 +205,18 @@ impl PartialRecognizer for ReazonPartial {
                 return None;
             }
             let started = std::time::Instant::now();
-            let opened = Sherpa::open(&self.library)
-                .and_then(|s| s.recognizer(ModelKind::Transducer, &self.dir, 4))
-                .map_err(|e| e.to_string());
+            let job = ModelJob::Sherpa {
+                library: self.library.clone(),
+                kind: ModelKind::Transducer,
+                dir: self.dir.clone(),
+                files: catalog::REAZON_FILES.iter().map(|f| f.to_string()).collect(),
+            };
+            let opened = self
+                .guard
+                .as_ref()
+                .map_or(Ok(()), |g| g.check(&job))
+                .and_then(|()| Sherpa::open(&self.library).map_err(|e| e.to_string()))
+                .and_then(|s| s.recognizer(ModelKind::Transducer, &self.dir, 4).map_err(|e| e.to_string()));
             match opened {
                 Ok(r) => {
                     (self.log)(&format!("ReazonSpeech を読んだ {}ms", started.elapsed().as_millis()));
@@ -204,7 +241,7 @@ pub fn desktop_parts(places: ModelPlaces, log: Log, input: Option<Box<dyn AudioI
         Some(p) => Box::new(WavInput::new(p, false)),
         None => Box::new(NoMic),
     });
-    let partial = ReazonPartial::new(places.data.join("reazonspeech"), places.sherpa_library.clone(), log.clone());
+    let partial = ReazonPartial::new(places.data.join("reazonspeech"), places.sherpa_library.clone(), log.clone()).with_guard(places.guard.clone());
     VoiceParts {
         input,
         data: places.data.clone(),

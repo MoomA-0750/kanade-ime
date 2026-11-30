@@ -100,3 +100,38 @@ fn real_sherpa_crash_is_caught_in_child() {
     assert!(e.contains("試し読みで失敗"), "{e}");
     g.check(&job(PathBuf::from(&dir))).expect("本物は通る");
 }
+
+/// 選んだ確定のモデルが壊れていれば、既定のモデルも試し、どちらもだめなら None（音声なしで動き続ける）。
+/// ここでは両方とも形が壊れている（子は起こさない）
+#[test]
+fn broken_chosen_model_falls_back_then_none() {
+    use kanade_server::voice::{ModelPlaces, Models};
+    use kanade_voice::catalog::{VoiceFinal, WHISPER_KOTOBA};
+    let t = tmp("fallback");
+    let fallback = VoiceFinal::default_model();
+    for m in [WHISPER_KOTOBA, fallback] {
+        if m.files.is_empty() {
+            std::fs::write(t.0.join(m.path), b"broken").unwrap();
+        } else {
+            std::fs::create_dir_all(t.0.join(m.path)).unwrap();
+            for f in m.files {
+                std::fs::write(t.0.join(m.path).join(f), b"broken").unwrap();
+            }
+        }
+    }
+    let (g, _) = guard(&t.0);
+    let log = Arc::new(Mutex::new(Vec::<String>::new()));
+    let l = log.clone();
+    let places = ModelPlaces {
+        data: t.0.clone(),
+        whisper_library: t.0.join("no-whisper.so"),
+        sherpa_library: t.0.join("no-sherpa.so"),
+        guard: Some(Arc::new(g)),
+    };
+    let mut models = Models::new(places, Arc::new(move |s: &str| l.lock().unwrap().push(s.to_string())));
+    assert!(models.get(false, WHISPER_KOTOBA).is_none());
+    let log = log.lock().unwrap();
+    for id in [WHISPER_KOTOBA.id, fallback.id] {
+        assert!(log.iter().any(|l| l.starts_with(&format!("{id} を読めない: 形が壊れている"))), "{id}: {log:?}");
+    }
+}

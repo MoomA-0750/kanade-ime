@@ -11,7 +11,7 @@
 - 1-3（仮）アプリの表示は英語と日本語。既定は端末の言語に従い、設定の「表示言語」と端末の「アプリの言語」で選べる（Android 13 以降）
 - 1-4（仮）パスワード欄ではキーに手を出さず、記録もしない。学習しないよう求める入力欄（シークレットモードなど）では学習しない
 - 1-5（仮）Android 版の zenz と whisper は、arm64 の CPU が内積命令（`/proc/cpuinfo` の `asimddp`）を持てばそれを使う版、持たなければ（Pixel 3 など）armv8-a だけの版（`libkanade_zenz_v80.so`・`libkanade_whisper_v80.so`）を読む。確かめ方: Pixel 3 で日本語を打って zenz が落ちず、記録（logcat）に `_v80` を読んだと出ることを見る
-- 1-6（仮）PC の版（Rust のエンジン）は、辞書のファイルが無い・壊れていても止まらない。辞書（system.kdic・connection.kcon・pos.kpos）は開くときに中を全部確かめ、展開したものが壊れていれば `.kgz` から展開し直し、それでもだめならかなと記号・絵文字・英語の表だけで動く（engine.log に「辞書を読めない（辞書なしで動く）」と理由）。確かめ: `kanade-server/tests/resources.rs`・`kanade-dict` の `corrupt_kdic_never_panics_on_lookup`
+- 1-6（仮）PC の版（Rust のエンジン）は、辞書・モデルのファイルが無い・壊れていても止まらない。辞書（system.kdic・connection.kcon・pos.kpos）は開くときに中を全部確かめ、展開したものが壊れていれば `.kgz` から展開し直し、それでもだめならかなと記号・絵文字・英語の表だけで動く（engine.log に「辞書を読めない（辞書なしで動く）」）。zenz・whisper・sherpa-onnx のモデルは、開く前に形を確かめ（GGUF・whisper の ggml・ONNX・tokens.txt）、初めてのファイルは子プロセス（`kanade-engine probe`。メモリの上限・180 秒の時間切れつき）で開いて試し、通ったものだけを開く。通らなければ zenz なし、音声は既定のモデル→音声なしで動く（engine.log に「… を読めない: 理由」）。結果はキャッシュのフォルダの `model-check.tsv` にファイルの大きさ・更新時刻ごとに覚え、2 回目からは試さない。確かめ: `kanade-server/tests/resources.rs`・`tests/modelguard.rs`・`kanade-dict` の `corrupt_kdic_never_panics_on_lookup`・`kanade-modelcheck` の試験
 
 ## 2. 日本語のオン/オフ
 

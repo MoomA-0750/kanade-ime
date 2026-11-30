@@ -72,6 +72,7 @@ impl ModelJob {
         }
     }
 
+    #[cfg(unix)]
     fn model_bytes(&self) -> u64 {
         self.files().iter().skip(1).filter_map(|p| std::fs::metadata(p).ok()).map(|m| m.len()).sum()
     }
@@ -208,6 +209,12 @@ impl ModelGuard {
                     Ok(())
                 });
             }
+        }
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            // 窓の無いエンジンから起こすので、子のコンソールの窓を出さない（CREATE_NO_WINDOW）
+            cmd.creation_flags(0x0800_0000);
         }
         let mut child = cmd.spawn().map_err(|e| format!("試し読みの子を起こせない: {e}"))?;
         let tail = |r: Option<Box<dyn Read + Send>>| {

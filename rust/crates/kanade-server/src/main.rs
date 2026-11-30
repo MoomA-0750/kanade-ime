@@ -17,6 +17,7 @@ use kanade_host::protocol::{self, LineReader};
 use kanade_host::Host;
 use kanade_lm::{Reranker, ZenzModel};
 use kanade_server::app::{local_now, DesktopApp};
+use kanade_server::modelguard::{ModelGuard, ModelJob};
 use kanade_server::resources::{default_data_dir, zenz_library, Resources};
 use kanade_server::socket::{admin_path_for, default_path, is_alive, SocketServer, UnixStream};
 use kanade_settings::Store;
@@ -133,12 +134,14 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     let dyn_source: Arc<dyn CandidateSource> = source.clone();
     let engine = Engine::new(EngineSettings::default(), Some(dyn_source.clone()), EmojiShortcodes::default_table());
     let host = Arc::new(Host::new(engine));
-    let zenz = start_zenz(&host, &res, dyn_source, &log);
+    // ネイティブのモデルは、開く前に形を確かめ、子（自分を `probe` で起こす）で試し読みする（壊れたモデルで落ちない。modelguard.rs）
+    let guard = Arc::new(ModelGuard::new(std::env::current_exe().ok(), &res.cache, log.clone()));
+    let zenz = start_zenz(&host, &res, dyn_source, &log, guard.clone());
     // 音声入力（Kotlin は必ず付ける。確定の文のモデルは後から落として選べるので、いま入っていなくても付ける）
     let voice = {
         use kanade_server::resources::{sherpa_library, whisper_library};
         use kanade_server::voice::{attach, desktop_parts, ModelPlaces};
-        let places = ModelPlaces { data: res.data.clone(), whisper_library: whisper_library(), sherpa_library: sherpa_library() };
+        let places = ModelPlaces { data: res.data.clone(), whisper_library: whisper_library(), sherpa_library: sherpa_library(), guard: Some(guard.clone()) };
         host.set_diag_log(Some(log.clone()));
         #[cfg(feature = "audio")]
         let input = kanade_server::audio::default_input(log.clone());
@@ -207,14 +210,18 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
 }
 
 /// 作業のスレッドを起こせたか
-fn start_zenz(host: &Arc<Host>, res: &Resources, source: Arc<dyn CandidateSource>, log: &Log) -> bool {
+fn start_zenz(host: &Arc<Host>, res: &Resources, source: Arc<dyn CandidateSource>, log: &Log, guard: Arc<ModelGuard>) -> bool {
     let lib = zenz_library();
     let Some(model) = res.zenz_model().filter(|_| lib.exists()) else {
         log(&format!("zenz なし（{}、モデル {:?}）", lib.display(), res.zenz_model()));
         return false;
     };
     let threads = default_threads();
-    let open = Box::new(move || ZenzModel::open(&lib, &model, threads).map(|m| Box::new(m) as ModelBox));
+    // 作業のスレッドの最初の仕事のときに、確かめてから開く（通らなければ zenz なしで動く）
+    let open = Box::new(move || {
+        guard.check(&ModelJob::Zenz { library: lib.clone(), model: model.clone() })?;
+        ZenzModel::open(&lib, &model, threads).map(|m| Box::new(m) as ModelBox)
+    });
     let wlog = log.clone();
     let cfg = WorkerConfig { correct: true, source: Some(source), reranker: Reranker::default(), log: wlog };
     match host.start_worker(open, cfg) {
@@ -339,7 +346,7 @@ fn voice(data: PathBuf, mut args: Vec<String>) -> ExitCode {
         return usage();
     }
     let model = if english { VoiceFinal::english_of(chosen.as_deref()) } else { VoiceFinal::of(chosen.as_deref()) };
-    let mut models = Models::new(ModelPlaces { data, whisper_library: whisper_library(), sherpa_library: sherpa_library() }, log);
+    let mut models = Models::new(ModelPlaces { data, whisper_library: whisper_library(), sherpa_library: sherpa_library(), guard: None }, log);
     for wav in &args {
         let pcm = match read_wav(wav) {
             Ok(p) => p,
@@ -417,7 +424,7 @@ fn listen(data: PathBuf, args: &[String], english: bool, model: Option<String>) 
     host.set_diag_log(Some(log.clone()));
     let input = WavInput::new(wav.clone(), fast);
     let drained = input.drained.clone();
-    let places = ModelPlaces { data, whisper_library: whisper_library(), sherpa_library: sherpa_library() };
+    let places = ModelPlaces { data, whisper_library: whisper_library(), sherpa_library: sherpa_library(), guard: None };
     let mut parts = desktop_parts(places, log.clone(), Some(Box::new(input)));
     if let Some(id) = model.as_deref() {
         parts.config.final_model = VoiceFinal::of(Some(id));
