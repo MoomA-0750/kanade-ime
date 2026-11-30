@@ -339,6 +339,7 @@ dependencies = [
  "kanade-log",
  "kanade-server",
  "kanade-text",
+ "libloading",
  "serde_json",
  "sha2",
 ]

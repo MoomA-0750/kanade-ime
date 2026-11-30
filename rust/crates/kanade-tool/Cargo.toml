@@ -18,3 +18,9 @@ kanade-lm.workspace = true
 kanade-host.workspace = true
 kanade-log.workspace = true
 kanade-server.workspace = true
+
+libloading = { workspace = true, optional = true }
+
+[features]
+# 宿題 (5): sherpa-onnx の C API を libloading で開き、wav を文字にする試し（docs/RUST-PHASE3B.md）
+sherpa-probe = ["dep:libloading"]

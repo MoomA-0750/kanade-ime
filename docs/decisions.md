@@ -961,3 +961,11 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - やめたこと: `ClientSideInputPanel` で候補を D-Bus で受ける形（fcitx5 が旗を落とす）
 - 像は Fedora の鏡が遅く（約 150KB/s）初回 20 分ほどかかった。`localhost/kanade-fcitx5-test` が残っていれば 2 回目からは 30 秒ほど
 - リポジトリは `label=disable` で読むだけにつなぐ（`:Z` で SELinux の札を貼り替えない）
+
+## 2026-12-01 宿題 (5) sherpa-probe（sherpa-onnx の C API を Rust から開く）
+- 版 1.13.8（今の jar と同じ）の `sherpa-onnx-v1.13.8-{linux-x64,osx-arm64}-shared-no-tts-lib.tar.bz2` を `.cache/sherpa-capi` に取り、sha256 を `SHA256SUMS` に固定（linux-x64 bf2d998c…、osx-arm64 f3e0cbd8…）。ヘッダは同じタグの c-api.h（`.cache/sherpa-capi/include`）
+- `kanade-tool` の feature `sherpa-probe`（libloading。既定ではオフ）: `kanade-tool sherpa-probe <libsherpa-onnx-c-api> <reazon のフォルダ> <wav>…`。Kotlin の `ReazonPartial` と同じ（前後 0.5 秒の無音・4 スレッド・greedy_search・特徴 80 次元）
+- **結果: ReazonSpeech の 2 つの wav（eval/voice-sample-ja.wav・voice-commands2-ja.wav）の文字が Kotlin（`kanade-engine voice --reazon`）と Linux・mac（M1）の両方で完全一致**。時間は Rust が 1 発目 265ms・266ms（Linux）、196ms・508ms（mac）、読み込み 1.6〜1.7 秒
+- 配布物の大きさ: `-no-tts-lib` は tar.bz2 で linux 9.2MB・mac 8.3MB。展開後は c-api が 3.6MB（linux）・onnxruntime が 27MB（linux）で、onnxruntime は別の共有ライブラリとして要る（c-api が `@rpath/libonnxruntime` を引く。同じフォルダに置けば足りた）。mac の dylib は ad-hoc 署名で、同じフォルダの onnxruntime も一緒に読めた。本番の署名・公証（hardened runtime のライブラリ検証）は pkg に載せる時に別に確かめる（未）
+- 構造体の扱い: `SherpaOnnxOfflineRecognizerConfig`（608 バイト）は入れ子が深いので、試しでは 0 で埋めた塊に要る欄だけ書く（位置は gcc の offsetof で測った値）。版が変わると位置が変わる。3b の本実装は bindgen（版固定のヘッダから）か欄の全写し＋大きさの検査にする
+- mac の試しは `rsync` で `~/sherpa-probe-test` に送って組み、終えて消した（mac に残したものは無い）。Windows は未（to-fu。3b の後）

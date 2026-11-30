@@ -14,6 +14,8 @@
 //! kanade-tool bench-engine [周]       engine 層の場面で 1 キーの時間を測る（辞書は要らない）。zenz の時間は eval-zenzai の表
 //! ```
 
+#[cfg(feature = "sherpa-probe")]
+mod sherpa_probe;
 use kanade_dict::{ReverseDictionary, SystemDictionary};
 use kanade_tool::*;
 use std::path::PathBuf;
@@ -260,6 +262,8 @@ fn run() -> Result<bool, String> {
         Some("eval-zenzai") => eval_lm(&root, &args[1..], false),
         Some("eval-context") => eval_lm(&root, &args[1..], true),
         Some("zenz-stress") => zenz_stress(&root, &args[1..]),
+        #[cfg(feature = "sherpa-probe")]
+        Some("sherpa-probe") => sherpa_probe::run(&args[1..]),
         Some("bench-engine") => bench_engine(&root, args.get(1).and_then(|s| s.parse().ok()).unwrap_or(6)),
         _ => Err("使い方: kanade-tool check | nbest-check [ファイル…] | romaji-check | golden check [ファイル…] | convert <かな…> | bench | lm-check [ファイル…] | eval-zenzai <tsv…> | eval-context <tsv…> | zenz-stress <tsv> [文の数] | bench-engine [周]".into()),
     }
