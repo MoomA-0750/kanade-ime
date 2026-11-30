@@ -55,8 +55,21 @@ pub const VOICE_FINALS: [(&str, bool); 7] = [
     ("parakeet-en", true),
 ];
 
-/// 既定: Windows は whisper-small、ほかは parakeet（`VoiceFinal.DEFAULT`）
+/// 一致試験だけが使う、既定の差し替え（[`override_default_voice_final`]）
+static DEFAULT_VOICE_FINAL_OVERRIDE: std::sync::RwLock<Option<&'static str>> = std::sync::RwLock::new(None);
+
+/// 一致試験用: 既定の確定のモデルを差し替える（Kotlin の見本 testdata/settings は Linux で録ったので、その既定 parakeet で比べる）。
+/// None で元に戻す。本番では呼ばない
+#[doc(hidden)]
+pub fn override_default_voice_final(id: Option<&'static str>) {
+    *DEFAULT_VOICE_FINAL_OVERRIDE.write().unwrap_or_else(|e| e.into_inner()) = id;
+}
+
+/// 既定: Windows は whisper-small、ほかは parakeet（`VoiceFinal.DEFAULT`。SPEC 8-8・10-3）
 pub fn default_voice_final() -> &'static str {
+    if let Some(id) = *DEFAULT_VOICE_FINAL_OVERRIDE.read().unwrap_or_else(|e| e.into_inner()) {
+        return id;
+    }
     if cfg!(windows) {
         "whisper-small"
     } else {
@@ -346,4 +359,13 @@ impl DesktopSettings {
 
 pub(crate) fn dedup_toggles(v: impl IntoIterator<Item = WinToggle>) -> Vec<WinToggle> {
     dedup(v)
+}
+
+#[cfg(test)]
+mod default_tests {
+    /// OS ごとの既定（SPEC 8-8・10-3）。一致試験（tests/golden.rs）は既定を parakeet に差し替えて比べるので、ここで確かめる
+    #[test]
+    fn default_voice_final_depends_on_os() {
+        assert_eq!(super::default_voice_final(), if cfg!(windows) { "whisper-small" } else { "parakeet" });
+    }
 }

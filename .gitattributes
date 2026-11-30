@@ -1,0 +1,3 @@
+# testdata は Kotlin と Rust の一致試験の見本。バイトのまま取り出す（core.autocrlf=true の Windows でも CRLF にしない）。
+# eol=lf にしないのは、CR・CRLF をわざと含む見本（settings/props/10-crlf-cr.properties など）まで LF にそろえてしまうため
+testdata/** -text

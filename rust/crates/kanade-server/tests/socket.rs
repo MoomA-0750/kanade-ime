@@ -1,4 +1,6 @@
-//! ソケットの層の試験（偽の辞書の host を本物の AF_UNIX のソケットでつなぐ）
+//! ソケットの層の試験（偽の辞書の host を本物の AF_UNIX のソケットでつなぐ）。
+//! Windows でも走る（kanade_server::socket の UnixListener・UnixStream は Windows では uds_windows）。
+//! 置き場のフォルダーの権限・uid の試験だけ unix 専用
 
 use kanade_dict::EmojiShortcodes;
 use kanade_engine::{Engine, EngineSettings, FakeSource};
@@ -90,7 +92,7 @@ fn second_server_refused_and_stale_socket_replaced() {
     assert!(!server(&e).start().unwrap(), "動いているエンジンがあれば false");
     // 古いソケットのファイル（待っている者がいない）は消して作り直す
     let e2 = env("stale");
-    drop(std::os::unix::net::UnixListener::bind(&e2.path).unwrap());
+    drop(kanade_server::socket::UnixListener::bind(&e2.path).unwrap());
     assert!(e2.path.exists() && !is_alive(&e2.path));
     assert!(server(&e2).start().unwrap());
     assert!(is_alive(&e2.path));
@@ -162,6 +164,7 @@ fn admin_on_main_socket_without_admin_socket() {
     assert_eq!(read_until(&mut a, |s| s.contains('\n'), 3), "admin\t1\t1\tclear-learning\n");
 }
 
+#[cfg(unix)]
 #[test]
 fn socket_dir_must_be_private() {
     use std::os::unix::fs::PermissionsExt;
@@ -188,6 +191,7 @@ fn socket_dir_must_be_private() {
     assert!(sv.start().unwrap_err().to_string().contains("シンボリックリンク"));
 }
 
+#[cfg(unix)]
 #[test]
 fn default_path_without_xdg_runtime_dir_is_private() {
     use kanade_server::socket::runtime_socket_path;

@@ -5,6 +5,12 @@ use serde_json::Value;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+/// 見本は Linux で録った（既定の確定のモデルは parakeet）。Windows の既定（whisper-small）でも同じ見本で比べられるよう、既定をそろえる。
+/// OS ごとの既定は settings.rs の単体試験が確かめる
+fn linux_defaults() {
+    kanade_settings::settings::override_default_voice_final(Some("parakeet"));
+}
+
 fn dir() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../testdata/settings")
 }
@@ -41,6 +47,7 @@ fn expected(p: &Path, ext_from: &str, ext_to: &str) -> String {
 
 #[test]
 fn properties_match_kotlin() {
+    linux_defaults();
     let list = files("props", ".properties", "");
     assert!(list.len() >= 15);
     for f in list {
@@ -57,6 +64,7 @@ fn properties_match_kotlin() {
 
 #[test]
 fn android_import_matches_kotlin() {
+    linux_defaults();
     ui::set_english(false);
     let list = files("import", ".json", ".export.json");
     assert!(list.len() >= 8);
@@ -90,6 +98,7 @@ fn android_import_matches_kotlin() {
 
 #[test]
 fn saved_default_text_matches_kotlin() {
+    linux_defaults();
     let kt = fs::read_to_string(dir().join("saved-default.properties.expected")).unwrap();
     let d = DesktopSettings { key_style: kanade_host::winkey::KeyStyle::Pc, voice_final: "parakeet".into(), ..DesktopSettings::default() };
     assert_eq!(d.to_properties_text(), kt);
