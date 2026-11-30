@@ -994,3 +994,12 @@ docs/MIXED-INPUT.md 10 の 14 点に本人が答えた。表は同じ文書の 1
 - `catalog` の既定モデルは `cfg!(windows)` で whisper-small、ほかは parakeet（Kotlin は `os.name`）。見本は Linux で録ったので Windows では `of` の既定の行を飛ばす
 - 試験用の音の `signal`（gen・fnv）は lib に置いた（手順 3 の golden の読み手も使う）
 
+
+## 2026-11-30 push 前レビューの直し（1）: 印の無い欄の日本語オフの語を記録しない
+- レビュー（change-reviewer、origin/main..HEAD の 53 commit）の指摘: fcitx5・macOS・Windows（InputScope が無い欄）は「秘密の印が無い」だけで `normal` を送っていた。印の付いていないパスワード欄で日本語オフで打った合言葉が `direct` に残る。鍵に見える語の判定（3 種以上の文字か決まった頭）は `hunter22`・小文字だけの語を見逃す
+- 本人の決定: 強い案。欄が「分からない」（normal と確かめられない）ときは語を残さない。鍵に見える語の判定は通常の欄でも残す
+- 作り: 種類 `plain`（秘密の印が無いだけ）を足した。`plain` は `commit`・`switch`・`keys`・`cancel`・`fix` を書くが、`direct` を作らず、日本語オフで打った文を `switch` の `before` に入れない。`normal` は Android の text の欄と、Windows の文の InputScope（IS_TEXT・IS_CHAT・IS_SEARCH・IS_URL・メール）がある欄だけ。fcitx5・macOS は秘密でなければいつも `plain`（ふつうの欄と確かめる印が無い。Linux・mac では日本語オフの語は記録されなくなる）
+- 合わせて直した漏れ: `normal` の欄でも、捨てた鍵に見える語が `switch` の `before` にそのまま入っていた（`Ab1!xyzw9`・`ghp_…`）。一続きを空白で区切った時点で、鍵に見える語を含まないときだけ `before` に足す形にした。副作用: 日本語オフの一続きの途中で確定（絵文字の短縮形）が入ると、`before` の中でその確定が一続きより前に来る（`a :🎉` → `a 🎉:`）。害は小さいので受け入れた
+- 共通試験: 場面 `log-plain-direct` を足し、`log-switch-direct`・`log-emoji`・`logfuzz-*` の `before` が変わったので録り直した（Kotlin と Rust は同じ commit で直した。engine 374/374・log-json 583 行一致）
+- 戻し方: フロントの `plain` を `normal` に戻せば前の動き。`before` の直しは `flushDirectWord` で `remember32(run)` する所を `logDirectChar` の頭へ戻す
+- 未: `ctx`（フロントが渡す左の文）は欄の種類で絞っていない。`plain` の欄で前に打った合言葉がカーソルの左にあると `commit` の `ctx` に入りうる（fcitx5・mac は周りの文を渡す欄だけ）。Swift・Windows の C++ は文字列を替えただけで型チェック・コンパイルは未

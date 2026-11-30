@@ -2,7 +2,8 @@
 //!
 //! 出来事は [`ImeCommand`] に混ぜず、エンジンの中の受け箱に積んで [`Engine::drain_events`] で取り出す。
 //! 時刻はエンジンが持たず、呼び出しの `now_ms` を使う（Kotlin の `clock()`）。
-//! 受け箱を使わない（[`Engine::set_recording`] が false）か、入力欄が [`FieldKind::Normal`] でなければ何も積まない
+//! 受け箱を使わない（[`Engine::set_recording`] が false）か、入力欄が [`FieldKind::Normal`]・[`FieldKind::Plain`] でなければ何も積まない。
+//! 日本語オフで打った語（`direct`）は [`FieldKind::Normal`] だけ
 
 use crate::engine::{take_last, Engine, Phase};
 use crate::types::*;
@@ -20,10 +21,13 @@ const MAX_DIRECT_WORDS: usize = 64;
 /// `before` のために覚えておく直前の文の長さ
 const RECENT_LEN: usize = 64;
 
-/// 入力欄の種類（Kotlin の `FieldKind`）。[`FieldKind::Normal`] 以外では何も記録しない
+/// 入力欄の種類（Kotlin の `FieldKind`）。[`FieldKind::Normal`]・[`FieldKind::Plain`] 以外では何も記録しない
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum FieldKind {
+    /// 秘密でないと確かめられた欄
     Normal,
+    /// 秘密の印が無いだけの欄。確定・切り替え・キーの並びは書くが、日本語オフで打った語は書かない
+    Plain,
     Secret,
     NoLearn,
     #[default]
@@ -35,6 +39,7 @@ impl FieldKind {
     pub fn parse(s: &str) -> FieldKind {
         match s {
             "normal" => FieldKind::Normal,
+            "plain" => FieldKind::Plain,
             "nolearn" => FieldKind::NoLearn,
             _ => FieldKind::Secret,
         }
@@ -336,7 +341,13 @@ impl Engine {
 
     /// 記録するか（Kotlin の `recording`）
     pub(crate) fn log_active(&self) -> bool {
-        self.s.log.recording && self.s.log.field.kind == FieldKind::Normal
+        self.s.log.recording
+            && matches!(self.s.log.field.kind, FieldKind::Normal | FieldKind::Plain)
+    }
+
+    /// 日本語オフで打った語を書くか（Kotlin の `recordingDirect`。秘密でないと確かめられた欄だけ、制限するアプリは除く）
+    fn log_direct_active(&self) -> bool {
+        self.log_active() && self.s.log.field.kind == FieldKind::Normal && !self.s.log.field.limited
     }
 
     fn emit(&mut self, ev: &'static str, fields: Fields) {
@@ -569,9 +580,13 @@ impl Engine {
             return;
         }
         self.flush_fix();
-        self.remember_recent(&[c]);
+        // 印の無い欄は、語も「前の文」（switch の before）も溜めない
+        if !self.log_direct_active() {
+            return;
+        }
         if is_ws(c) {
             self.flush_direct_word("space");
+            self.remember_recent(&[c]);
         } else if is_letter_or_digit(c) || c == b'_' as u16 || c == b'-' as u16 || c == b'\'' as u16
         {
             let l = &mut self.s.log;
@@ -600,14 +615,21 @@ impl Engine {
         l.direct_word.clear();
     }
 
-    /// 溜めた語を書き出す。空白までの一続き全体が鍵に見えるときは捨てる
+    /// 溜めた語を書き出す。空白までの一続き全体が鍵に見えるときは捨てる。
+    /// 一続きは、鍵に見える語を含まないときだけ「前の文」（switch の before）に足す（捨てた語が before から漏れないように）
     pub(crate) fn flush_direct_word(&mut self, end: &'static str) {
         self.close_direct_word(end);
         let l = &mut self.s.log;
         let words = std::mem::take(&mut l.direct_words);
-        let secret = looks_like_secret(&l.direct_run);
-        l.direct_run.clear();
-        if words.is_empty() || secret || !self.log_active() || self.s.log.field.limited {
+        let run = std::mem::take(&mut l.direct_run);
+        let secret = looks_like_secret(&run);
+        if !self.log_direct_active() {
+            return;
+        }
+        if !secret && !words.iter().any(|(w, _)| looks_like_secret(w)) {
+            self.remember_recent(&run);
+        }
+        if words.is_empty() || secret {
             return;
         }
         for (w, e) in words {

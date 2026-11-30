@@ -50,11 +50,12 @@ final class KanadeInputController: IMKInputController, CommandTarget {
     private var lastField: String?
 
     /// 入力の記録のため、今の入力欄の種類（セキュア入力中は secret。システム全体の印）とアプリの bundle id を知らせる。
+    /// ふつうの欄と確かめる手段が無いので、secret でなければ plain（日本語オフの語は記録しない）。
     /// 変わったときだけ送る（focus 1 の直後は lastField を消してから呼ぶので必ず送る）
     private func sendField() {
         let secret = IsSecureEventInputEnabled()
         let app = (textClient?.bundleIdentifier() ?? "").replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " ")
-        let kind = secret ? "secret" : "normal"
+        let kind = secret ? "secret" : "plain"
         let key = kind + "\t" + app
         if key == lastField { return }
         lastField = key

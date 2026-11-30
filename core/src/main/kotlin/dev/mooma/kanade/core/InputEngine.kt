@@ -582,7 +582,7 @@ class InputEngine(
     /** 確定した表記の読みを覚えるか（学習しないよう求める入力欄では false） */
     var rememberReadings = true
 
-    // ---- 入力の記録（docs/INPUT-LOG.md）。[recorder] が無いか、入力欄が [FieldKind.NORMAL] でなければ何もしない ----
+    // ---- 入力の記録（docs/INPUT-LOG.md）。[recorder] が無いか、入力欄が [FieldKind.NORMAL]・[FieldKind.PLAIN] でなければ何もしない ----
 
     /** 出来事の受け口（`InputLogWriter.record`）。null なら記録しない */
     var recorder: ((InputEvent) -> Unit)? = null
@@ -606,7 +606,10 @@ class InputEngine(
     /** 今の時刻（ms。試験で差し替える） */
     var clock: () -> Long = System::currentTimeMillis
 
-    private val recording: Boolean get() = recorder != null && logField.kind == FieldKind.NORMAL
+    private val recording: Boolean get() = recorder != null && (logField.kind == FieldKind.NORMAL || logField.kind == FieldKind.PLAIN)
+
+    /** 日本語オフで打った語を書くか（秘密でないと確かめられた欄だけ。ターミナルなどの制限するアプリでは書かない） */
+    private val recordingDirect: Boolean get() = recording && logField.kind == FieldKind.NORMAL && !logField.limited
 
     private var logSeq = 0L
     private val logKeys = StringBuilder()
@@ -770,9 +773,13 @@ class InputEngine(
     private fun logDirectChar(c: Char) {
         if (!recording || logField.limited) return
         flushFix()
-        remember32(c.toString())
+        // 印の無い欄は、語も「前の文」（switch の before）も溜めない
+        if (!recordingDirect) return
         when {
-            c.isWhitespace() -> flushDirectWord("space")
+            c.isWhitespace() -> {
+                flushDirectWord("space")
+                remember32(c.toString())
+            }
             c.isLetterOrDigit() || c == '_' || c == '-' || c == '\'' -> {
                 directWord.append(c)
                 if (directWord.length > MAX_KEYS) directWord.setLength(MAX_KEYS)
@@ -791,14 +798,20 @@ class InputEngine(
         directWord.setLength(0)
     }
 
-    /** 溜めた語を書き出す。空白までの一続き全体が鍵に見えるときは捨てる */
+    /**
+     * 溜めた語を書き出す。空白までの一続き全体が鍵に見えるときは捨てる。
+     * 一続きは、鍵に見える語を含まないときだけ「前の文」（switch の before）に足す（捨てた語が before から漏れないように）
+     */
     private fun flushDirectWord(end: String) {
         closeDirectWord(end)
         val words = directWords.toList()
-        val secret = FieldKind.looksLikeSecret(directRun.toString())
+        val run = directRun.toString()
+        val secret = FieldKind.looksLikeSecret(run)
         directWords.clear()
         directRun.setLength(0)
-        if (words.isEmpty() || secret || !recording || logField.limited) return
+        if (!recordingDirect) return
+        if (!secret && words.none { FieldKind.looksLikeSecret(it.first) }) remember32(run)
+        if (words.isEmpty() || secret) return
         for ((w, e) in words) if (!FieldKind.looksLikeSecret(w)) emit("direct", mapOf("text" to w, "end" to e))
     }
 

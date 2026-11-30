@@ -38,6 +38,7 @@ class FieldKindTest {
 
     @Test fun parse() {
         assertEquals(FieldKind.NORMAL, FieldKind.parse("normal"))
+        assertEquals(FieldKind.PLAIN, FieldKind.parse("plain"))
         assertEquals(FieldKind.NOLEARN, FieldKind.parse("nolearn"))
         assertEquals(FieldKind.SECRET, FieldKind.parse("secret"))
         assertEquals(FieldKind.SECRET, FieldKind.parse("???"))

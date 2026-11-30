@@ -461,6 +461,7 @@ fn parse_op(s: &Value) -> Result<Op, String> {
         "field" => Op::Field(LogField {
             kind: match s["kind"].as_str() {
                 Some("normal") => FieldKind::Normal,
+                Some("plain") => FieldKind::Plain,
                 Some("secret") => FieldKind::Secret,
                 Some("nolearn") => FieldKind::NoLearn,
                 Some("unknown") => FieldKind::Unknown,

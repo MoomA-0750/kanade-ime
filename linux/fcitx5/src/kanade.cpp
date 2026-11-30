@@ -351,7 +351,8 @@ private:
         if (auto *ic = current_.get()) clearPanel(ic);
     }
 
-    // 入力の記録のため、今の入力欄の種類（パスワード・機微な欄は secret）とアプリ名を知らせる。force でなければ変わったときだけ
+    // 入力の記録のため、今の入力欄の種類（パスワード・機微な欄は secret）とアプリ名を知らせる。force でなければ変わったときだけ。
+    // fcitx5 の印ではふつうの欄と確かめられないので、secret でなければ plain（日本語オフの語は記録しない）
     void sendField(fcitx::InputContext *ic, bool force) {
         auto flags = ic->capabilityFlags();
         bool secret = flags.test(fcitx::CapabilityFlag::Password) || flags.test(fcitx::CapabilityFlag::Sensitive);
@@ -359,10 +360,10 @@ private:
         for (auto &c : app) {
             if (c == '\t' || c == '\n' || c == '\r') c = ' ';
         }
-        std::string key = std::string(secret ? "secret" : "normal") + "\t" + app;
+        std::string key = std::string(secret ? "secret" : "plain") + "\t" + app;
         if (!force && key == lastField_) return;
         lastField_ = key;
-        send({"field", secret ? "secret" : "normal", app, ""});
+        send({"field", secret ? "secret" : "plain", app, ""});
     }
 
     void send(const Fields &fields) {

@@ -383,7 +383,8 @@ void TextService::SendField(ITfContext* context, bool force) {
     ComPtr<ITfContext> ctx(context);
     ComPtr<ITfTextInputProcessorEx> self(this);
     auto* session = new EditSession([this, self, ctx, app](TfEditCookie ec) {
-        // 読めなければ secret（記録しない側に倒す）。InputScope が付いていない欄は normal
+        // 読めなければ secret（記録しない側に倒す）。InputScope が付いていない欄・IS_DEFAULT だけの欄は plain（印なし。
+        // 日本語オフの語は記録しない）。文の欄と分かる InputScope（IS_TEXT・IS_CHAT・IS_SEARCH・IS_URL・メール）があれば normal
         std::string kind = "secret", fld;
         ComPtr<ITfRange> range;
         ComPtr<ITfProperty> prop;
@@ -397,7 +398,8 @@ void TextService::SendField(ITfContext* context, bool force) {
                         InputScope* scopes = nullptr;
                         UINT count = 0;
                         if (SUCCEEDED(scope->GetInputScopes(&scopes, &count))) {
-                            kind = "normal";
+                            kind = "plain";
+                            bool secret = false, text = false;
                             for (UINT i = 0; i < count; i++) {
                                 switch (scopes[i]) {
                                     case IS_PASSWORD:
@@ -405,19 +407,24 @@ void TextService::SendField(ITfContext* context, bool force) {
                                     case IS_NUMERIC_PIN:
                                     case IS_ALPHANUMERIC_PIN:
                                     case IS_ALPHANUMERIC_PIN_SET:
-                                        kind = "secret";
+                                        secret = true;
                                         break;
-                                    case IS_URL: fld = "url"; break;
-                                    case IS_EMAIL_SMTPEMAILADDRESS: fld = "email"; break;
-                                    case IS_SEARCH: fld = "search"; break;
+                                    case IS_URL: fld = "url"; text = true; break;
+                                    case IS_EMAIL_SMTPEMAILADDRESS: fld = "email"; text = true; break;
+                                    case IS_SEARCH: fld = "search"; text = true; break;
+                                    case IS_TEXT:
+                                    case IS_CHAT:
+                                        text = true;
+                                        break;
                                     default: break;
                                 }
                             }
+                            kind = secret ? "secret" : text ? "normal" : "plain";
                             if (scopes) CoTaskMemFree(scopes);
                         }
                     }
                 } else if (var.vt == VT_EMPTY) {
-                    kind = "normal";
+                    kind = "plain";
                 }
             }
             VariantClear(&var);

@@ -20,6 +20,7 @@ object GoldenLog {
     private val TERMINAL = LogField.of(FieldKind.NORMAL, "org.gnome.Terminal", "")
     private val SECRET = LogField(FieldKind.SECRET, "com.example.notes", "", false)
     private val NOLEARN = LogField(FieldKind.NOLEARN, "com.example.browser", "", false)
+    private val PLAIN = LogField(FieldKind.PLAIN, "org.example.app", "", false)
 
     private fun build(
         dict: Dict = Dict("fake"),
@@ -117,6 +118,28 @@ object GoldenLog {
             keys("se{ENT}")
             op(Op.Field(NOTES)) // 同じ入力欄なら何もしない
             keys("so{ENT}")
+        }))
+        add(scene("log-plain-direct", "9-1", "秘密の印が無いだけの欄（plain）は確定を書き、日本語オフの語（弱い合言葉 hunter22・小文字だけの語も）と前の文は書かない。秘密・分からない欄も書かない。確かめられた欄（normal）では弱い合言葉は残る（鍵に見える語だけ捨てる）", build(field = PLAIN) {
+            keys("ka{ENT}")
+            input(KeyInput.ToggleJapanese)
+            keys("hunter22 correcthorsebattery ")
+            keys("hunter22{ENT}")
+            input(KeyInput.ToggleJapanese)
+            keys("ki{ENT}")
+            op(Op.Field(SECRET))
+            input(KeyInput.ToggleJapanese)
+            keys("hunter22 ")
+            input(KeyInput.ToggleJapanese)
+            op(Op.Field(LogField()))
+            input(KeyInput.ToggleJapanese)
+            keys("hunter22 ")
+            input(KeyInput.ToggleJapanese)
+            op(Op.Field(PLAIN))
+            input(KeyInput.ToggleJapanese)
+            keys("passw0rd")
+            op(Op.Field(NOTES)) // 入力欄が替わっても、前の欄の語は書き出さない
+            keys("hunter22 Ab1!xyzw9 ")
+            input(KeyInput.ToggleJapanese)
         }))
         add(scene("log-recent", "9-1", "切り替えの「前の文」は入力欄ごと（アプリか種類が替わると忘れる。fld だけなら残る）", build {
             keys("aiueokakikukeko{ENT}")

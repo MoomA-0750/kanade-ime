@@ -1,9 +1,17 @@
 package dev.mooma.kanade.core.log
 
-/** 入力欄の種類。[NORMAL] 以外では、入力の記録を何も書かない */
+/**
+ * 入力欄の種類。[NORMAL] と [PLAIN] だけ入力の記録を書く。日本語オフで打った語（`direct`）は [NORMAL] だけ
+ */
 enum class FieldKind {
-    /** ふつうの入力欄 */
+    /** ふつうの入力欄（フロントが「秘密でない」と確かめられた欄。Android の text の欄、Windows の InputScope が読めた欄） */
     NORMAL,
+
+    /**
+     * 秘密の印が無いだけの欄（ふつうか秘密か確かめられない。fcitx5・macOS、Windows の InputScope が無い欄）。
+     * 確定・切り替え・キーの並びは書くが、日本語オフで打った語は書かない（印の付いていないパスワード欄で合言葉が残らないように）
+     */
+    PLAIN,
 
     /** パスワードなど秘密の欄 */
     SECRET,
@@ -18,6 +26,7 @@ enum class FieldKind {
         /** プロトコルの `field` 行の kind。知らない値は [SECRET]（記録しない側に倒す） */
         fun parse(s: String?): FieldKind = when (s) {
             "normal" -> NORMAL
+            "plain" -> PLAIN
             "nolearn" -> NOLEARN
             "secret" -> SECRET
             else -> SECRET
@@ -91,7 +100,7 @@ enum class FieldKind {
 }
 
 /**
- * 今の入力欄について、記録のために知っていること。[kind] が [FieldKind.NORMAL] のときだけ記録する。
+ * 今の入力欄について、記録のために知っていること。[kind] が [FieldKind.NORMAL]・[FieldKind.PLAIN] のときだけ記録する。
  * [limited] は、ターミナル・パスワード管理アプリなど（確定と切り替えだけ残し、キー・取り消し・英字の語は残さない）
  */
 data class LogField(

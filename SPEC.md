@@ -149,11 +149,11 @@
 - 13-1（仮）設定のスイッチ `input_log`（既定オフ）がオンのあいだだけ、確定1回ごとに1行を書く。キーを押すたびには書かない
 - 13-2（仮）置き場所は各 OS の設定フォルダーの下の `input-log/`（デスクトップは Kanade の設定フォルダー）。日ごとに `YYYY-MM-DD.jsonl`（1行1件の JSON、UTF-8）。ファイル 0600・フォルダー 0700。外へは送らない。Android の設定の書き出し・読み込みには入れない
 - 13-3（仮）出来事は `start`（ファイルの頭。版・zenz の設定）・`commit`（確定。読み・キーの並び・文節ごとの選び直し・辞書の1位と zenz の1位・カーソルの前の文）・`cancel`・`direct`（英字で打った語）・`switch`（日本語⇔英字。直前に入れた文を `before` に）・`fix`（確定の直後 5 秒以内の Backspace）・`voice`・`voice_cmd`・`dropped`
-- 13-4（仮）秘密の欄・学習しない欄・まだ種類が分からない欄では何も書かない（アプリの名前も残さない）。種類はフロントが `field` で知らせ、届くまでは書かない。直接入力の語が秘密の鍵に見えるとき（8 文字以上で3種以上の文字、`sk-`・`ghp_` などで始まる）は、その続きの語ごと捨てる
+- 13-4（仮）秘密の欄・学習しない欄・まだ種類が分からない欄では何も書かない（アプリの名前も残さない）。種類はフロントが `field` で知らせ、届くまでは書かない。秘密の印が無いだけの欄（`plain`。fcitx5・macOS は秘密でなければいつも、Windows は文の欄と分かる InputScope が無いとき）では、日本語オフで打った語（`direct`）を書かず、`switch` の `before` にも入れない。ふつうと確かめられた欄（`normal`。Android の text の欄、Windows の文の InputScope）でも、直接入力の語が秘密の鍵に見えるとき（8 文字以上で3種以上の文字、`sk-`・`ghp_` などで始まる）は、その続きの語ごと捨て、`before` にも入れない（確かめ: 共通試験 `log-plain-direct`・`log-switch-direct`）
 - 13-5（仮）ターミナル・パスワード管理アプリ（設定 `input_log_limited_apps`）では `commit` と `switch` だけ残し、キー・取り消し・英字の語は残さない
 - 13-6（仮）記録は待たずに待ち行列に入れ、別のスレッドがまとめて追記する。あふれたら捨てて `dropped` に件数を残す。`input_log_days`（既定 90）より古い日と、合計 `input_log_max_mb`（既定 200）を超えた分は古い日から消す。1日 20MB を超えたらその日は書かない
 - 13-7（仮）設定の画面から全部消せる（`clear-input-log`）
-- 13-8（仮）フロントの送り方: fcitx5・macOS・Windows TSF は `focus 1` の直後と、入力中に変わったと分かったときに `field` を送る（fcitx5 は `Password`・`Sensitive`、macOS は `IsSecureEventInputEnabled()`、Windows は InputScope。Windows は読めなければ secret、キー入力のとき 1 秒に 1 回見直す）。Android は `onStartInput` で `FieldKind.fromAndroid` を使い、書き手は `filesDir/input-log` に、`onFinishInput` で flush。`src` は物理キー `hw`・画面の QWERTY `soft`・フリック `flick`・グライド `glide`・音声 `voice`
+- 13-8（仮）フロントの送り方: fcitx5・macOS・Windows TSF は `focus 1` の直後と、入力中に変わったと分かったときに `field` を送る（fcitx5 は `Password`・`Sensitive`、macOS は `IsSecureEventInputEnabled()` で secret、ほかは plain。Windows は InputScope で、読めなければ secret、文の InputScope があれば normal、無ければ plain。キー入力のとき 1 秒に 1 回見直す）。Android は `onStartInput` で `FieldKind.fromAndroid` を使い、書き手は `filesDir/input-log` に、`onFinishInput` で flush。`src` は物理キー `hw`・画面の QWERTY `soft`・フリック `flick`・グライド `glide`・音声 `voice`
 - 13-9（仮）設定の画面から見る・消す。Android は「ツール」の入力の記録の節（スイッチ・残す期間・大きさの上限・件数と容量・最近の 50 行・確認つきの全部消す）。Windows・Linux（GTK・Qt）・macOS はスイッチ・記録のフォルダーを開く・確認つきの全部消す（エンジンの `clear-input-log`、エンジンが止まっていれば画面がファイルを消す）。確かめ方: 各画面でオンにして打ち、フォルダーに今日の `.jsonl` ができ、「全部消す」で空になる（まだ実機では見ていない）
 - 確かめ方: core の `InputLogWriterTest`・`InputLogEngineTest`・`FieldKindTest`、desktop の `EngineHostTest`・`InputLogAppTest`。各 OS のパスワード欄で打って、その日のファイルの行が増えないことを見る（手順。フロントが `field` を送るようになってから）
 
