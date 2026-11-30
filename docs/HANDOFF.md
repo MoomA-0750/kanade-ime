@@ -97,6 +97,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 未 commit のまま: linux/settings/__pycache__ の .pyc と .claude/（このセッションの作業ではない）
 - push 済み（2026-11-22、本人の了承。bd2fd0f まで）。それ以降の commit（MIXED-INPUT・REWRITE-PLAN・決定の記録）は未 push。push は本人の確認のあと
 - Rust と Kotlin の試験は辞書が要る（無いと件数つきで失敗。docs/BUILD.md「共通試験の辞書」）: `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で展開し、`KANADE_DICT_DIR` に指定して `cd rust && cargo test`（無いと件数つきで失敗する）
+- win-vm の `C:\bld\kanade-review` は今回の確かめ用の clone（autocrlf=true。消してよい）。`C:\bld\kanade-ime` は別の作業の未 commit の差分があるので触らない
 - 裏で動かしている作業は無い。辞書の展開先は前のセッションの一時フォルダ（消えてよい）。新しいセッションは `scripts/rust-dict-prepare.sh "$(mktemp -d)"` で作り直す。zenz の手元の組み立ては `bash scripts/build-host-zenz.sh`（.cache/host-zenz は残っている）
 
 ## 資料
