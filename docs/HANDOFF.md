@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-01・3b 手順 5 まで・壊れたモデル／辞書で落ちない作り（3'''''）まで commit 済み。残りは手順 6。push は本人の了承待ち）
+# 引き継ぎ（今の状態、2026-12-01・3b 手順 5・壊れたモデル対策・CR②（push 前レビュー）・手順 4 後半の追認と直しまで commit 済み。残りは手順 6・7。push は本人の了承待ち）
 
 ## 本人の追認（2026-12-01）
 - 3b 手順 3 の仮決定・(a)〜(j)・手順 4 後半の 3 点を追認（推しのとおり）。手順 4 後半の 3 点は直した（再度の start は前の回を続ける／マイクが消えたら表示も off／確定のモデルを放す既定 60 秒・`KANADE_VOICE_UNLOAD_SECONDS`）。詳細は decisions.md 末尾 2 節。push は未了承
@@ -6,7 +6,9 @@
 ## CR②（push 前レビュー 2 回目。2026-12-01）
 - change-reviewer 3 本（音声系・壊れたモデル対策・3a 全体）の指摘を直した（bbd7a66 と次の commit）。直したものと**残したもの（本人の判断待ち）**は decisions.md 2026-12-01 の「CR②」2 節。重いのは ONNX の長さのあふれ（無限ループ）・設定の同時書き込みで消える・save の錠・認識した文を engine.log に書く、の 4 つで、すべて直した
 - 確かめ: `cargo test --workspace`（辞書つき）合格（`kanade-host --test worker` の嵐の試験が、clippy と同時に走らせたときだけ 2 秒の待ちで 1 回落ちた。単独は 3 回合格＝負荷による揺れ）・clippy 無警告。audio feature 付きの再ビルドは ALSA の開発用ファイルが無く未実施（mic.rs の cpal::ErrorKind の分岐のみ。`scripts/alsa-dev-prepare.sh` で確かめる）
-- **次**: push は本人の了承待ち。了承が出たら push。手順 6（Mac の前）→ 手順 7
+- **次のセッションが最初にやること**: (1) push は本人の了承が出たら（それまで push しない）。(2) 手順 6（本人の Mac の前での確かめ）→ 手順 7（文書の最新化）。(3) 本人の判断待ちは下の「本人の判断待ち」と decisions.md「CR②」。(4) 辞書つきの試験は `scripts/rust-dict-prepare.sh "$(mktemp -d)"` の出力先を `KANADE_DICT_DIR` に（`.cache/out` では足りず golden が飛ばし 54 になる）
+- audio feature 付きの確かめは `scripts/alsa-dev-prepare.sh` の出力を `PKG_CONFIG_PATH` に（`cargo check -p kanade-server --features audio` は通った）
+- 裏で動かしている作業は無い
 
 ## 前の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
@@ -134,6 +136,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - 作業のスレッドの zenz のスレッド数の既定は `jobs::default_threads()`（min(2, CPU 数)・`KANADE_ZENZ_THREADS`）。server が使う（手順 4）
 
 ## 本人の判断待ち
+- push（CR② の直し・追認の直しを含む未 push の commit 全部）／CR② で残した点（読めない設定ファイルの上書き・検査後の差し替え・認識文ログの Kotlin 側・設定の画面の一時名）／確定のモデルを放す時間（既定 60 秒）を設定の画面の項目にするか。詳細は decisions.md 2026-12-01「CR②」と末尾 2 節
 - 関門A の仮決定の追認（条件つきで越えた）、push（未 push の commit が多数。bd2fd0f の後すべて。change-reviewer の指摘は 2026-11-30 に直した＝上の「今回の区切り」）
 - （済、2026-12-01 本人が追認）レビューの直しの仮決定 3 つ（plain・`-text`・admin.sock）。残りは Windows の実機で設定の画面の取り込み・書き出しを確かめること
 - 前からのもの: 聞き続けるモードの仮決定5つ・レビューの判断4つ・cramshell で pkg を試した結果・Release・tap（前の引き継ぎの全文は git の 8fb2b4b の docs/HANDOFF.md）。入力の記録は個人の内容を扱うので、push の前に change-reviewer で見る
