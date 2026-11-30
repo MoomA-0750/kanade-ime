@@ -92,6 +92,17 @@ fn main() -> ExitCode {
         Some("send") => send(socket, &args[1..]),
         Some("zenz") => zenz(data, &args[1..]),
         Some("voice") => voice(data, args[1..].to_vec()),
+        // serve が壊れたモデルを自分の中で開く前に、子として起こす（modelguard.rs）
+        Some("probe") => match kanade_server::modelguard::run_probe(&args[1..]) {
+            Ok(()) => {
+                println!("probe ok");
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                println!("probe ng: {e}");
+                ExitCode::from(3)
+            }
+        },
         Some(_) => usage(),
         None => {
             usage();

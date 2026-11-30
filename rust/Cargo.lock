@@ -516,6 +516,7 @@ dependencies = [
  "kanade-host",
  "kanade-lm",
  "kanade-log",
+ "kanade-modelcheck",
  "kanade-settings",
  "kanade-text",
  "kanade-voice",

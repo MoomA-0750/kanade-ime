@@ -33,6 +33,7 @@ kanade-settings.workspace = true
 kanade-log.workspace = true
 kanade-voice.workspace = true
 kanade-asr.workspace = true
+kanade-modelcheck.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
