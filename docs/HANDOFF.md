@@ -48,7 +48,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 - フェーズ 3a 手順 6（比較）: `scripts/bench-engine.py`。zenz なしで Rust は起動→最初のキー 約 230ms（Kotlin 500〜570ms）・RSS 34MB（114MB）・1 キーの CPU 0.2ms（5.7ms）。zenz ありの 1 キーの CPU は推論が支配で約 100ms 対 約 108ms、打った後の RSS 111MB 対 約 205MB。表は docs/RUST-PHASE3A.md 末尾。未計測: 起動から zenz が使えるまで・打ち終えてから予測が出るまで
 - **fcitx5 の実機つなぎ（podman の中の本物の fcitx5、fcfafb5 と次の commit）**: `linux/fcitx5/test/run.sh [--zenz]`（像 `localhost/kanade-fcitx5-test` は作ってある）。アドオンが Rust のエンジンを自分で起こし、D-Bus の口（候補は kimpanel の窓の役で受ける）の 13 の確かめと GTK3 の欄（xdotool）がすべて通過。zenz ありも通過。素で 3 回揺れなし。手順は docs/FCITX5-TEST.md、結果は RUST-PHASE3A.md 手順 6 の末尾。**本物の GNOME の確かめは本人待ち**（sudo で fcitx5 を入れる。確認一覧に 1 件、手順は FCITX5-TEST.md の 2 章）
 - **3a の出口（2026-11-30）**: `golden check` は engine 373/373・host 207/207・log-json 575 行一致。未対応は再変換・typo の 24 だけ（仮決定 (b) で 3a の出口に入れない。Android 向けなのでフェーズ 5 の前まで）。REWRITE-PLAN の関門B の条件のうち「FakeDll の流れが全部一致」は 3a の範囲で満たした。「cramgent で本人が使って困らない」は 3b（音声）の後
-- **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／未計測 2 つ（上）／本物の GNOME での確かめ（本人待ち）
+- **3a に残る未了（3a の出口を止めない）**: Windows（uds_windows・icacls・ctrlc・jiff）は未コンパイル・未実行（`ssh` で Windows の機械に組む必要。3b の後にまとめて）／Windows の表示言語（`Ui`）は環境変数だけ／cargo-deny 未実行／本物の GNOME での確かめ（本人待ち）
 
 ## 次にやること
 0. push は本人の了承の後（取りまとめ役が伝える）。了承が出たら、レビューの直し（de03754〜f6b7f05）を含めて push する
@@ -58,7 +58,7 @@ Kanade（日本語 IME、Android・Windows・Linux・macOS）。今の仕事は 
 3'. （済）F2。結論「直してから 4 へ」→ 決まり V4〜V10 を設計 6 章の末尾に足した。close の競りは直した（decisions.md 2026-12-01 F2）
 3''. （済）手順 4 の後半。結果は下の「3b 手順 4 の後半の結果」
 3'''. **CR①（次はここ）**: change-reviewer に kanade-asr・whisper_capi・bindgen の構造体・使う側（voice.rs・desktop_voice.rs）を見せ、指摘を直す。その後 手順 5（新 kanade-audio（cpal）、`audio` feature、app.rs の設定の取り付け（`spoken_punctuation`・`voice_final`・`voice_final_en`・`voice_commands`・`continuous_idle_seconds`・`voice_sounds`）、効果音、deny.toml。設計 5 章の手順 5 の行）
-4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）、未計測 2 つ（起動から zenz・打ち終えてから予測）
+4. 3a の未了のうち本人不要のもの: cargo-deny（この PC に無い）。未計測 2 つは 2026-12-01 に測った（RUST-PHASE3A.md 手順 6。差は無いか Rust が速い）
 5. 日英混在 P0（Kotlin）・DeX のキー表は従来どおり（3b と別セッション／本人の環境待ち）
 
 ## 3b 手順 4 の後半の結果（2026-12-01）

@@ -2,7 +2,8 @@
 """Kotlin 版と Rust 版のエンジン（kanade-engine serve）を同じ操作で測る（フェーズ 3a 手順 6）。
 
 起動から最初のキーの返事まで・常駐メモリ（RSS）・1 キーあたりの CPU 時間。
-使い方: scripts/bench-engine.py kotlin|rust [--zenz on|off] [--runs N]
+使い方: scripts/bench-engine.py kotlin|rust [--zenz on|off] [--runs N] [--latency]
+--latency: 起動から zenz の並べ替えが届くまで・打ち終えてから（最後のキーの done から）予測・並べ替えが届き終えるまで
 前提: リポジトリの直下で実行。Kotlin は desktop/build/install、Rust は rust/target/release/kanade-engine。
 設定・状態は使い捨てのフォルダに閉じ込める（普段の設定に触らない）。
 """
@@ -179,11 +180,75 @@ def run(kind, zenz):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def id0_after(c, t, until):
+    """時刻 t より後に届いた id 0 の命令（並べ替え・予測の結果）の時刻の列。until 秒まで待つ"""
+    time.sleep(until)
+    with c.cv:
+        return [tt for tt, l in c.lines if tt > t and l.startswith("c\t0\t") and l.split("\t")[2] in ("compose", "cands")]
+
+
+def run_latency(kind, zenz):
+    tmp = tempfile.mkdtemp(prefix="kbench")
+    try:
+        p, sock, t0 = start(kind, zenz, tmp)
+        c = Conn(sock, time.time() + 60)
+        c.send("hello", "1", str(os.getpid()), "fcitx5")
+        c.send("focus", "1")
+        c.send("field", "normal", "", "")
+        c._wait("c\t0\tmode", 20)
+        mode = [l for _, l in c.lines if l.startswith("c\t0\tmode")][0]
+        if mode.endswith("\t0"):
+            c.key(" ", vk=32, mods=2)
+        # 起動から: 読みを打ち、並べ替えの結果（id 0）が初めて届くまで。届かなければ 1 秒ごとに 1 文字消して打ち直す
+        first = None
+        deadline = time.perf_counter() + 60
+        for ch in "kyou":
+            c.key(ch)
+        while first is None and time.perf_counter() < deadline:
+            got = id0_after(c, t0, 0.2)
+            if got:
+                first = got[0]
+                break
+            if time.perf_counter() - t0 > 1 and int((time.perf_counter() - t0) * 5) % 5 == 0:
+                c.key("\x08", vk=8)
+                c.key("u")
+        zenz_ready = None if first is None else round((first - t0) * 1000)
+        c.key("\x1b", vk=27)
+        time.sleep(1.0)
+        # 打ち終えてから: 1 文を 70ms ごとに打ち、最後のキーの done から、id 0 の命令が届き終えるまで（5 秒見る）
+        tails, firsts = [], []
+        for ph in PHRASES:
+            for ch in ph:
+                c.key(ch)
+                time.sleep(0.07)
+            t_end = time.perf_counter()
+            got = id0_after(c, t_end, 5.0)
+            if got:
+                firsts.append(got[0] - t_end)
+                tails.append(got[-1] - t_end)
+            c.key("\x1b", vk=27)
+            time.sleep(0.3)
+        med = lambda v: None if not v else round(sorted(v)[len(v) // 2] * 1000)
+        r = {"kind": kind, "zenz": zenz, "zenz_ready_ms": zenz_ready, "phrases": len(PHRASES), "answered": len(tails),
+             "after_typing_first_ms_median": med(firsts), "after_typing_last_ms_median": med(tails),
+             "after_typing_last_ms_max": None if not tails else round(max(tails) * 1000)}
+        p.terminate()
+        try:
+            p.wait(10)
+        except subprocess.TimeoutExpired:
+            p.kill()
+        return r
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("kind", choices=["kotlin", "rust"])
     ap.add_argument("--zenz", choices=["on", "off"], default="on")
     ap.add_argument("--runs", type=int, default=3)
+    ap.add_argument("--latency", action="store_true")
     a = ap.parse_args()
+    f = run_latency if a.latency else run
     for _ in range(a.runs):
-        print(json.dumps(run(a.kind, a.zenz == "on"), ensure_ascii=False), flush=True)
+        print(json.dumps(f(a.kind, a.zenz == "on"), ensure_ascii=False), flush=True)
