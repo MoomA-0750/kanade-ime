@@ -1,0 +1,10 @@
+[package]
+name = "kanade-modelcheck"
+description = "モデルのファイル（GGUF・whisper の ggml・ONNX・tokens.txt）を読み込む前に、形が壊れていないかを確かめる（ネイティブに渡す前の検査）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
