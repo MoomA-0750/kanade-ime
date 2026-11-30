@@ -1,0 +1,61 @@
+# fcitx5 でアドオン → Rust エンジンを試す
+
+## 1. root の要らない試し（podman の中の本物の fcitx5）
+
+`linux/fcitx5/test/run.sh`（zenz も入れるなら `--zenz`）。記録は `linux/fcitx5/test/out/`（git に入れない）。
+
+- 先に要るもの: `rust/target/release/kanade-engine`（`cd rust && cargo build --release`）、`app/build/generated/kanadeAssets`（辞書。app の組み立てで出る）、zenz を使うなら `.cache/host-zenz/libkanade_zenz.so`（`bash scripts/build-host-zenz.sh`）
+- 像 `localhost/kanade-fcitx5-test`（`linux/fcitx5/test/Containerfile`。Fedora 44・fcitx5・fcitx5-gtk・Xvfb・xdotool・dbus）を初回に作る
+- 中でやること（`inside.sh`）: アドオンを組んで `/usr` に入れる → 入力方式の一覧（profile）を keyboard-us と kanade にする → Xvfb と D-Bus のつなぎを起こし → fcitx5 を起こす。エンジンは **fcitx5 のアドオンが自分で起こす**（`KANADE_ENGINE` に Rust の `kanade-engine` を指す。本物と同じ道）
+- 道 1（`drive_dbus.py`）: fcitx5-gtk などが使うのと同じ D-Bus の入力の口（`org.fcitx.Fcitx.InputContext1`）からキーを打ち、入力中の文字・候補の窓・確定の知らせを見る。場面は 3 つ: ローマ字 → かな → Space で変換 → Enter で確定／2 回目の Space で候補の窓 → 数字の 2 で選んで確定／BackSpace と Escape
+- 道 2（`gtk_entry.py`）: GTK3 の入力欄（`GTK_IM_MODULE=fcitx`）に xdotool で X のキーを打ち、欄に入った文字が道 1 の変換と同じかを見る
+- リポジトリは読むだけでつなぐ（SELinux の札は貼り替えない `label=disable`）
+
+結果は `docs/RUST-PHASE3A.md` の手順 6 の末尾。
+
+## 2. 本物のデスクトップでの確認（本人が行う。sudo が要る）
+
+この PC（Fedora 44・GNOME 50・Wayland）には fcitx5 が入っていない。GNOME の既定は IBus なので、fcitx5 に切り替えると**ほかの入力方式の設定も変わる**（戻し方は下）。
+
+### 入れる
+
+```sh
+sudo dnf install fcitx5 fcitx5-autostart fcitx5-gtk fcitx5-qt fcitx5-configtool 
+```
+
+- `fcitx5-autostart`: ログインで fcitx5 を起こし、`XMODIFIERS` などの環境変数を入れる（/etc/xdg/autostart と /etc/profile.d）
+- GNOME の Wayland で候補の窓を出すには、GNOME の拡張機能 Input Method Panel（kimpanel、https://extensions.gnome.org/extension/261/kimpanel/ 。Fedora の dnf には無い。sudo は要らない）を入れてオンにする
+
+### Kanade のアドオンを入れる（sudo は要らない）
+
+```sh
+cd ~/Documents/git-cloned/kanade-ime
+cd rust && cargo build --release && cd ..
+cmake -S linux/fcitx5 -B "$(mktemp -d)/b"   # 組んだ場所を控える（以下 $B）
+cmake --build $B
+mkdir -p ~/.local/share/kanade/fcitx5 ~/.local/share/fcitx5/addon ~/.local/share/fcitx5/inputmethod
+cp $B/kanade.so ~/.local/share/kanade/fcitx5/
+sed "s|^Library=.*|Library=$HOME/.local/share/kanade/fcitx5/kanade.so|" linux/fcitx5/kanade-addon.conf > ~/.local/share/fcitx5/addon/kanade.conf
+cp linux/fcitx5/kanade.conf ~/.local/share/fcitx5/inputmethod/kanade.conf
+mkdir -p ~/.local/share/kanade/bin && ln -sf "$PWD/rust/target/release/kanade-engine" ~/.local/share/kanade/bin/kanade-engine
+```
+
+- Rust のエンジンは辞書の場所を `KANADE_DATA` で受ける。fcitx5 の起動の環境に入れる: `mkdir -p ~/.config/environment.d && echo "KANADE_DATA=$PWD/app/build/generated/kanadeAssets" > ~/.config/environment.d/kanade.conf`
+- 配布物の Kotlin 版（`linux/install.sh`）を入れているなら、`~/.local/share/kanade/bin/kanade-engine` を上の ln で置き換える前に `.trash/` へ写しておく
+
+### 試す
+
+1. ログアウトしてログインし直す（fcitx5 が起き、IBus の代わりになる）
+2. `fcitx5-configtool` で入力方式に Kanade を足す（keyboard-us の次）
+3. gedit（GTK）・端末・Firefox などで Ctrl+Space で Kanade にし、`kyouhaiitenkidesu` → Space → Enter。候補の窓（2 回目の Space）、数字で選ぶ、Esc で取り消す
+4. `pgrep -a kanade-engine` で Rust のエンジンが動いていること、`~/.local/state/kanade/engine.log` を見る
+5. 確かめてほしいこと: GNOME の Wayland で入力中の下線と候補の窓が出るか、Electron（VS Code など）と端末で入るか、ロックの画面から戻ったあと
+
+### 戻す
+
+```sh
+sudo dnf remove fcitx5-autostart     # これだけで、次のログインから IBus に戻る
+rm ~/.config/environment.d/kanade.conf
+```
+
+fcitx5 の本体も消すなら `sudo dnf remove fcitx5 fcitx5-gtk fcitx5-qt fcitx5-configtool`。kimpanel は「拡張機能」アプリで外す。
