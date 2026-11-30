@@ -42,7 +42,10 @@ if let Some(v) = voice { cmds.extend(v.flush_pending(core, client)); }
 ```
 - `VoiceHost` の口（Kotlin の呼び先と 1 対 1）: `same`、`activate`、`commit_all() -> Vec<ImeCommand>`（依頼は片付けた後のもの）、`is_composing`、`left_context`、`set_left_context`、`log_voice`、`log_voice_command`、`send(client, cmds)`（`reply(0, …)`）、`send_action(kind, text)`、`indicate(Option<&str>, ms)`、`publish_state(&str)`、`earcon(kind)`、`log(&str)`
 - `now_ms` は `Host` の入口が `env.clock` から取って VoiceSession に渡す
-- Deref は欄の読み書きだけに使う。`voice` と `core` を同時に要る関数（`key_line`・`test` と 5 か所の `voicePending`）は必ず分けて取る
+- Kotlin のクロージャが握っている値は VoiceSession が表で持つ（F1）: `holds: HashMap<rec, (english, target)>`（stop のたびに入れ、HoldText で取り出す。**blur・切断・世代で捨てない**。Kotlin は捨てず、切れたつなぎへも送る）、`segs: HashMap<seq, (gen, fallback, candidate, audio_ms)>`、`hold_cue: Option<(token, rec)>`。同じ seq への 2 回目の答え・出していない seq への答えは Kotlin では以後の区切りが全部詰まる（`seq < nextDeliver`）ので、Rust は失敗にする（場面を作る側も出さない）
+- `send_action(client, kind, text)` は宛先（VoiceSession の `client`）を取る。`activate` は今 `&mut HostState` を受ける自由関数なので、`&mut Core` を受ける形へ移す。`Core` は `Host::locked` の外向きの型になるので `pub`。`st.voice` と Deref 越しの `st.core` を同時に使うと E0499 で止まる（黙って通る形は無い）。決まりは「`&mut *st` を先に分けて取る」
+- 音声に渡す `now_ms` は単調な時計にする（Rust の `wall_clock` は SystemTime。Kotlin の音声の時計は `nanoTime`）。違いを使うなら decisions に書く
+- Deref は欄の読み書きだけに使う。`voice` と `core` を同時に要る関数（`key_line`・`test` と 6 か所の `voicePending`）は必ず分けて取る
 - エンジンを呼ぶのは `Core` の関数だけ（3a の決まり）は変えない。VoiceSession が呼ぶ `commit_all`・`log_voice` も `Core` を通るので記録の口（`after()`）から漏れない
 - kanade-voice は kanade-host に依存しない（kanade-engine の `ImeCommand`・`MAX_CONTEXT` と kanade-text だけ）。Android（P-8）が `VoiceHost` を実装すれば同じ VoiceSession を使える
 
@@ -52,7 +55,7 @@ if let Some(v) = voice { cmds.extend(v.flush_pending(core, client)); }
 |---|---|
 | `test` の先頭: F12 なら true。Esc の押下は「録音中、ただし聞き続けるモードで打っている途中を除く」（263・265 行目） | `test()` の先頭 |
 | `key` の先頭: F12 なら `voiceKey`。Esc の押下と `cancel()`、成功したら `esc_taken`（281-290 行目） | `key_line()` の先頭 |
-| `voicePending` の 5 か所: `commitall`・`reset`・`select`・`mode`・`key`（125・137・170・176・296 行目） | 同じ 5 か所に `flush_pending` |
+| `voicePending` の 6 か所: `commitall`・`reset`・`select`・`mode`・`voice cancel`（`cancel` が false で打っている途中かつ `active` が同じなら `handle(Escape)` ＋ 待たせた文。193 行目）・`key`（125・137・170・176・193・296 行目） | 同じ 6 か所に `flush_pending` |
 | `focus` の頭の `blur()`（147-149 行目） | `"focus"` の頭 |
 | `disconnected` の `voiceSession.disconnected`（218 行目） | `disconnected()` |
 | `voice` の行（180-199 行目）: `down`・`up`・`toggle`・`blur`・`cancel [quiet]`・古い形の `start`・`cue`・`stop` | `"voice" => {}` を置き換える |
@@ -99,12 +102,14 @@ B の理由: 借用の衝突を型で保証できる／kanade-voice が host に
 - `Char.isWhitespace`・`isDigit` は Java の決まりを写す（Rust の `char` の判定と範囲が違う）
 - Rust は `kanade-voice/tests/golden.rs` で照らす。見本が無ければ失敗
 
-### 4.2 host の層の音声の場面（`testdata/golden/host-voice.jsonl`。作るのは `desktop/GoldenVoice.kt`）
-- 場面の欄に `"voice":{"lang":"ja","commands":true,"idleSeconds":60}` を足す（`v` は 1 のまま。GOLDEN.md で予約していた `t` をここで使う）。各ステップの `t` で時計を合わせる
-- 偽の `VoiceService` は答えをすぐ返さない（`autoAnswer=false` 相当）。偽の `Scheduler` は予約を覚えるだけ
-- 新しい op（どれも `out`・`req`・`log`、さらに `svc`・`earcons`）: `{"op":"audio","gen":[…],"chunk":1600}`（最後に始めた回へ塊を順に入れる。`listening` の確かめも通す）／`{"op":"partial","text":…}`／`{"op":"recognized","seq":n,"text":…|null}`／`{"op":"holdText","text":…|null}`／`{"op":"advance","ms":400}`（時計を進め、時刻が来た予約を起こす）。普通の `send` にも `svc`・`earcons` を付ける
-- `svc` は VoiceService と Scheduler を呼んだ順の文の列: `"start ja 3"`・`"stop 3"`・`"cancel"`・`"halt"`・`"trim 0"`・`"recognize 2 ja 35200 fnv=…"`・`"schedule 300 #1"`・`"unschedule #1"`。区切りの音もここで比べる。`earcons` は `["START_TAP",…]`
-- 場面: VoiceSessionTest の 17 の流れ（答えを後から届ける形に直す）／EngineHostTest の音声 2（古い形の `start`・`stop`・`cue` と `voicekeys`）／Windows の F12 と Esc（離しも）／`record:true` の版（`voice`・`voice_cmd` の出来事）／2 つのつなぎを行き来するでたらめな列（種固定、50 場面×40 操作。キー・`focus`・`bye`・音声の行・音・答えの順の入れ替え・`advance` を混ぜる）
+### 4.2 host の層の音声の場面（`testdata/golden/host-voice.jsonl`。作るのは `desktop/GoldenVoice.kt`。F1 の審査で直した形）
+- 場面の欄に `"voice":{"ui":"ja","commands":true,"idleSeconds":60}` を足す（`ui` は画面の文の言語。認識の言語 `ja|en` と別。`v` は 1 のまま）。**`voice` 欄は無視してはいけない欄**: `voice` を持つ場面は、音声に対応していない読み手は未対応に数える（GOLDEN.md の版の節）。手順 0 と同じ commit で Rust の `golden_host.rs` に「`voice` 欄があれば未対応」を入れ、手順 3 までは `host-voice.jsonl` の未対応が場面数ちょうどであることを合格条件にする。Kotlin は `Ui.english` を場面の前に入れ、`finally` で戻す
+- **時計**: `voice` の場面は `record` に関わらず全ステップに `t`（減らない）を書く。時計を動かすのは `t` だけ。予約の期限は「予約した時の `t` ＋ ms」。**予約を起こすのは `advance` だけ**で、ほかのステップは `t` が期限を過ぎていても起こさない（PRESSED のまま 300ms 以上たって離す経路を場面にできる）。`advance` は「時計をこのステップの `t` にして、期限 ≤ `t` の予約を（期限、予約の番号）の順に 1 つずつ起こす」
+- 偽の `VoiceService` は答えをすぐ返さない。偽の `Scheduler` は予約を覚えるだけ。偽物は **自分で通し番号を数える**（VoiceSession の内部の番号は使わない。`recording` は `stopListening` でも進むので Rust の `rec` と一致しない）: `start #k`（k は start の k 回目。1 から。失敗も数える）、`stop #k`（最後に始めた start の k）、`recognize #n`（n は recognize の n 回目。0 から）、`schedule #m`（m は schedule の m 回目。1 から）。Rust の偽物は `rec`・`seq`・`token` を受け取るが、文には自分の通し番号を書く
+- 新しい op（どれも `out`・`req`・`log`・`svc`・`earcons`・`t` を持つ）: `{"op":"audio","gen":[…],"chunk":1600,"rec":k?}`（`rec` を省くと最後に始めた start、書けば古い回へ送る。`chunk` で割り切れない最後の塊は短いまま。途中で回が終わっても残りを最後まで送る＝古い回の塊が捨てられることを見る。start が一度も成功していなければ何もしない）／`{"op":"partial","text":…,"rec":k?}`／`{"op":"recognized","seq":n,"text":…|null}`（n は `recognize #n`）／`{"op":"holdText","stop":k,"text":…|null}`（k は `stop #k`）／`{"op":"advance"}`／`{"op":"mic","ok":false|true}`（次からの start の返り値。`svc` は `start ja #k fail`）。**答えは `svc` に出た番号に 1 回だけ**。出ていない番号・2 回目の答えは場面を作る側が出さず、Rust の読み手は未対応でなく失敗にする
+- `svc` と `earcons` は `voice` の場面の全ステップ（答えのステップ・普通の `send` も）に空でも書き、`voice` の無い場面には書かない（既存 207 場面の不変）。`svc` は VoiceService と Scheduler を呼んだ順の文の列: `"start ja #1"`・`"stop #1"`・`"cancel"`・`"halt"`・`"trim 0"`・`"recognize #0 ja 35200 fnv=…"`・`"schedule 300 #1"`・`"unschedule #1"`。**`unschedule` は、まだ起きていない予約を実際に消したときだけ書く**（Kotlin は `cancelHoldCue` を null に戻さず古い取り消しを何度も呼ぶので、回数は契約にしない）。偽物の `modelName` は `fake-ja`・`fake-en`。`earcons` は `["START_TAP",…]`
+- 場面: VoiceSessionTest の 17 の流れ（答えを後から届ける形に直す）／EngineHostTest の音声 2（古い形の `start`・`stop`・`cue` と `voicekeys`）／Windows の F12 と Esc（離しも・`repeat` の F12）／`record:true` の版（`voice`・`voice_cmd` の出来事。古い形の `start`→`stop` も）／長押しを 2 回続けて答えを逆順で届ける／長押しの答えの前に blur・`bye`・別のつなぎへ移る／PRESSED のまま 300ms 以上たって `up`／聞き続けるモードで打っている途中の `voice cancel`（待たせた文つき）と 6 か所それぞれの待たせた文／マイクが開けない（`mic` で `ok:false`: 打っている途中に `voice down`・F12・`toggle`）／同じ答え「送って」を短い区切りではコマンド、長い区切り（2 秒超）では文として入る対（`isCandidate` は音で決まるので `gen` の長さに注意）／2 つのつなぎを行き来するでたらめな列（種固定、50 場面×40 操作。キー・`focus`・`bye`・音声の行・音・答えの順の入れ替え・`advance`・`mic` を混ぜる）
+- **既存の場面で本番の経路を守る**: 既存の host の場面のうち F12（vk 123）と `voice` の行を含まないものは、何も答えない偽の音声を付けた host でも流し、`out`・`req`・`log` が記録と同じことを Kotlin（GoldenTest）と Rust（`golden check`）の両方で確かめる。新しい記録は作らない。`golden check --socket` は `voice` の場面を流さない（または op を `Host::voice_event` に直に入れ、行数を待つ）
 - Rust は `golden_host.rs` に同じ偽物を作って流す。今の host 207・engine 373・log-json 575 は変わらない
 
 ### 4.3 本物の音声
@@ -118,8 +123,8 @@ B の理由: 借用の衝突を型で保証できる／kanade-voice が host に
 
 | # | 変える場所 | 中身 | 確かめ |
 |---|---|---|---|
-| **F1** | — | Fable: 4.2 の形（op・`svc`・答えを後から届けること）と 2 章の構造 | 直しを本文に入れてから 0 へ |
-| 0（Kotlin） | core の試験に `VoiceVectorsTest`（`gen` を含む）、desktop に `GoldenVoice.kt`、`Golden.kt`（op と欄）、`GoldenTest`、`docs/GOLDEN.md` | 4.1 と 4.2 を録る。`Ui.english` は場面の `lang` で決める | `:core:test :desktop:test` 通過。今の golden・settings の見本が `git diff` で不変 |
+| **F1**（済 2026-12-01） | — | Fable: 4.2 の形と 2 章の構造。結果は 4.2・2 章へ反映（svc の通し番号・答えの宛先・時計は `t` と `advance`・`mic`・`voice` 欄は未対応に数える・6 か所・表で持つクロージャの値） | 済 |
+| 0（Kotlin） | core の試験に `VoiceVectorsTest`（`gen` は `TestSignal`）、desktop に `GoldenVoice.kt`・`VoiceCatalogVectorsTest`、`Golden.kt`（op と欄）、`GoldenTest`、`docs/GOLDEN.md`、Rust `golden_host.rs`（`voice` 欄 → 未対応） | 4.1 と 4.2 を録る。`Ui.english` は場面の `lang` で決める | `:core:test :desktop:test` 通過。今の golden・settings の見本が `git diff` で不変 |
 | 1（脇 A、probe は済） | 新 kanade-asr（`sherpa`・`sherpa_sys`）、kanade-tool の probe を asr 経由に | 1.13.8 の C API を開く（RPATH `$ORIGIN`、onnxruntime は隣）。ReazonSpeech で wav を文字に。他の model 種（nemo・sense_voice）も | この PC と `ssh mac` で Kotlin の `voice --reazon` と同じ文字（probe では済）。**どれかの OS で通らなければ本人に「音声だけ Kotlin に残すか、フェーズ 3 を止めるか」を聞く**（decisions 849 行目） |
 | 2 | 新 kanade-voice（session 以外） | 部品 | VoiceTest 9・ContinuousSegmenterTest 8・VoiceEarconTest 1 の写しと 4.1 の全件 |
 | 3 | kanade-voice の `session`・`ui`、kanade-host の `state.rs`・`host.rs`・`voice.rs`（`voice_event`・`VoiceHost` 実装）、kanade-engine の `set_left_context`、kanade-tool の `golden_host.rs` | 2 章 | host-voice 全件一致。host 207・engine 373 不変。偽の `VoiceHost` での VoiceSession 単体（VoiceSessionTest の写し） |
@@ -143,7 +148,7 @@ B の理由: 借用の衝突を型で保証できる／kanade-voice が host に
 - 中断: 認識は止めない。`generation`・`seq` は Kotlin のまま（`TreeMap` の代わりに `BTreeMap`）。古い世代の区切りを走らせず `None` として届け番号の順を保つ案は 3b では入れない
 - 終わり方: `Host::close` は録音の停止・作業スレッドの閉じた印を立て、1 秒まで待つ。時間切れなら放置（使っているモデルを別スレッドから free しない）。Drop は印だけで待たない。close の後の `voice_event` は捨てる
 - **V1**: `VoiceService`・`Scheduler` は host の錠の中で呼ばれる。待たない（channel に積むか短い錠だけ）、呼び返さない。結果は必ず `VoiceEvent`（`Audio{rec,chunk}`・`Partial{rec,text}`・`HoldText{rec,text}`・`Segment{seq,text}`・`Timer{token}`）として後から `Host::voice_event` に入れる（Rust の錠は再入しない。偽物も同じ）
-- **V2**: 送り手は `Weak<dyn VoiceSink>`（3a の R7 と同じく輪にしない）。`Audio` を送る前に錠の外の `AtomicU32 listening` が `rec` と同じかを見て、違えば錠を取らず捨てる（Kotlin の `@Volatile listening`）
+- **V2**: 送り手は `Weak<dyn VoiceSink>`（3a の R7 と同じく輪にしない）。`listening`（錠の外の `AtomicU32`）の確かめは送り手ごとに書かず、`Host::voice_event` の入口が `Audio` のとき錠を取る前に行う（違えば錠を取らず捨てる。Kotlin の `@Volatile listening`）。golden も本物の送りスレッドも同じ入口を通る
 - **V3**: Kotlin で `stop` のあとに読む `downAt` は結果が届いた時の値を使う（新しい回が始まっていれば新しい回の値）。このくせも写し、decisions に書く（判断 (c)）
 
 `VoiceService` の形:
@@ -192,4 +197,5 @@ pub trait Scheduler: Send { fn schedule(&mut self, ms: i64, token: u64); fn canc
 - (f) 効果音は標本ごとの差 1 以内で合格／ビットで一致
 - (g) 手順 6 で mac の engine を一時的に包みに替える（本人が Mac の前にいる時だけ。3a の仮決定 (c) と同じ）
 - (h) この PC に ALSA の開発用ファイルを `.cache` に展開する（消せば戻る）／組むのは podman の中だけ
+- (j) 長押しの答えが届いたとき、Kotlin は `activate` せずに `engine.commitAll()` を呼び、その命令を録音を始めたつなぎへ送る（別のアプリで打っている途中なら打ちかけの文字が移る）。仮決定は写して decisions に書く（(c) と同じ。直すなら Kotlin と Rust を同時に直して録り直す）
 - (i) 言いよどみはデスクトップに取り付けない（Kotlin のデスクトップも使っていない）／設定を足して使う
