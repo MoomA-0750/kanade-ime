@@ -39,7 +39,7 @@ fn child_crash_hang_and_huge_alloc_are_errors() {
     let e = g.check(&ModelJob::SelfTest("hang")).unwrap_err();
     assert!(e.contains("終わらない"), "{e}");
     let e = g.check(&ModelJob::SelfTest("alloc")).unwrap_err();
-    if cfg!(target_os = "linux") {
+    if cfg!(any(target_os = "linux", windows)) {
         assert!(e.contains("確保できない"), "上限が効いていない: {e}");
     }
 }

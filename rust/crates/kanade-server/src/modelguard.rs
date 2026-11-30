@@ -72,7 +72,6 @@ impl ModelJob {
         }
     }
 
-    #[cfg(unix)]
     fn model_bytes(&self) -> u64 {
         self.files().iter().skip(1).filter_map(|p| std::fs::metadata(p).ok()).map(|m| m.len()).sum()
     }
@@ -217,6 +216,9 @@ impl ModelGuard {
             cmd.creation_flags(0x0800_0000);
         }
         let mut child = cmd.spawn().map_err(|e| format!("試し読みの子を起こせない: {e}"))?;
+        // Windows: 子を、メモリの上限つきの Job object に入れる（起こした直後に入れるので、入る前のわずかな間は上限が無い）
+        #[cfg(windows)]
+        let _job = windows_job::limit(&child, (2u64 << 30) + 4 * job.model_bytes());
         let tail = |r: Option<Box<dyn Read + Send>>| {
             std::thread::spawn(move || {
                 let mut buf = Vec::new();
@@ -315,4 +317,49 @@ pub fn run_probe(args: &[String]) -> Result<(), String> {
         _ => return Err("probe <zenz|whisper|sherpa> …".into()),
     }
     Ok(())
+}
+
+#[cfg(windows)]
+mod windows_job {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows_sys::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOB_OBJECT_LIMIT_PROCESS_MEMORY,
+    };
+
+    /// 閉じると中の子も終わる（KILL_ON_JOB_CLOSE）。子を待ち終えてから落とす
+    pub struct Job(HANDLE);
+
+    impl Drop for Job {
+        fn drop(&mut self) {
+            // SAFETY: CreateJobObjectW で得た取っ手を 1 回だけ閉じる
+            unsafe { CloseHandle(self.0) };
+        }
+    }
+
+    /// 子のプロセスのメモリ（commit）に上限を付ける。できなければ None（上限なしで続ける）
+    pub fn limit(child: &std::process::Child, bytes: u64) -> Option<Job> {
+        // SAFETY: Win32 の呼び出し。取っ手は Job が持ち、子の取っ手は child が生きている間だけ使う
+        unsafe {
+            let h = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if h.is_null() {
+                return None;
+            }
+            let job = Job(h);
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            info.ProcessMemoryLimit = bytes as usize;
+            let ok = SetInformationJobObject(
+                job.0,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const core::ffi::c_void,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            if ok == 0 || AssignProcessToJobObject(job.0, child.as_raw_handle() as HANDLE) == 0 {
+                return None;
+            }
+            Some(job)
+        }
+    }
 }

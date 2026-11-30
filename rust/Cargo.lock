@@ -522,6 +522,7 @@ dependencies = [
  "kanade-voice",
  "libc",
  "uds_windows",
+ "windows-sys",
 ]
 
 [[package]]
