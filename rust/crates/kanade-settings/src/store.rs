@@ -39,15 +39,16 @@ pub fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {
     if let Some(p) = file.parent() {
         fs::create_dir_all(p)?;
     }
+    // 同時に書く者（エンジンの保存・admin・設定の画面）と一時ファイルが重ならないよう、名前を一意にする。
+    // rename は置き換えなので、本体を消してからやり直すことはしない（同時書き込みで本体が消えるため）
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let mut tmp = file.as_os_str().to_owned();
-    tmp.push(".tmp");
+    tmp.push(format!(".tmp{}-{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     let tmp = PathBuf::from(tmp);
     fs::write(&tmp, text)?;
-    if fs::rename(&tmp, file).is_err() {
-        let _ = fs::remove_file(file);
-        fs::rename(&tmp, file)?;
-    }
-    Ok(())
+    fs::rename(&tmp, file).inspect_err(|_| {
+        let _ = fs::remove_file(&tmp);
+    })
 }
 
 fn not_kanade() -> String {

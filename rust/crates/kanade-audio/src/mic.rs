@@ -86,6 +86,10 @@ fn build<T: SizedSample + Send + 'static>(dev: &cpal::Device, cfg: StreamConfig,
             data.1.notify_one();
         },
         move |e| {
+            // 溢れ・経路の自動切り替え・優先度の拒否は続けて使える。それ以外は機器が消えたものとして閉じる
+            if matches!(e.kind(), cpal::ErrorKind::Xrun | cpal::ErrorKind::DeviceChanged | cpal::ErrorKind::RealtimeDenied) {
+                return;
+            }
             lock(&err.0).gone = Some(format!("{e}"));
             err.1.notify_one();
         },

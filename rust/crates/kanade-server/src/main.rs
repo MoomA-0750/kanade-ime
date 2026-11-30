@@ -185,6 +185,7 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     }
     // SIGINT・SIGTERM（Windows は Ctrl+C）で、学習・入力の記録を保存して終わる（Kotlin の shutdown hook）
     let (tx, rx) = std::sync::mpsc::channel::<()>();
+    let _keep_tx = tx.clone(); // 登録に失敗しても受け口が閉じて即終わりにならないように
     if let Err(e) = ctrlc::set_handler(move || {
         let _ = tx.send(());
     }) {

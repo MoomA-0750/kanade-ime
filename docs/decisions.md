@@ -1140,3 +1140,8 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 ## 2026-12-01 CR②（壊れたモデル対策のレビュー）の直しと残し
 - 直した: ONNX の長さの足し算のあふれ（15 バイトで検査が無限ループ。checked_add、試験 `onnx_length_overflow_is_an_error`）、GGUF の先行確保に上限（4096 件から育てる）、unix の子のメモリ上限の計算を saturating に、**子を起こせない・時間切れ・待てないは `model-check.tsv` に覚えない**（一時的な失敗で永久に ng になるのを防ぐ。戻し方: `modelguard.rs` の `remember` を常に true に）
 - 残した（仮決定。本人の判断待ち）: 「probe ok」の後に終わりで落ちる子は今のまま ng を覚える／検査後の差し替え（TOCTOU）と「開いています」の印／キーに inode・ctime を足す／unix の孤児の子（PR_SET_PDEATHSIG）／mmap の辞書の書き換え。時間切れを覚えないので、返らないモデルは起動のたびに 180 秒かかる（作業のスレッドの中）
+
+## 2026-12-01 CR②（音声系・3a 全体）の直し
+- 音声系: 認識した文を engine.log に書かない（文字数だけ。Kotlin の `DesktopVoice` は書いているが Rust は違える。Kotlin も合わせるかは本人の判断）／マイクを開いた行から機器名を落とす／cpal の Xrun・DeviceChanged・RealtimeDenied では録音を閉じない／`pending` が送れなかったとき数えていない仕事を引かない
+- 3a 全体: `write_atomic` の一時名を一意にし、本体を消してからやり直す退路をやめた（同時書き込みで設定が消える）／`DesktopApp` に `save_lock`（save と apply を 1 つずつ。Kotlin の `@Synchronized` の写し漏れ）／accept の誤りで受け付けを止めない（100ms 待って続ける）／ctrlc の登録に失敗しても即終わらない／macOS のキャッシュを `~/Library/Caches/Kanade` に（Kotlin と合わせた。旧い直下の展開物は残る）／辞書の展開に失敗したら `.part` を消す／zenz の作業の panic で `running` が残らないよう `catch_unwind`
+- 残した（本人の判断待ち）: 読めない設定ファイルを、日本語オン/オフの保存で古いメモリの設定で上書きする（Kotlin 由来。読めない間は書かない／`last_japanese` の行だけ差し替え／`.bak` のどれか）／設定の画面（C#・GTK）の一時名も一意にするか／`trim` が聞き続けるモードで頭の 100ms×(まとめた数−1) を欠く（送りのスレッドで塊ごとに錠→届ける形にする案。golden に出ない）／Windows で終わるときの時間切れの扱い／本番でも `KANADE_VOICE_*WAV` を読む

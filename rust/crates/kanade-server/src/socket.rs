@@ -222,7 +222,15 @@ impl SocketServer {
         let (host, log, ids) = (self.host.clone(), self.log.clone(), self.ids.clone());
         std::thread::Builder::new().name(name.into()).spawn(move || {
             for conn in listener.incoming() {
-                let Ok(stream) = conn else { break };
+                let stream = match conn {
+                    Ok(s) => s,
+                    Err(e) => {
+                        // EMFILE などの一時的な誤りで受け付けを止めない（止めると口は開いたまま返事が来なくなる）
+                        log(&format!("accept に失敗: {e}"));
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                        continue;
+                    }
+                };
                 let id = ids.fetch_add(1, Ordering::SeqCst) + 1;
                 spawn_client(id, admin, stream, host.clone(), log.clone());
             }

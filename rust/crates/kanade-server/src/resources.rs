@@ -36,7 +36,7 @@ pub fn default_cache_dir() -> PathBuf {
     }
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
     if cfg!(target_os = "macos") {
-        return home.join("Library/Caches");
+        return home.join("Library/Caches/Kanade");
     }
     std::env::var_os("XDG_CACHE_HOME").filter(|s| !s.is_empty()).map_or_else(|| home.join(".cache"), PathBuf::from).join("kanade")
 }
@@ -125,13 +125,18 @@ impl Resources {
             fs::create_dir_all(&self.cache)?;
             // 展開の途中のファイルを読まれないよう、一時ファイルに書いて置き換える（プロセスごとに名前を替える）
             let tmp = self.cache.join(format!("{name}.part{}", std::process::id()));
-            {
+            let done = (|| -> io::Result<()> {
                 let mut input = flate2::read::GzDecoder::new(io::BufReader::with_capacity(1 << 16, fs::File::open(&gz)?));
                 let mut w = io::BufWriter::with_capacity(1 << 16, fs::File::create(&tmp)?);
                 io::copy(&mut input, &mut w)?;
                 io::Write::flush(&mut w)?;
+                drop(w);
+                fs::rename(&tmp, &out)
+            })();
+            if let Err(e) = done {
+                let _ = fs::remove_file(&tmp);
+                return Err(e);
             }
-            fs::rename(&tmp, &out)?;
         }
         Ok(out)
     }

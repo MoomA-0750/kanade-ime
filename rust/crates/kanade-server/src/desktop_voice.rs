@@ -476,10 +476,11 @@ struct DesktopService {
 
 impl DesktopService {
     fn queue(&self, job: Job) {
-        if matches!(job, Job::Hold { .. } | Job::Segment { .. } | Job::Answer(_)) {
+        let counted = matches!(job, Job::Hold { .. } | Job::Segment { .. } | Job::Answer(_));
+        if counted {
             self.sh.pending.fetch_add(1, Ordering::SeqCst);
         }
-        if self.job_tx.send(job).is_err() {
+        if self.job_tx.send(job).is_err() && counted {
             self.sh.pending.fetch_sub(1, Ordering::SeqCst);
         }
     }
@@ -895,7 +896,8 @@ fn transcribe(sh: &Shared, english: bool, pcm: &[f32], what: &str) -> Option<Str
         "{model} {what}{}秒 -> {}ms {}",
         pcm.len() as f32 / SAMPLE_RATE as f32,
         started.elapsed().as_millis(),
-        text.as_deref().unwrap_or("（なし）")
+        // 認識した文はログに残さない（個人の内容）。長さだけ
+        text.as_deref().map_or("（なし）".to_string(), |s| format!("{}文字", s.chars().count()))
     ));
     text
 }

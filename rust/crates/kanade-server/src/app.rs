@@ -38,6 +38,8 @@ pub struct DesktopApp {
     settings: Arc<Mutex<DesktopSettings>>,
     /// 入力の記録の書き手（設定の input_log がオンのあいだだけ）。付け外しと保存を 1 つずつ行う錠を兼ねる
     log_writer: Mutex<Option<Arc<InputLogWriter>>>,
+    /// `save` と `apply` を 1 つずつ行う錠（見張り・admin・終わりが同時に書いて古い内容が勝たないように）
+    save_lock: Mutex<()>,
     /// 設定の画面を開く実行ファイル（`KANADE_SETTINGS`）。無ければファイルをエディタで開く
     settings_exe: Option<PathBuf>,
     /// 音声（付けていなければ設定の音声の欄は host の分だけ入れる）
@@ -58,6 +60,7 @@ impl DesktopApp {
             known: Mutex::new(Vec::new()),
             settings: Arc::new(Mutex::new(DesktopSettings::default())),
             log_writer: Mutex::new(None),
+            save_lock: Mutex::new(()),
             settings_exe: std::env::var_os("KANADE_SETTINGS").map(PathBuf::from),
             voice: Mutex::new(None),
             earcons: Mutex::new(None),
@@ -132,6 +135,7 @@ impl DesktopApp {
     /// 設定・辞書を読んでエンジンに入れる。学習は最初の 1 回だけファイルから読む（あとはエンジンが持つものを保存する）。
     /// 設定が読めなければ（`\u` の形が壊れているなど）今のまま。読み直す目印は進める（直すまで繰り返さない）
     pub fn apply(&self, first: bool) {
+        let _g = lock(&self.save_lock);
         *lock(&self.known) = self.store.version();
         let s = match self.store.load_settings() {
             Ok(s) => s,
@@ -241,6 +245,7 @@ impl DesktopApp {
 
     /// 学習と、前回の日本語のオン/オフを保存する（変わったときだけ）。入力の記録の溜まりも書く
     pub fn save(&self) {
+        let _g = lock(&self.save_lock);
         let learning = if self.source.take_learning_changed() { self.source.learning_text() } else { None };
         self.host.save_input_log();
         if let Some(l) = learning {

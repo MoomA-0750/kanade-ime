@@ -1,6 +1,11 @@
 # 引き継ぎ（今の状態、2026-12-01・3b 手順 5 まで・壊れたモデル／辞書で落ちない作り（3'''''）まで commit 済み。残りは手順 6。push は本人の了承待ち）
 
-## 今回の区切り（push 前レビューの直し。2026-11-30）
+## CR②（push 前レビュー 2 回目。2026-12-01）
+- change-reviewer 3 本（音声系・壊れたモデル対策・3a 全体）の指摘を直した（bbd7a66 と次の commit）。直したものと**残したもの（本人の判断待ち）**は decisions.md 2026-12-01 の「CR②」2 節。重いのは ONNX の長さのあふれ（無限ループ）・設定の同時書き込みで消える・save の錠・認識した文を engine.log に書く、の 4 つで、すべて直した
+- 確かめ: `cargo test --workspace`（辞書つき）合格（`kanade-host --test worker` の嵐の試験が、clippy と同時に走らせたときだけ 2 秒の待ちで 1 回落ちた。単独は 3 回合格＝負荷による揺れ）・clippy 無警告。audio feature 付きの再ビルドは ALSA の開発用ファイルが無く未実施（mic.rs の cpal::ErrorKind の分岐のみ。`scripts/alsa-dev-prepare.sh` で確かめる）
+- **次**: push は本人の了承待ち。了承が出たら push。手順 6（Mac の前）→ 手順 7
+
+## 前の区切り（push 前レビューの直し。2026-11-30）
 本人の指示: push 前の独立レビュー（origin/main..HEAD の 53 commit）の指摘を直す。**push はしない**（直して commit したら止まる。了承は取りまとめ役が伝える）。
 - 1（de03754）入力欄の種類 `plain`（秘密の印が無いだけ）を足し、そこでは日本語オフの語（direct）を記録しない。fcitx5・macOS は秘密でなければ plain、Windows は文の InputScope があるときだけ normal。normal の欄でも捨てた鍵に見える語が `switch` の `before` に残っていたのも直した。場面 `log-plain-direct`（hunter22・小文字だけ）
 - 2（e47e299）Kotlin の `GoldenTest` も辞書が無ければ失敗（78 場面）。辞書の用意は docs/BUILD.md「共通試験の辞書」

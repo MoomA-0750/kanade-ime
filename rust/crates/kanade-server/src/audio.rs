@@ -36,7 +36,7 @@ impl AudioSource for CpalSource {
 impl AudioInput for CpalInput {
     fn open(&mut self) -> Result<Box<dyn AudioSource>, String> {
         let m = MicStream::open()?;
-        (self.log)(&format!("マイクを開いた: {}（{}Hz・{}ch）", m.device_name, m.device_rate, m.channels));
+        (self.log)(&format!("マイクを開いた（{}Hz・{}ch）", m.device_rate, m.channels));
         Ok(Box::new(CpalSource(m)))
     }
 }

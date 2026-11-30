@@ -331,7 +331,14 @@ impl Worker<'_> {
                 self.finish(false);
                 continue;
             }
-            let res = self.work(m.as_mut(), &job.cmd);
+            // 作業が panic しても running が残って並べ替えが永久に止まらないようにする
+            let res = match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.work(m.as_mut(), &job.cmd))) {
+                Ok(r) => r,
+                Err(_) => {
+                    (self.cfg.log)("zenz の作業が落ちた（この依頼は捨てて続ける）");
+                    Ok(None)
+                }
+            };
             self.finish(res == Err(LmError::Interrupted));
             match res {
                 Ok(Some(ranked)) => {
