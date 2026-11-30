@@ -31,12 +31,14 @@ fn guard(dir: &std::path::Path) -> (ModelGuard, Arc<Mutex<Vec<String>>>) {
 #[test]
 fn child_crash_hang_and_huge_alloc_are_errors() {
     let t = tmp("self");
+    // 子の起動は、初めての実行ファイルだと Windows（Defender の走査）で数秒かかることがあるので、返らない子の確かめ以外は長めに待つ
     let (g, _) = guard(&t.0);
-    let g = g.with_timeout(Duration::from_secs(3));
-    assert!(g.check(&ModelJob::SelfTest("ok")).is_ok());
+    let g = g.with_timeout(Duration::from_secs(60));
+    g.check(&ModelJob::SelfTest("ok")).expect("ok の子");
     let e = g.check(&ModelJob::SelfTest("abort")).unwrap_err();
     assert!(e.contains("試し読みで失敗"), "{e}");
-    let e = g.check(&ModelJob::SelfTest("hang")).unwrap_err();
+    let (short, _) = guard(&t.0);
+    let e = short.with_timeout(Duration::from_secs(3)).check(&ModelJob::SelfTest("hang")).unwrap_err();
     assert!(e.contains("終わらない"), "{e}");
     let e = g.check(&ModelJob::SelfTest("alloc")).unwrap_err();
     if cfg!(any(target_os = "linux", windows)) {

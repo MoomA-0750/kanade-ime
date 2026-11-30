@@ -12,18 +12,47 @@ use std::path::Path;
 
 pub type Result<T> = std::result::Result<T, String>;
 
-/// ファイルを頭から順に読む（読んだ位置と全体の長さを持ち、長さを超えて読まない）
-struct Src {
-    r: BufReader<File>,
+enum Input<'a> {
+    File(BufReader<File>),
+    Mem(std::io::Cursor<&'a [u8]>),
+}
+
+/// ファイル（かメモリ上のバイト列）を頭から順に読む（読んだ位置と全体の長さを持ち、長さを超えて読まない）
+struct Src<'a> {
+    r: Input<'a>,
     pos: u64,
     len: u64,
 }
 
-impl Src {
-    fn open(path: &Path) -> Result<Src> {
+impl<'a> Src<'a> {
+    fn open(path: &Path) -> Result<Src<'a>> {
         let f = File::open(path).map_err(|e| format!("{} を開けない: {e}", path.display()))?;
         let len = f.metadata().map_err(|e| e.to_string())?.len();
-        Ok(Src { r: BufReader::with_capacity(1 << 16, f), pos: 0, len })
+        Ok(Src { r: Input::File(BufReader::with_capacity(1 << 16, f)), pos: 0, len })
+    }
+
+    fn bytes_of(b: &'a [u8]) -> Src<'a> {
+        Src { r: Input::Mem(std::io::Cursor::new(b)), pos: 0, len: b.len() as u64 }
+    }
+
+    fn read_exact(&mut self, buf: &mut [u8]) -> Result<()> {
+        match &mut self.r {
+            Input::File(r) => r.read_exact(buf),
+            Input::Mem(r) => r.read_exact(buf),
+        }
+        .map_err(|e| e.to_string())
+    }
+
+    fn seek_to(&mut self, to: SeekFrom) -> Result<()> {
+        match &mut self.r {
+            // 近くへ飛ぶときに読んだ分を捨てない
+            Input::File(r) => match to {
+                SeekFrom::Current(n) => r.seek_relative(n),
+                _ => r.seek(to).map(|_| ()),
+            },
+            Input::Mem(r) => r.seek(to).map(|_| ()),
+        }
+        .map_err(|e| e.to_string())
     }
 
     fn left(&self) -> u64 {
@@ -35,7 +64,7 @@ impl Src {
             return Err(format!("途中で切れている（{} バイト目）", self.pos));
         }
         let mut b = [0u8; N];
-        self.r.read_exact(&mut b).map_err(|e| e.to_string())?;
+        self.read_exact(&mut b)?;
         self.pos += N as u64;
         Ok(b)
     }
@@ -58,7 +87,7 @@ impl Src {
             return Err(format!("長さ {n} が残り {} を超える（{} バイト目）", self.left(), self.pos));
         }
         let mut v = vec![0u8; n as usize];
-        self.r.read_exact(&mut v).map_err(|e| e.to_string())?;
+        self.read_exact(&mut v)?;
         self.pos += n;
         Ok(v)
     }
@@ -67,7 +96,7 @@ impl Src {
         if n > self.left() {
             return Err(format!("長さ {n} が残り {} を超える（{} バイト目）", self.left(), self.pos));
         }
-        self.r.seek_relative(n as i64).map_err(|e| e.to_string())?;
+        self.seek_to(SeekFrom::Current(n as i64))?;
         self.pos += n;
         Ok(())
     }
@@ -76,7 +105,7 @@ impl Src {
         if to > self.len {
             return Err(format!("位置 {to} がファイルの外"));
         }
-        self.r.seek(SeekFrom::Start(to)).map_err(|e| e.to_string())?;
+        self.seek_to(SeekFrom::Start(to))?;
         self.pos = to;
         Ok(())
     }
@@ -145,7 +174,15 @@ const GGUF_MAX_DIMS: u32 = 4;
 /// GGUF（zenz.gguf）: 頭（"GGUF"・版 2/3）・鍵と値・テンソルの表を全部読み、各テンソルが（型の大きさから）ファイルに収まるか、
 /// 位置が揃えの倍数か、語彙（`tokenizer.ggml.tokens`）に同じ語が 2 つ無いか（llama.cpp はこれで abort する）を確かめる
 pub fn check_gguf(path: &Path) -> Result<()> {
-    let mut s = Src::open(path)?;
+    gguf(&mut Src::open(path)?)
+}
+
+/// [`check_gguf`] のメモリ上のバイト列版
+pub fn check_gguf_bytes(b: &[u8]) -> Result<()> {
+    gguf(&mut Src::bytes_of(b))
+}
+
+fn gguf(s: &mut Src) -> Result<()> {
     if &s.bytes::<4>()? != b"GGUF" {
         return Err("GGUF ではない".into());
     }
@@ -161,7 +198,7 @@ pub fn check_gguf(path: &Path) -> Result<()> {
     }
     let mut alignment = 32u64;
     for _ in 0..n_kv {
-        let key = gguf_string(&mut s)?;
+        let key = gguf_string(s)?;
         let ty = s.u32()?;
         if key == b"general.alignment" {
             if ty != 4 {
@@ -181,18 +218,18 @@ pub fn check_gguf(path: &Path) -> Result<()> {
             }
             let mut seen = HashSet::with_capacity(n as usize);
             for i in 0..n {
-                if !seen.insert(gguf_string(&mut s)?) {
+                if !seen.insert(gguf_string(s)?) {
                     return Err(format!("語彙の {i} 番が前の語と同じ"));
                 }
             }
         } else {
-            gguf_value(&mut s, ty, 0)?;
+            gguf_value(s, ty, 0)?;
         }
     }
     let mut infos = Vec::with_capacity(n_tensors as usize);
     let mut names = HashSet::new();
     for _ in 0..n_tensors {
-        let name = gguf_string(&mut s)?;
+        let name = gguf_string(s)?;
         let n_dims = s.u32()?;
         if n_dims > GGUF_MAX_DIMS {
             return Err(format!("テンソルの次元 {n_dims} が多すぎる"));
@@ -226,13 +263,13 @@ pub fn check_gguf(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn gguf_string(s: &mut Src) -> Result<Vec<u8>> {
+fn gguf_string(s: &mut Src<'_>) -> Result<Vec<u8>> {
     let n = s.u64()?;
     s.vec(n)
 }
 
 /// 値を読み飛ばす（型 9 の並びは入れ子を 2 段まで）
-fn gguf_value(s: &mut Src, ty: u32, depth: u32) -> Result<()> {
+fn gguf_value(s: &mut Src<'_>, ty: u32, depth: u32) -> Result<()> {
     let fixed = match ty {
         0 | 1 | 7 => 1,
         2 | 3 => 2,
@@ -275,7 +312,15 @@ fn gguf_value(s: &mut Src, ty: u32, depth: u32) -> Result<()> {
 /// whisper.cpp の ggml（.bin）: 頭の寸法・mel の表・語彙・テンソルを最後まで歩き、テンソルの終わりがファイルの終わりと一致するか、
 /// 頭の寸法（whisper.cpp はこれで先に確保する）が実際のテンソルの形と合うか（層の数・幅・語彙・文脈の長さ）を確かめる
 pub fn check_whisper(path: &Path) -> Result<()> {
-    let mut s = Src::open(path)?;
+    whisper(&mut Src::open(path)?)
+}
+
+/// [`check_whisper`] のメモリ上のバイト列版
+pub fn check_whisper_bytes(b: &[u8]) -> Result<()> {
+    whisper(&mut Src::bytes_of(b))
+}
+
+fn whisper(s: &mut Src) -> Result<()> {
     if s.u32()? != 0x6767_6d6c {
         return Err("whisper の ggml ではない".into());
     }
@@ -368,10 +413,18 @@ pub fn check_whisper(path: &Path) -> Result<()> {
 /// graph と opset_import があるかを確かめる（途中で切れたもの・頭の壊れたものを見つける。重みの中身は見ない。
 /// 最後の欄の境目でちょうど切れたもの（opset_import より後の metadata_props など）は見つけられない）
 pub fn check_onnx(path: &Path) -> Result<()> {
-    let mut s = Src::open(path)?;
+    onnx(&mut Src::open(path)?)
+}
+
+/// [`check_onnx`] のメモリ上のバイト列版
+pub fn check_onnx_bytes(b: &[u8]) -> Result<()> {
+    onnx(&mut Src::bytes_of(b))
+}
+
+fn onnx(s: &mut Src) -> Result<()> {
     let end = s.len;
     let (mut graph, mut opset) = (None, false);
-    proto_fields(&mut s, end, |s, field, wire, len| {
+    proto_fields(s, end, |s, field, wire, len| {
         match (field, wire) {
             (7, 2) => graph = Some((s.pos, len)),
             (8, 2) => opset = true,
@@ -386,7 +439,7 @@ pub fn check_onnx(path: &Path) -> Result<()> {
     }
     s.seek(at)?;
     let mut nodes = 0u64;
-    proto_fields(&mut s, at + len, |_, field, wire, _| {
+    proto_fields(s, at + len, |_, field, wire, _| {
         if field == 1 && wire == 2 {
             nodes += 1;
         }
@@ -398,7 +451,7 @@ pub fn check_onnx(path: &Path) -> Result<()> {
     Ok(())
 }
 
-fn varint(s: &mut Src) -> Result<u64> {
+fn varint(s: &mut Src<'_>) -> Result<u64> {
     let mut v = 0u64;
     for i in 0..10 {
         let b = s.u8()?;
@@ -411,7 +464,7 @@ fn varint(s: &mut Src) -> Result<u64> {
 }
 
 /// `end` まで欄を歩く（各欄で `f(src, 欄の番号, 型, 長さ)` を呼んだ後、中身を読み飛ばす）
-fn proto_fields(s: &mut Src, end: u64, mut f: impl FnMut(&mut Src, u64, u64, u64) -> Result<()>) -> Result<()> {
+fn proto_fields(s: &mut Src<'_>, end: u64, mut f: impl FnMut(&mut Src<'_>, u64, u64, u64) -> Result<()>) -> Result<()> {
     if end > s.len {
         return Err("欄がファイルの外まで続く".into());
     }

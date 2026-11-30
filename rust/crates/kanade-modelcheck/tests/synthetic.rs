@@ -114,15 +114,12 @@ fn onnx() -> Vec<u8> {
     d
 }
 
-fn mutate_never_panics(name: &str, good: &[u8], check: fn(&Path) -> Result<()>) {
-    let t = tmp(name);
-    let p = t.0.join(name);
-    std::fs::write(&p, good).unwrap();
-    check(&p).unwrap_or_else(|e| panic!("正しい {name} が通らない: {e}"));
+/// メモリ上で確かめる（ファイルに書かないので Windows でも速い）。ファイルの口は本物のモデルの試験（real.rs）と下の試験が通す
+fn mutate_never_panics(name: &str, good: &[u8], check: fn(&[u8]) -> Result<()>) {
+    check(good).unwrap_or_else(|e| panic!("正しい {name} が通らない: {e}"));
     // どこで切っても誤り
     for n in 0..good.len() {
-        std::fs::write(&p, &good[..n]).unwrap();
-        assert!(check(&p).is_err(), "{name} を {n} バイトで切ったのに通った");
+        assert!(check(&good[..n]).is_err(), "{name} を {n} バイトで切ったのに通った");
     }
     // どのバイトを書き換えても panic しない
     let mut seed = 0x2545_F491_4F6C_DD1Du64;
@@ -133,14 +130,29 @@ fn mutate_never_panics(name: &str, good: &[u8], check: fn(&Path) -> Result<()>) 
         let mut b = good.to_vec();
         let i = seed as usize % b.len();
         b[i] = (seed >> 32) as u8;
-        std::fs::write(&p, &b).unwrap();
-        let _ = check(&p);
+        let _ = check(&b);
+    }
+}
+
+#[test]
+fn file_and_bytes_agree() {
+    let t = tmp("file");
+    for (name, b, file, bytes) in [
+        ("m.gguf", gguf(&[b"a", b"b", b"c"]), check_gguf as fn(&Path) -> Result<()>, check_gguf_bytes as fn(&[u8]) -> Result<()>),
+        ("m.bin", whisper(4), check_whisper, check_whisper_bytes),
+        ("m.onnx", onnx(), check_onnx, check_onnx_bytes),
+    ] {
+        let p = t.0.join(name);
+        for cut in [b.len(), b.len() / 2] {
+            std::fs::write(&p, &b[..cut]).unwrap();
+            assert_eq!(file(&p).is_ok(), bytes(&b[..cut]).is_ok(), "{name} {cut}");
+        }
     }
 }
 
 #[test]
 fn gguf_truncation_and_mutation() {
-    mutate_never_panics("m.gguf", &gguf(&[b"a", b"b", b"c"]), check_gguf);
+    mutate_never_panics("m.gguf", &gguf(&[b"a", b"b", b"c"]), check_gguf_bytes);
 }
 
 #[test]
@@ -154,7 +166,7 @@ fn gguf_duplicate_tokens_are_rejected() {
 
 #[test]
 fn whisper_truncation_and_mutation() {
-    mutate_never_panics("m.bin", &whisper(4), check_whisper);
+    mutate_never_panics("m.bin", &whisper(4), check_whisper_bytes);
 }
 
 #[test]
@@ -170,7 +182,7 @@ fn whisper_header_not_matching_tensors_is_rejected() {
 
 #[test]
 fn onnx_truncation_and_mutation() {
-    mutate_never_panics("m.onnx", &onnx(), check_onnx);
+    mutate_never_panics("m.onnx", &onnx(), check_onnx_bytes);
 }
 
 #[test]
