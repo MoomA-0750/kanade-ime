@@ -458,7 +458,7 @@ fn mic_lost_during_recording_returns_state_to_off() {
 #[test]
 fn start_while_recording_continues_previous_take() {
     use kanade_server::voice::VoiceSink;
-    use kanade_voice::session::{VoiceEvent, VoiceService};
+    use kanade_voice::session::VoiceEvent;
     struct Sink(Mutex<Vec<VoiceEvent>>);
     impl VoiceSink for Sink {
         fn voice_event(&self, ev: VoiceEvent) {
