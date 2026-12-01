@@ -126,10 +126,15 @@ impl FinalRecognizer for FakeRec {
 struct FakeSlots {
     rec: FakeRec,
     loaded: bool,
+    /// 読んでいない状態から読んだ回数
+    loads: Arc<AtomicU32>,
 }
 
 impl Slots for FakeSlots {
     fn get(&mut self, _english: bool, _chosen: VoiceFinal) -> Option<&mut dyn FinalRecognizer> {
+        if !self.loaded {
+            self.loads.fetch_add(1, Ordering::SeqCst);
+        }
         self.loaded = true;
         Some(&mut self.rec)
     }
@@ -208,7 +213,7 @@ impl Rig {
         let l = log.clone();
         let parts = VoiceParts {
             input: Box::new(mic.clone()),
-            slots: Box::new(FakeSlots { rec, loaded: false }),
+            slots: Box::new(FakeSlots { rec, loaded: false, loads: Arc::default() }),
             partial: Box::new(NoPartial),
             log: Arc::new(move |s: &str| lock(&l).push(s.to_string())),
             data: std::env::temp_dir(),
@@ -472,7 +477,7 @@ fn start_while_recording_continues_previous_take() {
     let l = log.clone();
     let parts = VoiceParts {
         input: Box::new(mic.clone()),
-        slots: Box::new(FakeSlots { rec: rec(0), loaded: false }),
+        slots: Box::new(FakeSlots { rec: rec(0), loaded: false, loads: Arc::default() }),
         partial: Box::new(NoPartial),
         log: Arc::new(move |s: &str| lock(&l).push(s.to_string())),
         data: std::env::temp_dir(),
@@ -505,4 +510,87 @@ fn idle_model_is_unloaded_after_configured_time() {
     assert!(r.settle(Duration::from_secs(3)));
     assert!(wait_until(Duration::from_secs(5), || lock(&r.log).iter().any(|l| l.contains("音声のモデルを放した"))), "{:?}", lock(&r.log));
     assert!(r.close() < Duration::from_millis(1100));
+}
+
+/// VoiceService を直に呼ぶ試験の組み立て（session を通らない競りの形を作る）
+type Events = Arc<Mutex<Vec<kanade_voice::session::VoiceEvent>>>;
+struct Direct {
+    events: Events,
+    voice: DesktopVoice,
+    service: Box<dyn kanade_voice::session::VoiceService>,
+    log: Arc<Mutex<Vec<String>>>,
+    _keep: (Arc<dyn kanade_server::voice::VoiceSink>, Box<dyn kanade_voice::session::Scheduler>),
+}
+fn direct(mic: &Mic, config: VoiceConfig, loads: Arc<AtomicU32>) -> Direct {
+    use kanade_server::voice::VoiceSink;
+    use kanade_voice::session::VoiceEvent;
+    struct Sink(Events);
+    impl VoiceSink for Sink {
+        fn voice_event(&self, ev: VoiceEvent) {
+            lock(&self.0).push(ev);
+        }
+    }
+    let events: Events = Arc::default();
+    let sink: Arc<dyn VoiceSink> = Arc::new(Sink(events.clone()));
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let l = log.clone();
+    let parts = VoiceParts {
+        input: Box::new(mic.clone()),
+        slots: Box::new(FakeSlots { rec: rec(0), loaded: false, loads }),
+        partial: Box::new(NoPartial),
+        log: Arc::new(move |s: &str| lock(&l).push(s.to_string())),
+        data: std::env::temp_dir(),
+        config,
+        hold_wav: None,
+    };
+    let (voice, service, sched) = DesktopVoice::start(Arc::downgrade(&sink), parts).unwrap();
+    Direct { events, voice, service, log, _keep: (sink, sched) }
+}
+
+/// 機器が消えた回を、送りのスレッドが片付けた後で止めても（離すのと消えるのが重なった形）、答えは 1 回届く（空の答え。V4）
+#[test]
+fn stop_after_mic_lost_still_answers_once() {
+    use kanade_voice::session::VoiceEvent;
+    let mic = Mic::new(speech(), Duration::from_millis(2));
+    mic.gone_after.store(50, Ordering::SeqCst);
+    let Direct { events, voice, mut service, log, _keep } =
+        direct(&mic, VoiceConfig { spoken_punctuation: false, ..VoiceConfig::default() }, Arc::default());
+    assert!(service.start(false, 1));
+    assert!(wait_until(Duration::from_secs(3), || lock(&events).iter().any(|e| matches!(e, VoiceEvent::Lost { rec: 1 }))), "{:?}", lock(&log));
+    service.stop(1);
+    assert!(
+        wait_until(Duration::from_secs(3), || lock(&events).iter().any(|e| matches!(e, VoiceEvent::HoldText { rec: 1, text: None }))),
+        "答えが来ない: {:?}",
+        lock(&log)
+    );
+    assert!(wait_until(Duration::from_secs(2), || voice.pending() == 0), "pending={}", voice.pending());
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(lock(&events).iter().filter(|e| matches!(e, VoiceEvent::HoldText { .. })).count(), 1);
+    assert!(voice.close(Instant::now() + Duration::from_secs(1)));
+}
+
+/// 止めてから認識の仕事を積むまでの間（録音のスレッドが閉じるのを待つ間）に、確定のモデルを放して読み直さない
+#[test]
+fn model_is_not_unloaded_between_stop_and_recognition() {
+    use kanade_voice::session::VoiceEvent;
+    // 1 塊ごとに 400ms 待つマイク: 止めてから録音のスレッドが閉じるまで最大 400ms かかる（作業のスレッドの待ち 200ms より長い）
+    let mic = Mic::new(speech(), Duration::from_millis(400));
+    let loads = Arc::new(AtomicU32::new(0));
+    let config = VoiceConfig { spoken_punctuation: false, unload_after: Some(Duration::from_millis(1)), ..VoiceConfig::default() };
+    let Direct { events, voice, mut service, log, _keep } = direct(&mic, config, loads.clone());
+    for rec in 1..=3 {
+        assert!(service.start(false, rec));
+        std::thread::sleep(Duration::from_millis(900));
+        service.stop(rec);
+        assert!(
+            wait_until(Duration::from_secs(5), || lock(&events).iter().any(|e| matches!(e, VoiceEvent::HoldText { rec: r, .. } if *r == rec))),
+            "{:?}",
+            lock(&log)
+        );
+        assert!(wait_until(Duration::from_secs(3), || voice.pending() == 0));
+        assert_eq!(loads.load(Ordering::SeqCst), rec, "回 {rec}: 録音を始めた先読みの 1 回だけ読む（{:?}）", lock(&log));
+        // 次の回の前に放されるのを待つ（使わない時間 1ms）
+        assert!(wait_until(Duration::from_secs(2), || lock(&log).iter().filter(|l| l.contains("音声のモデルを放した")).count() as u32 == rec));
+    }
+    assert!(voice.close(Instant::now() + Duration::from_secs(1)));
 }

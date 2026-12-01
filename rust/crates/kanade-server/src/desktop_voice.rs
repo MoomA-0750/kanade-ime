@@ -33,7 +33,6 @@ pub const PARTIAL_INTERVAL: Duration = Duration::from_millis(600);
 pub const PARTIAL_MAX_SAMPLES: usize = SAMPLE_RATE as usize * 30;
 /// 録音を始めるとき、マイクが開くのを host の錠の中で待つ上限（F2 の問 2）
 pub const OPEN_WAIT: Duration = Duration::from_secs(1);
-/// 最後の仕事からこれだけ使わなければ確定のモデルを放す（録音していない時だけ。V7）
 /// 確定のモデルを使わなくなってから放すまでの既定（秒）。60 秒: 読み直しは whisper-small で約 0.3 秒・kotoba で約 0.9 秒
 /// （ページが温かいとき）で、録音を始めたときの先読み（`Job::Preload`）が話している間に済ませるので、短くしても待たされにくい。
 /// 放すと常駐が small で約 190MB・kotoba で約 540MB 減る。`KANADE_VOICE_UNLOAD_SECONDS` で替えられる（0 なら放さない）
@@ -292,6 +291,9 @@ struct Shared {
     closed: AtomicBool,
     /// 録音している回（0 は録音なし。`start` が成功したら入れ、`stop`・`cancel`・`halt` で 0。V5 の保険）
     active_rec: AtomicU32,
+    /// 録音中の start で回の番号を付け替えるとき（`Rec::id` と `active_rec` の 2 つ）を、見る側と取り合う錠。
+    /// 見る側は食い違いを見たときだけこの錠の中で見直す（付け替えの途中を「別の回」と取り違えない）
+    renumber: Mutex<()>,
     /// 録音のスレッドが `open` の中にいる（前の回が返っていない間の `start` は待たずに false）
     in_open: AtomicBool,
     config: RwLock<VoiceConfig>,
@@ -308,6 +310,15 @@ struct Shared {
 }
 
 impl Shared {
+    /// この回が今録音している回か（付け替えの途中なら終わるのを待って見直す）
+    fn is_active(&self, rec: &Rec) -> bool {
+        if self.active_rec.load(Ordering::SeqCst) == rec.id() {
+            return true;
+        }
+        let _g = lock(&self.renumber);
+        self.active_rec.load(Ordering::SeqCst) == rec.id()
+    }
+
     fn deliver(&self, ev: VoiceEvent) {
         if self.closed.load(Ordering::SeqCst) {
             return;
@@ -370,6 +381,7 @@ impl DesktopVoice {
             sink,
             closed: AtomicBool::new(false),
             active_rec: AtomicU32::new(0),
+            renumber: Mutex::new(()),
             in_open: AtomicBool::new(false),
             config: RwLock::new(config),
             slots: Mutex::new(slots),
@@ -523,8 +535,11 @@ impl VoiceService for DesktopService {
         }
         // Kotlin と同じく、録音中の start は前の回を続ける（英語かどうかも前のまま）。回の番号だけ付け替える（session は録音中に呼ばない）
         if let Some(r) = self.current.clone().filter(|r| !r.ended()) {
-            r.id.store(rec, Ordering::SeqCst);
-            self.sh.active_rec.store(rec, Ordering::SeqCst);
+            {
+                let _g = lock(&self.sh.renumber);
+                r.id.store(rec, Ordering::SeqCst);
+                self.sh.active_rec.store(rec, Ordering::SeqCst);
+            }
             (self.sh.log)("録音中に次の録音を始めた（前の回を続ける）");
             return true;
         }
@@ -702,7 +717,9 @@ fn record_loop(sh: &Shared, mut input: Box<dyn AudioInput>, rx: Receiver<RecCmd>
                 close(&mut cur);
             }
             Err(_) => {
+                // 機器が消えたのと同じ扱い（送りのスレッドが host に知らせて片付ける。立てないと送りのスレッドが空回りする）
                 (sh.log)("録音の読み込みで落ちた");
+                rec.lost.store(true, Ordering::SeqCst);
                 close(&mut cur);
             }
         }
@@ -715,6 +732,22 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
     let mut waiting: VecDeque<Arc<Rec>> = VecDeque::new();
     // 回を始める前に届いた Finish（ふつうは無い）
     let mut finished: HashMap<u32, bool> = HashMap::new();
+    // 機器が消えて片付けた回（後から届く Finish を受けるため）。Finish が来たら消す
+    let mut lost: VecDeque<u32> = VecDeque::new();
+    // Finish を受ける。機器が消えて片付けた回あてなら、止めた（deliver）ときだけ空の答えを返す（答えは必ず 1 回。V4）
+    let on_finish = |finished: &mut HashMap<u32, bool>, lost: &mut VecDeque<u32>, id: u32, deliver: bool| {
+        if let Some(i) = lost.iter().position(|&l| l == id) {
+            lost.remove(i);
+            if deliver {
+                sh.pending.fetch_add(1, Ordering::SeqCst);
+                if job_tx.send(Job::Answer(VoiceEvent::HoldText { rec: id, text: None })).is_err() {
+                    sh.pending.fetch_sub(1, Ordering::SeqCst);
+                }
+            }
+        } else {
+            finished.insert(id, deliver);
+        }
+    };
     loop {
         if sh.closed() {
             return;
@@ -724,7 +757,7 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
             None => match rx.recv_timeout(POLL) {
                 Ok(SendCmd::Begin(r)) => r,
                 Ok(SendCmd::Finish { id, deliver }) => {
-                    finished.insert(id, deliver);
+                    on_finish(&mut finished, &mut lost, id, deliver);
                     continue;
                 }
                 Ok(SendCmd::Wake) | Err(RecvTimeoutError::Timeout) => continue,
@@ -747,7 +780,7 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
                         finish_at = Some(Instant::now());
                     }
                     Ok(SendCmd::Finish { id, deliver }) => {
-                        finished.insert(id, deliver);
+                        on_finish(&mut finished, &mut lost, id, deliver);
                     }
                     Ok(SendCmd::Wake) => {}
                     Err(std::sync::mpsc::TryRecvError::Empty) => break,
@@ -776,7 +809,7 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
                 if finish.is_some() {
                     continue;
                 }
-                if sh.active_rec.load(Ordering::SeqCst) != rec.id() {
+                if !sh.is_active(&rec) {
                     // 保険: もう録音していない回の塊は送らず、録音のスレッドに閉じさせる（V5）
                     if !told_close {
                         let _ = rec_tx.send(RecCmd::Close(rec.id()));
@@ -797,6 +830,11 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
                 }
                 let _ = sh.active_rec.compare_exchange(rec.id(), 0, Ordering::SeqCst, Ordering::SeqCst);
                 sh.deliver(VoiceEvent::Lost { rec: rec.id() });
+                // 片付けた回: 後から届く Finish（離した・次の start・halt）を受ける。届かないまま溜まらないよう古いものから捨てる
+                lost.push_back(rec.id());
+                if lost.len() > 16 {
+                    lost.pop_front();
+                }
                 sh.pending.fetch_sub(1, Ordering::SeqCst);
                 break;
             }
@@ -866,8 +904,11 @@ fn work_loop(sh: &Shared, rx: Receiver<Job>) {
         let job = match rx.recv_timeout(POLL * 4) {
             Ok(j) => j,
             Err(RecvTimeoutError::Timeout) => {
-                // 使わない時間が続き（既定 60 秒）、録音もしていなければ放す（V7。Kotlin は録音中にも放しうる。写さない）
-                if sh.config().unload_after.is_some_and(|d| last_job.elapsed() >= d) && sh.active_rec.load(Ordering::SeqCst) == 0 {
+                // 使わない時間が続き（既定 60 秒）、録音も積んだ仕事も無ければ放す（V7。Kotlin は録音中にも放しうる。写さない）
+                if sh.config().unload_after.is_some_and(|d| last_job.elapsed() >= d) && sh.active_rec.load(Ordering::SeqCst) == 0
+                    // 止めてから Hold を積むまでの間（送りのスレッドが端数を汲んでいる間）も放さない
+                    && sh.pending.load(Ordering::SeqCst) == 0
+                {
                     let mut s = lock(&sh.slots);
                     if s.is_loaded() {
                         s.unload();
@@ -968,7 +1009,7 @@ fn partial_loop(sh: &Shared, mut reazon: Box<dyn PartialRecognizer>, rx: Receive
             Err(_) => return,
         }
         let Some((rec, at)) = &mut cur else { continue };
-        if sh.active_rec.load(Ordering::SeqCst) != rec.id() {
+        if !sh.is_active(rec) {
             cur = None;
             continue;
         }
@@ -998,7 +1039,7 @@ fn partial_loop(sh: &Shared, mut reazon: Box<dyn PartialRecognizer>, rx: Receive
         .ok()
         .flatten();
         let Some(text) = text else { continue };
-        if sh.active_rec.load(Ordering::SeqCst) != rec.id() {
+        if !sh.is_active(rec) {
             cur = None;
             continue;
         }
