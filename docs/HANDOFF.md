@@ -6,6 +6,7 @@
 - change-reviewer（2485c87）の指摘 6 つを全部直した（decisions.md 末尾「追認の直し 2485c87 の change-reviewer と直し」）: マイクが消えるのと離すのが重なると「認識中」が残る／60 秒で離した直後にモデルを放して読み直す／読み込みの panic で送りのスレッドが空回り／番号の付け替えの競り／Finish が表に溜まる／SPEC 8-16・設計 V10。新しい試験 2 本は直す前のコードで落ちるのを確かめた
 - ほかに 2485c87 の試験に使わない import が残り clippy --all-targets で落ちていたのを直した（08649c8）
 - 確かめ: clippy（素・`--features audio`）無警告、`cargo test --workspace`（辞書つき）全部合格
+- 未 push は origin/main..HEAD の 6 commit。`.claude/`（手元の設定）は commit しない。裏で動かしている作業は無い
 - **次にやること**: push は本人の了承待ち（朝の確認一覧に積んだ）。その後は手順 6（本人の Mac の前）→ 手順 7（文書の最新化）
 - 裏で動かしている作業は無い
 
