@@ -226,7 +226,9 @@ class SoftKeyboardView(
 
     private fun syncFold(animate: Boolean) {
         val h = hinge.takeIf { !floating }
-        fold.update(h?.splitIn(this, foldSplit), h?.heightBelow, animate)
+        val split = h?.splitIn(this, foldSplit)
+            ?: centerSplit(width).takeIf { width > 0 && splitsAtCenter(hinge, foldSplit, ScreenWidth.isWide(context, width), twelveKey = false) }
+        fold.update(split, h?.heightBelow, animate)
     }
 
     /** キーの幅の単位（ふつうは幅の 1/10。左右に分けたときは小さくなる） */

@@ -19,7 +19,7 @@ import kotlin.math.hypot
  * 真ん中の 3×4 が文字のキー（押す・上下左右に払うで5文字。同じキーを続けて押すとトグル入力）、
  * 左の列は ↶（トグルを戻す）・◀・☺（押すと絵文字、左に払うとクリップボード、上に払うと音声入力）・あa1（上に払うと QWERTY へ）、
  * 右の列は ⌫・▶・空白（日本語入力中は変換）・⏎。
- * 広い画面（[ScreenWidth.isWide]）では、Gboard と同じく左右に分け、真ん中の文字のキーを両側に置く。
+ * 広い画面（[ScreenWidth.isWide]）では、設定（[FoldSplit]）に従い Gboard と同じく左右に分ける（[splitsAtCenter]）。
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class FlickKeyboardView(
@@ -240,6 +240,7 @@ class FlickKeyboardView(
     private fun syncFold(animate: Boolean) {
         val h = hinge.takeIf { !floating }
         laidOutSplit = h?.splitIn(this, foldSplit)
+            ?: centerSplit(width).takeIf { width > 0 && splitsAtCenter(hinge, foldSplit, ScreenWidth.isWide(context, width), twelveKey = true) }
         fold.update(laidOutSplit, h?.heightBelow, animate)
     }
     private val gap = 3 * density
@@ -286,13 +287,12 @@ class FlickKeyboardView(
     }
 
     /**
-     * キーの位置を決める。半開きで縦の折り目が横切るときは折り目の左右に分ける。折りたたみでない広い画面でも左右に分ける
-     * （折りたたみの端末は、平らに開いているときは分けない）。分ける・戻す途中は、ふだんの位置と分けた位置の間に置く。
+     * キーの位置を決める。縦の折り目が横切り設定が分けるときは折り目の左右に、広い画面で設定が分けるときは真ん中の左右に分ける
+     * （[splitsAtCenter]）。分ける・戻す途中は、ふだんの位置と分けた位置の間に置く。
      * キーの並びが変わらなければ同じ [Cell] の位置だけ動かす（押している指と、押した形の動きを保つ）
      */
     private fun layoutCells(w: Int) {
         val split = fold.lastSplit?.takeIf { fold.splitting }
-        val wide = hinge == null && foldSplit != FoldSplit.NEVER && ScreenWidth.isWide(context, w)
         val left = listOf("undo", "emoji", "voice", "mode")
         val right = listOf("backspace", "tab", "space", "enter")
         fun block(out: MutableList<Pair<Slot, RectF>>, x0: Float, width: Float, withLeft: Boolean, withRight: Boolean) {
@@ -315,7 +315,7 @@ class FlickKeyboardView(
         block(plain, gap / 2, w - gap, withLeft = true, withRight = true)
         val next: List<Pair<Slot, Pair<RectF, RectF>>> = when {
             split != null -> {
-                // 縦の折り目の左右に分ける（左手側: 左の列＋文字、右手側: 文字＋右の列）。折り目の上にはキーを置かない
+                // 縦の折り目（広い画面では真ん中）の左右に分ける（左手側: 左の列＋文字、右手側: 文字＋右の列）。折り目の上にはキーを置かない
                 val margin = Hinge.MARGIN_DP * density
                 val half = minOf(split.first - margin - gap, w - gap - (split.second + margin), w * Hinge.MAX_SIDE_FRACTION)
                 val parts = ArrayList<Pair<Slot, RectF>>()
@@ -323,14 +323,6 @@ class FlickKeyboardView(
                 block(parts, w - half - gap, half, withLeft = false, withRight = true)
                 val from = plain.toMap()
                 parts.map { (slot, rect) -> slot to ((from[slot] ?: rect) to rect) }
-            }
-            wide -> {
-                // 左右に分ける（左手側: 左の列＋文字、右手側: 文字＋右の列）。真ん中は空ける
-                val half = w * Hinge.MAX_SIDE_FRACTION
-                val parts = ArrayList<Pair<Slot, RectF>>()
-                block(parts, gap, half, withLeft = true, withRight = false)
-                block(parts, w - half - gap, half, withLeft = false, withRight = true)
-                parts.map { (slot, rect) -> slot to (rect to rect) }
             }
             else -> plain.map { (slot, rect) -> slot to (rect to rect) }
         }

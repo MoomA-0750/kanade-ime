@@ -58,8 +58,8 @@ android {
         applicationId = "dev.mooma.kanade"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         ndk {
             // 既定は実機（Fold 7）の arm64 だけ。to-fu のエミュレータで試すときは -Pkanade.abis=arm64-v8a,x86_64
             abiFilters += kanadeAbis
@@ -106,6 +106,11 @@ android {
         compose = true
     }
 
+    // 単体試験（分ける判定など、android の部品を使わない決まり）。android.graphics.Rect などは中身の無い既定値で通す
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -121,6 +126,7 @@ kotlin {
 tasks.named("preBuild") { dependsOn(prepareKanadeAssets) }
 
 dependencies {
+    testImplementation(kotlin("test"))
     implementation(project(":core"))
     implementation(project(":zenz"))
     implementation(project(":whisper"))

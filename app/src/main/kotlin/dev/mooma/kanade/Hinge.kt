@@ -51,21 +51,40 @@ data class Hinge(val screen: Rect, val vertical: Boolean, val halfOpened: Boolea
     }
 }
 
-/** 縦の折り目で画面キーボードを左右に分けるか（設定の「折り目で分ける」） */
+/**
+ * 画面キーボードを左右に分けるか（設定の「左右に分ける」）。縦の折り目がキーボードを横切るときは折り目の左右で、
+ * そうでないとき（折りたたみでない端末・Fold を横にして折り目が横のとき）は広い画面の真ん中で分ける（[splitsAtCenter]）
+ */
 enum class FoldSplit {
-    /** 平らに開いていても分ける */
+    /** いつも分ける（平らに開いていても、横画面などの広い画面でも） */
     ALWAYS,
 
-    /** 折り曲げた（半開き）ときだけ分ける（既定） */
+    /** 折り曲げた（半開き）ときだけ折り目で分ける（既定）。折りたたみでない広い画面のテンキーは真ん中で分ける */
     FOLDED,
 
-    /** 分けない（折りたたみでない広い画面のテンキーも分けない） */
+    /** 分けない（広い画面のテンキーも分けない） */
     NEVER;
 
     companion object {
         fun of(name: String?): FoldSplit = entries.firstOrNull { it.name == name } ?: FOLDED
     }
 }
+
+/**
+ * 縦の折り目で分けない（[Hinge.splitIn] が null の）とき、画面の真ん中で左右に分けるか。
+ * - [ALWAYS][FoldSplit.ALWAYS]: 広い画面なら分ける（Fold を横にして平らに開いたときも、折りたたみでない横画面も）
+ * - [FOLDED][FoldSplit.FOLDED]: 折り目の情報が無い（折りたたみでない）広い画面のテンキーだけ分ける。
+ *   折りたたみの端末は、平らに開いた内側の画面を1枚の板として使うので分けない（`docs/decisions.md` 2026-11-12）
+ * - [NEVER][FoldSplit.NEVER]: 分けない
+ */
+fun splitsAtCenter(hinge: Hinge?, mode: FoldSplit, wide: Boolean, twelveKey: Boolean): Boolean = wide && when (mode) {
+    FoldSplit.ALWAYS -> true
+    FoldSplit.FOLDED -> twelveKey && hinge == null
+    FoldSplit.NEVER -> false
+}
+
+/** 真ん中で分けるときの「折り目」（幅 0。左右に [Hinge.MARGIN_DP] ずつ空ける） */
+fun centerSplit(width: Int): Pair<Float, Float> = (width / 2f) to (width / 2f)
 
 /**
  * 折り目に合わせた並びへの移り変わり。[split]・[stretch] は 0 がふだんの並び、1 が分けた・伸ばした並びで、
