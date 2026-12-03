@@ -1,11 +1,15 @@
-# 引き継ぎ（今の状態、2026-12-03 昼・Android の横画面の分割を直した。次はライブ変換を2文字目から）
+# 引き継ぎ（今の状態、2026-12-03 昼・横画面の分割と「1文字目はライブ変換しない」を終え、各版を appshelf に載せた）
 
 ## 2026-12-03 のセッション（本人の依頼 2 つ。取りまとめ役経由）
 - 依頼 1（済み）: Android で横画面にすると、折り曲げていなくても「分割する」設定が効かず1つの横長のテンキーになる → 直した（f9a59ca、0.2.1・versionCode 3）。Fold を横にすると折り目が横になり、どちらの分割の判定にも当たらなかった。設定「いつも」（前の「平らでも」）なら広い画面の真ん中で分ける。詳細は decisions.md 末尾「2026-12-03」・SPEC 7-14
   - 確かめ: app の単体試験 `SplitAtCenterTest`（`./gradlew :app:testDebugUnitTest`）4 本合格。to-fu のエミュレータ Pixel_10_Pro_Fold で横向き・`hinge-angle0 180`（記録に `vertical=false, halfOpened=false` の折り目）にして、テンキー「いつも」で左右に分かれ、「折ったときだけ」で前と同じ1つの横長、QWERTY「いつも」で左右に分かれるのを撮って見た
   - appshelf に 0.2.1（build 3）を載せた（20261203-143629-3）
   - to-fu の adb のサーバーが ssh を閉じると（またはほかの何かで）すぐ落ちる。毎回「`adb -P 5038 start-server` → `wait-for-device` → 本体」を1回の ssh で行うと安定した。`scripts/emu.sh shot` は base64 が途中で切れることがあり、`screencap -p /sdcard/k.png` → `adb pull` → `scp` が確実。手元（この VM）の emulator は起動直後に segfault する
-- 依頼 2（次）: 全プラットフォーム共通で、1文字だけ入力している段階ではライブ変換を働かせず、2文字目から変換を始める。Kotlin の `core/.../InputEngine.kt` の `composingText`（Android と今のデスクトップ）と、Rust の `rust/crates/kanade-engine/src/engine.rs` の同じ所。golden（`testdata/golden`）の録り直しが要る見込み。各プラットフォームの画面側に別の判定があるかも確かめる。組んだ版は appshelf へ
+- 依頼 2（済み）: 全プラットフォーム共通で、1文字だけの間はライブ変換せず2文字目から変換する → eec0da5。Kotlin の `InputEngine.liveLongEnough`・Rust の `composing_text` の `long_enough`（定数 `LIVE_MIN_CHARS = 2`）。読みは綴りの途中（「kan」の n）と自動の閉じ括弧を数えない。1文字のまま Enter はかなで確定、Space は変換。画面側（TSF・Mac・fcitx5・Android）は判定を持っていないので変えていない。SPEC 3-1・decisions.md「2026-12-03 1文字だけの間は」
+  - 確かめ: Kotlin `:core:test :desktop:test :app:testDebugUnitTest` 合格、Rust `cargo test --workspace` 合格・clippy（kanade-engine）無警告。golden を Kotlin で録り直し（13 ファイル。違いは1文字の comp が `{か}`→`か` になる形とその続きだけ）、Rust の `golden check` は engine 374/374・host 294/294・log-json 583 行一致
+- appshelf（12-03）: Android 0.2.1（build 3、分割）・0.2.2（build 4、分割＋ライブ変換）、Windows 0.2.2（build 202612031449、to-fu で `scripts/win.sh package`）、macOS 2026.12.03.1447（公証済み、`KANADE_NOTARY_PROFILE=kanade scripts/mac.sh build mac`）
+- **残り**: Linux 版は組み先の cramgent に ssh がつながらず（タイムアウト）組めていない。つながったら `scripts/linux.sh build cramgent` → `fetch` → appshelf（-os linux -arch aarch64）
+- 本人の判断待ち（確認一覧 2026-12-03/kanade-ime-d7215710.md）: 既定の「折ったときだけ」でも Fold の横画面を分けるか（今は「いつも」のときだけ）。Fold 7 実機で 0.2.2 の見え方を確かめる
 - push: しない（取りまとめ役の訂正。Vault の AGENTS.md どおり温めるだけ）。未 push は origin/main..HEAD
 
 
