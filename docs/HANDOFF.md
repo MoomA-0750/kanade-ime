@@ -9,7 +9,8 @@
   - 確かめ: Kotlin `:core:test :desktop:test :app:testDebugUnitTest` 合格、Rust `cargo test --workspace` 合格・clippy（kanade-engine）無警告。golden を Kotlin で録り直し（13 ファイル。違いは1文字の comp が `{か}`→`か` になる形とその続きだけ）、Rust の `golden check` は engine 374/374・host 294/294・log-json 583 行一致
 - appshelf（12-03）: Android 0.2.1（build 3、分割）・0.2.2（build 4、分割＋ライブ変換）、Windows 0.2.2（build 202612031449、to-fu で `scripts/win.sh package`）、macOS 2026.12.03.1447（公証済み、`KANADE_NOTARY_PROFILE=kanade scripts/mac.sh build mac`）
 - **残り**: Linux 版は組み先の cramgent に ssh がつながらず（タイムアウト）組めていない。つながったら `scripts/linux.sh build cramgent` → `fetch` → appshelf（-os linux -arch aarch64）
-- 本人の判断待ち: なし（12-03 に本人が Fold 7 で 0.2.2 を確認し、分割は「いつも」のときだけで確定。decisions.md 末尾）
+  - 12-03 夕に再試行: また port 22 でタイムアウト。`tailscale status` で cramshell-agentic（100.99.219.81）は offline・last seen 19d ago。機械が落ちているので本人の操作待ち（確認一覧に積んだ: 2026-12-03/kanade-ime-889fcf8b.md）。起きたら上の手順をそのまま行う
+- 本人の判断待ち: cramgent を起こして tailscale につなぐ（物理的な操作）。ほかはなし（12-03 に本人が Fold 7 で 0.2.2 を確認し、分割は「いつも」のときだけで確定。decisions.md 末尾）
 - push: しない（取りまとめ役の訂正。Vault の AGENTS.md どおり温めるだけ）。未 push は origin/main..HEAD
 
 
