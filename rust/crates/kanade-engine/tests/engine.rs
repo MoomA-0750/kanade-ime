@@ -149,3 +149,21 @@ fn random_key_sequences_keep_invariants() {
         assert!(!e.is_composing());
     }
 }
+
+/// 1 文字だけの間はライブ変換しない（本人の指示 2026-12-03。Kotlin の LiveConversionTest.oneCharacterStaysKanaUntilTheSecond）
+#[test]
+fn one_character_stays_kana_until_the_second() {
+    let mut e = engine(EngineSettings::default());
+    typ(&mut e, "ka");
+    assert_eq!(lossy(&e.composing_text()), "か");
+    typ(&mut e, "n");
+    assert_eq!(lossy(&e.composing_text()), "かn", "n は綴りの途中で、読みはまだ 1 文字");
+    typ(&mut e, "n");
+    assert_eq!(lossy(&e.composing_text()), "{かん}");
+    // Backspace で 1 文字に戻ると、かなに戻る
+    e.handle(KeyInput::Backspace, 0);
+    assert_eq!(lossy(&e.composing_text()), "か");
+    // Enter で確定すると、見えているかなのまま
+    let out = e.handle(KeyInput::Enter, 0).commands;
+    assert!(out.contains(&ImeCommand::Commit(u16s("か"))), "{out:?}");
+}

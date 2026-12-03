@@ -372,12 +372,18 @@ class InputEngine(
             if (isConverting) return segs.joinToString("") { it.surface }
             if (editingInside) return textBeforeCaret() + units.drop(caret).joinToString("") { it.text }
             val closers = trailingClosers
-            if (showReading || !settings.liveConversion) return textBeforeCaret() + closers
+            if (showReading || !settings.liveConversion || !liveLongEnough) return textBeforeCaret() + closers
             // 自動の閉じ括弧は変換の結果の末尾にも残る（残らなければ、かなで出す）
             val best = bestFor(reading) ?: reading
             if (!best.endsWith(closers)) return textBeforeCaret() + closers
             return best.dropLast(closers.length) + romaji.pending + closers
         }
+
+    /**
+     * ライブ変換をするだけの長さがあるか。読み（綴りの途中と自動の閉じ括弧を除く）が [LIVE_MIN_CHARS] 文字に
+     * 満たない間は、かなのまま出す（1文字だけ打ったところで漢字にしない。本人の指示 2026-12-03）
+     */
+    private val liveLongEnough: Boolean get() = reading.length - trailingClosers.length >= LIVE_MIN_CHARS
 
     /** 未確定文字列の中のカーソルの位置（文字数）。末尾なら -1（自動の閉じ括弧の手前にいるなら、その手前） */
     private val composingCursor: Int get() = when {
@@ -1636,6 +1642,9 @@ class InputEngine(
     companion object {
         /** 言語モデルに渡す左文脈の長さ（azooKey と同じ） */
         const val MAX_CONTEXT = 40
+
+        /** ライブ変換を始める読みの長さ（文字）。これより短い間はかなのまま出す */
+        const val LIVE_MIN_CHARS = 2
 
         /** 候補を数字で選ぶときの1頁の件数 */
         const val PAGE = 9

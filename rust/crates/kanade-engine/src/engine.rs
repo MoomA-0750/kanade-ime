@@ -19,6 +19,8 @@ use std::sync::Arc;
 pub const MAX_CONTEXT: usize = 40;
 /// 候補を数字で選ぶときの 1 頁の件数
 pub const PAGE: i32 = 9;
+/// ライブ変換を始める読みの長さ（UTF-16 の単位。Kotlin の `String.length` と同じ）。これより短い間はかなのまま出す
+pub const LIVE_MIN_CHARS: usize = 2;
 const RERANK_CACHE_SIZE: usize = 64;
 pub(crate) const PREDICTION_POOL: i32 = 2;
 const MAX_REMEMBERED: usize = 300;
@@ -402,10 +404,12 @@ impl Engine {
             ]);
         }
         let closers = self.trailing_closers();
-        if self.c.show_reading || !self.s.settings.live_conversion {
+        let reading = self.reading();
+        // 読み（綴りの途中と自動の閉じ括弧を除く）が 1 文字だけの間はライブ変換しない（本人の指示 2026-12-03）
+        let long_enough = reading.len() - closers.len() >= LIVE_MIN_CHARS;
+        if self.c.show_reading || !self.s.settings.live_conversion || !long_enough {
             return cat(&[&self.text_before_caret(), &closers]);
         }
-        let reading = self.reading();
         let best = self.best_for(&reading).unwrap_or(reading);
         if !best.ends_with(&closers) {
             return cat(&[&self.text_before_caret(), &closers]);

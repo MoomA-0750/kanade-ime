@@ -38,6 +38,36 @@ class LiveConversionTest {
     }
 
     @Test
+    fun oneCharacterStaysKanaUntilTheSecond() {
+        // 本人の指示（2026-12-03）: 1文字だけの間はライブ変換しない。2文字目から変換する
+        val e = engine()
+        e.type("ka")
+        assertEquals("か", e.composingText)
+        e.type("n")
+        assertEquals("かn", e.composingText)
+        e.type("n")
+        assertEquals("缶", e.composingText)
+        // Enter で確定すると、見えているかなのまま
+        val e2 = engine()
+        e2.type("ka")
+        assertEquals(listOf<ImeCommand>(ImeCommand.Commit("か")), e2.handle(KeyInput.Enter).commands.filterIsInstance<ImeCommand.Commit>())
+        // Backspace で1文字に戻ると、かなに戻る
+        val e3 = engine()
+        e3.type("hashi")
+        assertEquals("橋", e3.composingText)
+        e3.handle(KeyInput.Backspace)
+        assertEquals("は", e3.composingText)
+    }
+
+    @Test
+    fun spaceStillConvertsOneCharacter() {
+        val e = engine()
+        e.type("ka")
+        e.handle(KeyInput.Space)
+        assertEquals("課", e.composingText)
+    }
+
+    @Test
     fun requestsRerankWhenReadingChanges() {
         val e = engine()
         val results = e.type("hashi")
@@ -71,7 +101,8 @@ class LiveConversionTest {
     fun trailingNIsFlushedBeforeCommit() {
         val e = engine()
         e.type("kan")
-        assertEquals("課n", e.composingText)
+        // 読みは「か」の1文字（n は綴りの途中）なのでかなのまま。確定で「かん」になり、2文字なので変換する
+        assertEquals("かn", e.composingText)
         assertEquals(listOf<ImeCommand>(ImeCommand.Commit("缶")), e.handle(KeyInput.Enter).commands)
     }
 
