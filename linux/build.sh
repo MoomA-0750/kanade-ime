@@ -1,8 +1,8 @@
 #!/bin/bash
 # Linux 版の配布物を、使う機械（aarch64 / x86_64）の上で組み立てる。scripts/linux.sh bundle で作った束を展開した中で動かす。
 # ネイティブ（zenz・whisper・fcitx5 のアドオン）はこの機械向けにビルドする（-mcpu=native。別の CPU の機械では遅いか動かない）。
-# 要るもの: cmake・C/C++ のコンパイラ・fcitx5 の開発用のヘッダー（Arch は fcitx5 に入っている）・curl。JDK はなければ落とす
-# 設定の画面の QML 版（qt/kanade-settings-qt）は、Qt 6.5 以上（qt6-base・qt6-declarative）と libxkbcommon の開発用のファイルがあるときだけ組む
+# 要るもの: cmake・C/C++ のコンパイラ・fcitx5 の開発用のヘッダー（Arch は fcitx5 に入っている）・gettext（msgfmt。画面の日本語の訳）・curl。JDK はなければ落とす
+# 設定の画面の QML 版（qt/kanade-settings-qt）は、Qt 6.5 以上（qt6-base・qt6-declarative・訳の道具 lrelease）と libxkbcommon の開発用のファイルがあるときだけ組む
 # 出力: dist/Kanade-linux-<arch>/ と dist/Kanade-linux-<arch>.tar.gz
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -65,8 +65,13 @@ echo "実行環境を作る（jlink）"
 cp -r engine/lib "$D/lib"
 cp "$CACHE/build-zenz/libkanade_zenz.so" "$CACHE/build-whisper/libkanade_whisper.so" "$D/native/"
 cp "$CACHE/build-fcitx5/kanade.so" linux/fcitx5/kanade.conf "$D/fcitx5/"
+# アドオンの日本語の訳（.so の隣の locale/ から読む）
+cp -r "$CACHE/build-fcitx5/locale" "$D/fcitx5/"
 cp linux/fcitx5/kanade-addon.conf "$D/fcitx5/"
 cp linux/settings/kanade-settings-gtk.py linux/settings/dev.mooma.kanade.Settings.desktop "$D/settings/"
+# GTK 版の日本語の訳（kanade-settings-gtk.py の隣の locale/ から読む）
+mkdir -p "$D/settings/locale/ja/LC_MESSAGES"
+msgfmt --check -o "$D/settings/locale/ja/LC_MESSAGES/kanade-settings.mo" linux/settings/po/ja.po
 cp linux/settings/kanade-settings "$D/bin/kanade-settings"
 if [ "$QT_BUILT" = 1 ]; then
   mkdir -p "$D/qt"

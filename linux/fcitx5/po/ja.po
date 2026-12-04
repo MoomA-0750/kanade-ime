@@ -1,0 +1,36 @@
+# Kanade の fcitx5-kanade の日本語の訳。msgid は英語の原文（コードの文言と同じ）。抜けは linux/settings/tests/check-i18n.py で確かめる
+msgid ""
+msgstr ""
+"Project-Id-Version: fcitx5-kanade\n"
+"PO-Revision-Date: 2026-12-05 00:00+0900\n"
+"Last-Translator: Kanade\n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Settings…"
+msgstr "設定…"
+
+msgid "Voice input…"
+msgstr "音声入力…"
+
+msgid "User dictionary…"
+msgstr "ユーザー辞書…"
+
+msgid "Snippets…"
+msgstr "スニペット…"
+
+msgid "Log"
+msgstr "ログ"
+
+msgid "Hiragana"
+msgstr "ひらがな"
+
+msgid "English"
+msgstr "英字"
+
+msgid "Starting Kanade…"
+msgstr "Kanade を起動しています…"

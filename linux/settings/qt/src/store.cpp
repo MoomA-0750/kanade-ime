@@ -131,7 +131,7 @@ bool writeText(const QString &path, const QString &text)
     return f.commit();
 }
 
-Store::Store(QObject *parent) : QObject(parent) { updateLanguage(); }
+Store::Store(QObject *parent) : QObject(parent) {}
 
 QString Store::defaultValue(const QString &key) { return defaults().value(key); }
 
@@ -171,27 +171,8 @@ void Store::set(const QString &key, const QString &value)
         lines << key + "=" + value;
     }
     writeText(paths::settingsFile(), lines.join('\n') + "\n");
-    if (key == "ui_language") updateLanguage();
     ++m_revision;
     emit changed();
-}
-
-void Store::updateLanguage()
-{
-    const QString setting = get("ui_language");
-    bool english;
-    if (setting == "auto") {
-        QString lang = env("LC_ALL");
-        if (lang.isEmpty()) lang = env("LC_MESSAGES");
-        if (lang.isEmpty()) lang = env("LANG");
-        english = !lang.startsWith("ja");
-    } else {
-        english = setting == "en";
-    }
-    if (english != m_english) {
-        m_english = english;
-        emit languageChanged();
-    }
 }
 
 QString Store::fileOf(const QString &kind) const

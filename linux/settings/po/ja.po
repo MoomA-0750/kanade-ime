@@ -1,0 +1,487 @@
+# Kanade の kanade-settings の日本語の訳。msgid は英語の原文（コードの文言と同じ）。抜けは linux/settings/tests/check-i18n.py で確かめる
+msgid ""
+msgstr ""
+"Project-Id-Version: kanade-settings\n"
+"PO-Revision-Date: 2026-12-05 00:00+0900\n"
+"Last-Translator: Kanade\n"
+"Language-Team: Japanese\n"
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Lost the connection to the engine"
+msgstr "エンジンとの接続が切れました"
+
+msgid "The engine did not respond"
+msgstr "エンジンから返事がありません"
+
+msgid "The Kanade engine is not running (typing one character with Kanade starts it)"
+msgstr "Kanade のエンジンが動いていません（Kanade で文字を1つ打つと起動します）"
+
+msgid "{name} has the wrong size"
+msgstr "{name} のサイズが合いません"
+
+msgid "Japanese, high accuracy, fast, punctuation"
+msgstr "日本語・高い精度・速い・句読点あり"
+
+msgid "Japanese, high accuracy, very fast, no punctuation. Also used for the text shown while you speak"
+msgstr "日本語・高い精度・とても速い・句読点なし。話している途中の文字にも使います"
+
+msgid "Chinese, English, Japanese, Korean, medium accuracy, fast, punctuation"
+msgstr "中国語・英語・日本語・韓国語・精度はふつう・速い・句読点あり"
+
+msgid "Multilingual, lower accuracy, slow, punctuation"
+msgstr "多言語・精度は低め・遅い・句読点あり"
+
+msgid "Japanese, high accuracy, very slow, little punctuation"
+msgstr "日本語・高い精度・とても遅い・句読点は少なめ"
+
+msgid "Multilingual, high accuracy, very slow, punctuation"
+msgstr "多言語・高い精度・とても遅い・句読点あり"
+
+msgid "English and 24 other European languages, high accuracy, fast, punctuation and capitals"
+msgstr "英語とヨーロッパの 25 の言語・高い精度・速い・句読点と大文字あり"
+
+msgid "Right Alt"
+msgstr "右 Alt"
+
+msgid "Left Alt"
+msgstr "左 Alt"
+
+msgid "Right Ctrl"
+msgstr "右 Ctrl"
+
+msgid "Left Ctrl"
+msgstr "左 Ctrl"
+
+msgid "Right Super"
+msgstr "右 Super"
+
+msgid "Right Shift"
+msgstr "右 Shift"
+
+msgid "Menu"
+msgstr "メニュー"
+
+msgid "Kanade Settings"
+msgstr "Kanade の設定"
+
+msgid "Input"
+msgstr "入力"
+
+msgid "Voice input"
+msgstr "音声入力"
+
+msgid "User dictionary"
+msgstr "ユーザー辞書"
+
+msgid "Snippets"
+msgstr "スニペット"
+
+msgid "Backup and restore"
+msgstr "設定の保存と読み込み"
+
+msgid "How to use"
+msgstr "使い方"
+
+msgid "Conversion"
+msgstr "変換"
+
+msgid "Live conversion"
+msgstr "ライブ変換"
+
+msgid "Shows the converted text as you type. When off, text stays in kana until you press Space"
+msgstr "打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです"
+
+msgid "zenz mode"
+msgstr "zenz の使い方"
+
+msgid "Verify is light; Rerank uses much more CPU on each keystroke"
+msgstr "「確かめて直す」は軽く、「並べ替え」は打つたびに CPU を多く使います"
+
+msgid "Verify"
+msgstr "確かめて直す"
+
+msgid "Rerank"
+msgstr "並べ替え"
+
+msgid "Mode when entering a text field"
+msgstr "入力欄に入ったときのモード"
+
+msgid "Starts in Japanese or English every time you enter a text field (including switching apps). \"Keep the last mode\" uses the mode you used last"
+msgstr "入力欄に入るたび（アプリを替えたときも）、日本語か英字から打ち始めます。「前のまま」は最後に使ったモードです"
+
+msgid "Keep the last mode"
+msgstr "前のまま"
+
+msgid "Japanese"
+msgstr "日本語"
+
+msgid "English"
+msgstr "英字"
+
+msgid "Full-width numbers and symbols"
+msgstr "数字・記号を全角にする"
+
+msgid "Types numbers, symbols and capital letters in full width while typing Japanese (Space stays half width)"
+msgstr "日本語入力中の数字・記号・大文字を全角で入れます（Space は半角のまま）"
+
+msgid "Punctuation"
+msgstr "句読点"
+
+msgid "The marks typed with the comma and period keys"
+msgstr "「,」と「.」で入る句読点です"
+
+msgid "Insert brackets in pairs"
+msgstr "括弧を対で入れる"
+
+msgid "Typing an opening bracket also inserts the closing one and puts the cursor between them. Press Space in empty brackets to change their kind"
+msgstr "開き括弧を打つと閉じ括弧も入れ、カーソルを中に置きます。空の括弧で Space を押すと括弧の種類が替わります"
+
+msgid "Emoji by name"
+msgstr "絵文字を名前で入れる"
+
+msgid "Type the start character (: by default) and an emoji name to pick it from the candidates (:rocket → 🚀). Names are the same as on Slack and GitHub. Enter, a number or the start character inserts it; Esc types the letters as usual"
+msgstr "入り口の文字（既定は :）に続けて絵文字の英語の名前を打つと、候補から選べます（:rocket → 🚀）。名前は Slack・GitHub と同じ。Enter・数字・入り口の文字で入り、Esc でふつうの文字に戻ります"
+
+msgid "Character that starts an emoji name"
+msgstr "絵文字の名前の入り口の文字"
+
+msgid "Start only when typed twice"
+msgstr "2回続けて打ったときだけ始める"
+
+msgid "Typing the start character once types it as usual; typing it twice in a row starts an emoji name (::rocket → 🚀)"
+msgstr "入り口の文字を1回打つとふつうの文字になり、2回続けて打つと絵文字の名前を打てます（::rocket → 🚀）"
+
+msgid "Key assignments"
+msgstr "キーの割り当て"
+
+msgid "Ctrl keys while typing"
+msgstr "入力中の Ctrl のキー"
+
+msgid "Same as Windows and Android: Ctrl+U, I, O, P and T (as in Microsoft IME). Same as macOS: Ctrl+J, K, L and ;. They change the text to hiragana, katakana and so on. F6 to F10 work either way"
+msgstr "「Windows 版・Android 版と同じ」は Ctrl+U・I・O・P・T（MS-IME と同じ）、「macOS と同じ」は Ctrl+J・K・L・; で、ひらがな・カタカナなどにします。F6〜F10 はどちらでも使えます"
+
+msgid "Same as Windows and Android"
+msgstr "Windows 版・Android 版と同じ"
+
+msgid "Same as macOS"
+msgstr "macOS と同じ"
+
+msgid "Switching between Japanese and English"
+msgstr "日本語と英字の切り替え"
+
+msgid "fcitx5 handles this. Switching to Kanade always starts in Japanese; type English with fcitx5's keyboard-us or similar"
+msgstr "fcitx5 が受け持ちます。Kanade に切り替えると、いつも日本語から始まります。英字は fcitx5 の keyboard-us などで打ちます"
+
+msgid "Change the switching keys"
+msgstr "切り替えのキーを変える"
+
+msgid "Set them under Global Options in the fcitx5 settings"
+msgstr "fcitx5 の設定の「全体の設定」で決めます"
+
+msgid "Open fcitx5 settings"
+msgstr "fcitx5 の設定を開く"
+
+msgid "Learning"
+msgstr "学習"
+
+msgid "Remember chosen conversions"
+msgstr "選んだ変換を覚える"
+
+msgid "Candidates you pick are shown first next time"
+msgstr "候補から選んで確定したものを、次から先に出します"
+
+msgid "Clear learned conversions"
+msgstr "覚えたものを削除"
+
+msgid "Deletes everything learned (your user dictionary is kept)"
+msgstr "学習した変換をすべて削除します（ユーザー辞書は消えません）"
+
+msgid "Clear"
+msgstr "削除"
+
+msgid "Clear what Kanade has learned?"
+msgstr "覚えたものを削除しますか？"
+
+msgid "This cannot be undone. Your user dictionary is kept"
+msgstr "元に戻せません。ユーザー辞書は残ります"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Delete the whole input log?"
+msgstr "入力の記録をすべて削除しますか？"
+
+msgid "All recorded lines on this PC will be deleted. This cannot be undone"
+msgstr "この PC に残した記録をすべて削除します。元に戻せません"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Deleted"
+msgstr "削除しました"
+
+msgid "Record keys"
+msgstr "録音キー"
+
+msgid "Works with any input method. With Kanade you get Japanese, with other input methods (such as English) you get English. A short press starts continuous listening, which writes each sentence when you pause (press again to stop). Press Esc while recording to cancel"
+msgstr "どの入力方式でも使えます。Kanade のときは日本語、ほかの入力方式（英字など）のときは英語で書きます。短く押すと聞き続けるモードになり、黙るたびにそこまでを入れます（もう一度押すと終わります）。録音中に Esc で取り消します"
+
+msgid "Records while held and writes the text when released. A short press keeps listening"
+msgstr "押している間だけ録音し、離すと文字にします。短く押すと聞き続けます"
+
+msgid "Remove"
+msgstr "外す"
+
+msgid "Add a hold-to-record key…"
+msgstr "押している間だけ録音するキーを追加…"
+
+msgid "Press to start and stop continuous listening"
+msgstr "押すたびに聞き続けるモードを始める・終える"
+
+msgid "Not used"
+msgstr "使わない"
+
+msgid "Change…"
+msgstr "変更…"
+
+msgid "Turn off"
+msgstr "使わない"
+
+msgid "Writing"
+msgstr "書き方"
+
+msgid "Sound when recording starts and stops"
+msgstr "録音の始めと終わりに音を鳴らす"
+
+msgid "Plays a short rising sound when recording starts and a falling one when it stops"
+msgstr "録音を始めたときに上がる短い音、終えたときに下がる短い音を鳴らします"
+
+msgid "Spoken punctuation"
+msgstr "話した句読点"
+
+msgid "In Japanese, turns spoken words such as maru, ten and kaigyou into punctuation and line breaks"
+msgstr "日本語で「まる」「てん」「かいぎょう」などを、句読点や改行にします"
+
+msgid "Continuous listening"
+msgstr "聞き続けるモード"
+
+msgid "Voice commands"
+msgstr "声のコマンド"
+
+msgid "Say \"okutte\" (send), \"tsugi e\" (next), \"zenbu keshite\" (clear), \"torikeshite\" (undo) or \"tomete\" (stop) with a pause before and after"
+msgstr "間を空けて「送って」「次へ」「全部消して」「取り消して」「止めて」と言うと、その操作をします"
+
+msgid "Stop after silence"
+msgstr "話さなければ止める"
+
+msgid "Ends continuous listening when you do not speak for this long"
+msgstr "聞き続けるモードで、この時間話さなければ終えます"
+
+msgid "30 seconds"
+msgstr "30 秒"
+
+msgid "1 minute"
+msgstr "1 分"
+
+msgid "2 minutes"
+msgstr "2 分"
+
+msgid "Never"
+msgstr "止めない"
+
+msgid "Model for Japanese"
+msgstr "日本語の文を作るモデル"
+
+msgid "Writes the sentence with punctuation when recording ends. Download it to use it (a stopped download resumes). ReazonSpeech is also used for the text shown while you speak"
+msgstr "録音を終えたときに、句読点付きの文を作るモデルです。使うにはダウンロードしておきます（途中で止めても続きからダウンロードできます）。ReazonSpeech は話している途中の文字にも使います"
+
+msgid "Model for English"
+msgstr "英語の文を作るモデル"
+
+msgid "Used when another input method is active"
+msgstr "Kanade 以外の入力方式のときに使います"
+
+msgid "Press a key"
+msgstr "キーを押してください"
+
+msgid "Press a key together with Ctrl, Alt or similar (Esc to cancel)"
+msgstr "Ctrl・Alt などと組み合わせたキーを押します（Esc でキャンセル）"
+
+msgid "Press a key you do not normally use, such as F9 or Right Alt (Esc to cancel)"
+msgstr "F9・右 Alt など、ふだん使わないキーを押します（Esc でキャンセル）"
+
+msgid "{name} ({size})"
+msgstr "{name}（{size}）"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "In use"
+msgstr "使用中"
+
+msgid "Move to Trash"
+msgstr "削除（ゴミ箱へ）"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Downloaded {name}"
+msgstr "{name} をダウンロードしました"
+
+msgid "Couldn't download: {error}"
+msgstr "ダウンロードできませんでした: {error}"
+
+msgid "Moved {name} to the Trash"
+msgstr "{name} をゴミ箱へ移しました"
+
+msgid "Typed text"
+msgstr "打つ文字"
+
+msgid "Reading"
+msgstr "読み"
+
+msgid "Replacement"
+msgstr "置き換える文"
+
+msgid "Word"
+msgstr "単語"
+
+msgid "As soon as what you type with Kanade matches a key, it is replaced with the text. Examples: -> becomes →, @@ becomes your email address. Write \\n for a line break"
+msgstr "Kanade で打った文字がキーと一致した瞬間に、文に置き換えます。例: 「->」→「→」、「@@」→ メールアドレス。改行は \\n と書きます"
+
+msgid "Words you add here are shown first among the conversion candidates for their reading"
+msgstr "読みと単語を登録すると、変換の候補の先頭に出ます"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Edit as text"
+msgstr "テキストで編集"
+
+msgid "Add"
+msgstr "追加"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Nothing yet"
+msgstr "まだありません"
+
+msgid "No matches"
+msgstr "見つかりません"
+
+msgid "Edit"
+msgstr "編集"
+
+msgid "Saved"
+msgstr "保存しました"
+
+msgid "Moving between devices"
+msgstr "ほかの Kanade との行き来"
+
+msgid "Settings, the user dictionary and snippets in one file, the same format as Export and Import settings in the Android app. Desktop-only items such as record keys and the English model carry over between Windows, Linux and Mac; the Android app skips them"
+msgstr "設定・ユーザー辞書・スニペットを1つのファイルにします。Android 版の「設定の書き出し」「設定の読み込み」と同じ形です。録音キーや英語のモデルなど PC の版だけの項目は、Windows・Linux・Mac のあいだで引き継ぎ、Android 版は読み飛ばします"
+
+msgid "Import"
+msgstr "読み込む"
+
+msgid "Reads a file exported from another Kanade (Android, Windows, Linux or Mac), kanade-settings-….json. The current dictionary and snippets are kept as .bak"
+msgstr "ほかの Kanade（Android・Windows・Linux・Mac）で書き出したファイル（kanade-settings-….json）を読みます。今のユーザー辞書・スニペットは .bak に残します"
+
+msgid "Choose file…"
+msgstr "ファイルを選ぶ…"
+
+msgid "Export"
+msgstr "書き出す"
+
+msgid "Writes a file that Kanade on Android, Windows, Linux and Mac can import"
+msgstr "Android・Windows・Linux・Mac の Kanade で読み込める形で書き出します"
+
+msgid "Choose location…"
+msgstr "保存先を選ぶ…"
+
+msgid "Input log"
+msgstr "入力の記録"
+
+msgid "Keeps a light record on this PC of what you typed, converted and switched, to improve Kanade later. Password fields are skipped and nothing leaves this PC"
+msgstr "どんな入力・変換・切り替えをしたかを、この PC の中だけに軽く残します（Kanade を良くするため）。パスワードの欄は除き、外へは送りません"
+
+msgid "Record input"
+msgstr "入力を記録する"
+
+msgid "When on, one line is written for each commit"
+msgstr "オンにすると、確定ごとに1行を書きます"
+
+msgid "Open input log"
+msgstr "記録を開く"
+
+msgid "{n} day, {mb:.1f} MB ({dir})"
+msgid_plural "{n} days, {mb:.1f} MB ({dir})"
+msgstr[0] "{n} 日分、{mb:.1f} MB（{dir}）"
+
+msgid "Delete everything"
+msgstr "すべて削除"
+
+msgid "This cannot be undone"
+msgstr "元に戻せません"
+
+msgid "Delete…"
+msgstr "削除…"
+
+msgid "Files"
+msgstr "ファイル"
+
+msgid "Open settings folder"
+msgstr "設定のフォルダーを開く"
+
+msgid "Open log"
+msgstr "ログを開く"
+
+msgid "Does not exist yet"
+msgstr "まだありません"
+
+msgid "Kanade settings (JSON)"
+msgstr "Kanade の設定（JSON）"
+
+msgid "File to import"
+msgstr "読み込むファイル"
+
+msgid "Export to"
+msgstr "書き出す先"
+
+msgid "Typing"
+msgstr "打つ"
+
+msgid "Switch to Kanade in fcitx5 for Japanese; switch to keyboard-us or similar for English"
+msgstr "fcitx5 で Kanade に切り替えると日本語。英字は keyboard-us などに切り替えて打ちます"
+
+msgid "Type in romaji and the converted text appears as you type (live conversion). Enter commits"
+msgstr "ローマ字で打つと、打つたびに変換した結果が出ます（ライブ変換）。Enter で確定"
+
+msgid "Space converts; choose with Space, ↑↓, numbers or a click. ←→ moves between phrases, Shift+←→ changes the boundaries"
+msgstr "Space で変換し、候補の窓から Space・↑↓・数字・クリックで選びます。←→ で文節を移り、Shift+←→ で区切りを変えます"
+
+msgid "F6–F10 (Ctrl+U/I/O/P/T) convert to hiragana, katakana, half-width kana, full-width and half-width letters"
+msgstr "F6〜F10（Ctrl+U/I/O/P/T）でひらがな・カタカナ・半角カナ・全角英数・半角英数"
+
+msgid "Hold a record key (F12 or Right Alt by default) to record; release it to type the sentence with punctuation"
+msgstr "録音キー（既定は F12 と右 Alt）を押している間だけ録音し、離すと句読点付きの文が入ります"
+
+msgid "Ctrl+Alt+Space starts and stops recording. Esc cancels while recording"
+msgstr "Ctrl+Alt+Space は押すたびに録音を始める・終えます。録音中の Esc で取り消します"
+
+msgid "With Kanade you get Japanese, with other input methods English. The text appears near the cursor while you speak"
+msgstr "Kanade のときは日本語、ほかの入力方式のときは英語で書きます。話している途中の文字はカーソルの近くに出ます"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Changes made here take effect within about two seconds"
+msgstr "この画面で変えたものは、すぐ（2 秒ほどで）効きます"
+
+msgid "You can also open this window from Kanade: Settings in the fcitx5 menu"
+msgstr "fcitx5 のメニュー（トレイ）の「Kanade: 設定」からもこの画面を開けます"

@@ -25,14 +25,12 @@ bool writeText(const QString &path, const QString &text);  // 一時ファイル
 
 class Store : public QObject {
     Q_OBJECT
-    Q_PROPERTY(bool english READ english NOTIFY languageChanged)
     Q_PROPERTY(int revision READ revision NOTIFY changed)
     Q_PROPERTY(QString configDir READ configDir CONSTANT)
     Q_PROPERTY(QString logFile READ logFile CONSTANT)
 public:
     explicit Store(QObject *parent = nullptr);
 
-    bool english() const { return m_english; }
     int revision() const { return m_revision; }
     QString configDir() const { return paths::configDir(); }
     QString logFile() const { return paths::logFile(); }
@@ -50,18 +48,13 @@ public:
     // line が -1 なら足す。remove なら消す
     Q_INVOKABLE void writeEntry(const QString &kind, int line, const QString &key, const QString &value, bool remove = false);
 
-    // 表示の言語（ui_language と LANG）を決め直す
-    void updateLanguage();
-
     static QString defaultValue(const QString &key);
     static QMap<QString, QString> load();  // 既定に、ファイルの値を重ねたもの
 
 signals:
     void changed();
-    void languageChanged();
 
 private:
     QString fileOf(const QString &kind) const;
-    bool m_english = false;
     int m_revision = 0;
 };

@@ -1,5 +1,6 @@
 #include "keycapture.h"
 
+#include <QCoreApplication>
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QMap>
@@ -64,16 +65,19 @@ QString KeyCapture::nameOf(const QKeyEvent *e, bool combo)
     return (mods << name).join('+');
 }
 
-QString KeyCapture::label(const QString &name, bool english)
+QString KeyCapture::label(const QString &name)
 {
-    static const QMap<QString, QPair<QString, QString>> labels{
-        {"Alt_R", {"右 Alt", "Right Alt"}}, {"Alt_L", {"左 Alt", "Left Alt"}}, {"Control_R", {"右 Ctrl", "Right Ctrl"}},
-        {"Control_L", {"左 Ctrl", "Left Ctrl"}}, {"Super_R", {"右 Super", "Right Super"}}, {"Shift_R", {"右 Shift", "Right Shift"}},
-        {"Control", {"Ctrl", "Ctrl"}}, {"space", {"Space", "Space"}}, {"Menu", {"メニュー", "Menu"}},
+    // 英語の原文（文脈 KeyCapture）。名前の無いキー（F12 など）はそのまま
+    static const QMap<QString, const char *> labels{
+        {"Alt_R", QT_TRANSLATE_NOOP("KeyCapture", "Right Alt")}, {"Alt_L", QT_TRANSLATE_NOOP("KeyCapture", "Left Alt")},
+        {"Control_R", QT_TRANSLATE_NOOP("KeyCapture", "Right Ctrl")}, {"Control_L", QT_TRANSLATE_NOOP("KeyCapture", "Left Ctrl")},
+        {"Super_R", QT_TRANSLATE_NOOP("KeyCapture", "Right Super")}, {"Shift_R", QT_TRANSLATE_NOOP("KeyCapture", "Right Shift")},
+        {"Menu", QT_TRANSLATE_NOOP("KeyCapture", "Menu")},
     };
+    static const QMap<QString, QString> fixed{{"Control", "Ctrl"}, {"space", "Space"}};
     QStringList out;
     for (const QString &p : name.split('+'))
-        out << (labels.contains(p) ? (english ? labels[p].second : labels[p].first) : p);
+        out << (labels.contains(p) ? QCoreApplication::translate("KeyCapture", labels[p]) : fixed.value(p, p));
     return out.join('+');
 }
 

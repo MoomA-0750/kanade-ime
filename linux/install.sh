@@ -66,6 +66,8 @@ fi
 
 FCITX_USER=${XDG_DATA_HOME:-$HOME/.local/share}/fcitx5
 install -Dm755 fcitx5/kanade.so "$DEST/fcitx5/kanade.so"
+# メニュー・通知の日本語の訳（アドオンは .so の隣の locale/ から読む）
+[ -d fcitx5/locale ] && cp -r fcitx5/locale "$DEST/fcitx5/"
 mkdir -p "$FCITX_USER/addon" "$FCITX_USER/inputmethod"
 sed "s|^Library=kanade$|Library=$DEST/fcitx5/kanade|" fcitx5/kanade-addon.conf > "$FCITX_USER/addon/kanade.conf"
 cp fcitx5/kanade.conf "$FCITX_USER/inputmethod/kanade.conf"

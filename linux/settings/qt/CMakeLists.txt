@@ -1,19 +1,26 @@
-# 設定の画面の QML 版（kanade-settings-qt）。要るもの: Qt 6.5 以上（qt6-base・qt6-declarative）、libxkbcommon
+# 設定の画面の QML 版（kanade-settings-qt）。要るもの: Qt 6.5 以上（qt6-base・qt6-declarative・Qt の翻訳の道具 lrelease）、libxkbcommon
 cmake_minimum_required(VERSION 3.21)
 project(kanade-settings-qt LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 LinguistTools)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XKB REQUIRED IMPORTED_TARGET xkbcommon)
 qt_standard_project_setup(REQUIRES 6.5)
 
-set(BACKEND src/store.cpp src/theme.cpp src/engine.cpp src/models.cpp src/keycapture.cpp)
+set(BACKEND src/store.cpp src/theme.cpp src/engine.cpp src/models.cpp src/keycapture.cpp src/i18n.cpp)
 add_library(kanade_backend STATIC ${BACKEND})
 target_link_libraries(kanade_backend PUBLIC Qt6::Gui Qt6::Network PkgConfig::XKB)
 target_include_directories(kanade_backend PUBLIC src)
+# 画面の文言は英語の原文（QML は qsTr、C++ は tr）。日本語の訳を .qm にして :/i18n に埋める（i18n.cpp が OS の言語で入れる）。
+# 訳を足したら i18n/kanade-settings_ja.ts を直し、linux/settings/tests/check-i18n.py で抜けを確かめる
+qt_add_translations(kanade_backend
+  TS_FILES i18n/kanade-settings_ja.ts
+  RESOURCE_PREFIX /i18n
+  LRELEASE_OPTIONS -nounfinished
+)
 
 qt_add_executable(kanade-settings-qt src/main.cpp)
 set(QML Main Pal Kasane Icon KButton IconButton PrefPage PrefGroup PrefRow SwitchRow ComboRow KDialog

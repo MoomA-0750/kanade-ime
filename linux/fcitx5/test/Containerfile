@@ -2,4 +2,4 @@
 FROM registry.fedoraproject.org/fedora:44
 RUN dnf -y install fcitx5 fcitx5-devel fcitx5-gtk fcitx5-gtk3 cmake gcc-c++ extra-cmake-modules \
       xorg-x11-server-Xvfb xdotool dbus-daemon dbus-tools python3-dbus python3-gobject gtk3 \
-      procps-ng glibc-langpack-ja && dnf clean all
+      procps-ng glibc-langpack-ja gettext && dnf clean all

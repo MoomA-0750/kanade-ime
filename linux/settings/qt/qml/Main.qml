@@ -12,19 +12,19 @@ ApplicationWindow {
     readonly property bool narrow: width < 600
     property bool showContent: true
     readonly property var pages: [
-        { name: "input", title: Pal.t("入力", "Input"), icon: "keyboard" },
-        { name: "voice", title: Pal.t("音声入力", "Voice input"), icon: "mic" },
-        { name: "dictionary", title: Pal.t("ユーザー辞書", "User dictionary"), icon: "book" },
-        { name: "snippets", title: Pal.t("スニペット", "Snippets"), icon: "paste" },
-        { name: "backup", title: Pal.t("設定の保存と読み込み", "Backup and restore"), icon: "save" },
-        { name: "usage", title: Pal.t("使い方", "How to use"), icon: "help" },
+        { name: "input", title: qsTr("Input"), icon: "keyboard" },
+        { name: "voice", title: qsTr("Voice input"), icon: "mic" },
+        { name: "dictionary", title: qsTr("User dictionary"), icon: "book" },
+        { name: "snippets", title: qsTr("Snippets"), icon: "paste" },
+        { name: "backup", title: qsTr("Backup and restore"), icon: "save" },
+        { name: "usage", title: qsTr("How to use"), icon: "help" },
     ]
     readonly property string currentTitle: pages.find(p => p.name === current)?.title ?? ""
 
     width: 920
     height: 680
     visible: true
-    title: Pal.t("Kanade の設定", "Kanade Settings")
+    title: qsTr("Kanade Settings")
     color: Pal.window
     Material.theme: Pal.dark ? Material.Dark : Material.Light
     Material.accent: Pal.accent
@@ -147,7 +147,7 @@ ApplicationWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: win.narrow
                     iconName: "back"
-                    tip: Pal.t("戻る", "Back")
+                    tip: qsTr("Back")
                     onClicked: win.showContent = false
                 }
                 Label {

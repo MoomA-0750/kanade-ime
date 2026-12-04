@@ -1,5 +1,6 @@
 // 中身（設定のファイル・テーマ・キーの名前・エンジンへの頼みごと）のテスト
 #include "engine.h"
+#include "i18n.h"
 #include "keycapture.h"
 #include "store.h"
 #include "theme.h"
@@ -11,6 +12,7 @@
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTranslator>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -151,13 +153,10 @@ private slots:
         QCOMPARE(s.get("live_conversion"), "false");
         s.set("live_conversion", "true");
         QCOMPARE(readText(paths::settingsFile()), QString("# x\nlive_conversion=true\nfoo=bar\n"));
-        QSignalSpy lang(&s, &Store::languageChanged);
-        QVERIFY(!s.english());
+        // ui_language は表示には使わないが、読み書き（書き出し・読み込みの形）には値をそのまま通す
+        QCOMPARE(s.get("ui_language"), "auto");
         s.set("ui_language", "en");
-        QVERIFY(s.english());
-        QCOMPARE(lang.count(), 1);
-        s.set("ui_language", "auto");
-        QVERIFY(!s.english());  // LANG=ja_JP
+        QCOMPARE(s.get("ui_language"), "en");
     }
 
     void pairs()
@@ -201,10 +200,10 @@ private slots:
         QCOMPARE(KeyCapture::nameOf(&f9, false), "F9");
         QKeyEvent menu = ev(Qt::Key_Menu, {}, 0);
         QCOMPARE(KeyCapture::nameOf(&menu, false), "Menu");
-        QCOMPARE(KeyCapture::label("Control+Alt+space", false), "Ctrl+Alt+Space");
-        QCOMPARE(KeyCapture::label("Alt_R", false), "右 Alt");
-        QCOMPARE(KeyCapture::label("Alt_R", true), "Right Alt");
-        QCOMPARE(KeyCapture::label("F12", true), "F12");
+        // 訳を入れていなければ英語の原文
+        QCOMPARE(KeyCapture::label("Control+Alt+space"), "Ctrl+Alt+Space");
+        QCOMPARE(KeyCapture::label("Alt_R"), "Right Alt");
+        QCOMPARE(KeyCapture::label("F12"), "F12");
     }
 
     void engineRequest()
@@ -228,15 +227,35 @@ private slots:
             ::send(c, reply, sizeof reply - 1, 0);
             ::close(c);
         });
-        const auto r = Engine::send(path, "import-android", "/tmp/a\tb.json", false);
+        const auto r = Engine::send(path, "import-android", "/tmp/a\tb.json");
         t.join();
         ::close(server);
         QCOMPARE(got, QByteArray("admin\t1\timport-android\t/tmp/a\\tb.json\n"));
         QVERIFY(r.first);
         QCOMPARE(r.second, "2 件\n読み込みました");
-        const auto none = Engine::send(tmp.path() + "/none.sock", "clear-learning", "", true);
+        const auto none = Engine::send(tmp.path() + "/none.sock", "clear-learning", "");
         QVERIFY(!none.first);
-        QVERIFY(none.second.contains("not running"));
+        QVERIFY(none.second.contains("isn't running"));
+    }
+
+    // 表示の言語: OS の言語の一番目が日本語なら日本語、ほかは英語。訳は :/i18n に埋めてある
+    void language()
+    {
+        QVERIFY(i18n::prefersJapanese({"ja-JP"}));
+        QVERIFY(i18n::prefersJapanese({"ja", "en-US"}));
+        QVERIFY(!i18n::prefersJapanese({"en-US", "ja-JP"}));
+        QVERIFY(!i18n::prefersJapanese({"C"}));
+        QVERIFY(!i18n::prefersJapanese(QStringList{}));
+        QTranslator ja;
+        QVERIFY(ja.load(":/i18n/kanade-settings_ja.qm"));
+        QVERIFY(QCoreApplication::installTranslator(&ja));
+        QCOMPARE(KeyCapture::label("Control+Alt_R"), "Ctrl+右 Alt");
+        QVERIFY(Engine::send(tmp.path() + "/none.sock", "clear-learning", "").second.contains("動いていません"));
+        // QML の文言（文脈はファイルの名前）も入っている
+        QCOMPARE(QCoreApplication::translate("BackupPage", "Cancel"), "キャンセル");
+        QCOMPARE(QCoreApplication::translate("Models", "Downloaded %1").arg("x"), "x をダウンロードしました");
+        QCoreApplication::removeTranslator(&ja);
+        QCOMPARE(KeyCapture::label("Alt_R"), "Right Alt");
     }
 };
 

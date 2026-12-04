@@ -21,8 +21,8 @@ public:
     static QString nameOf(const QKeyEvent *event, bool combo);
     static QString keysymName(quint32 keysym);
 
-    // キーの名前を画面に出す形に（Alt_R → 右 Alt。組み合わせは + でつなぐ）
-    Q_INVOKABLE static QString label(const QString &name, bool english);
+    // キーの名前を画面に出す形に（Alt_R → Right Alt、日本語なら 右 Alt。組み合わせは + でつなぐ）
+    Q_INVOKABLE static QString label(const QString &name);
 
 signals:
     void captured(const QString &name);

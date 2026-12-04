@@ -6,6 +6,7 @@
 // 2つ目を開くと、開いている窓にページを渡して終わる（GTK 版の GApplication と同じ）。
 // 試験用: --screenshot <出力の頭> [--size WxH] [--shots 撮るものをカンマ区切り]  QQuickWindow::grabWindow で PNG にして終わる
 #include "engine.h"
+#include "i18n.h"
 #include "keycapture.h"
 #include "models.h"
 #include "store.h"
@@ -68,6 +69,8 @@ int main(int argc, char *argv[])
     QGuiApplication::setOrganizationName("Kanade");
     QGuiApplication::setDesktopFileName("dev.mooma.kanade.Settings");
     QGuiApplication app(argc, argv);
+    // 表示の言語は OS の言語に従う（日本語なら日本語、ほかは英語）
+    i18n::install(&app);
     QGuiApplication::setWindowIcon(QIcon::fromTheme("input-keyboard"));
 
     QString page = "input", shotPrefix, shots;
@@ -112,8 +115,6 @@ int main(int argc, char *argv[])
     Store store;
     Theme theme;
     Engine engine;
-    engine.setEnglish(store.english());
-    QObject::connect(&store, &Store::languageChanged, [&] { engine.setEnglish(store.english()); });
     Models models(&store);
     KeyCapture keys;
     Desktop desktop;

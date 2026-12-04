@@ -4,7 +4,9 @@
 #include "keymap.h"
 #include "protocol.h"
 
+#define FCITX_GETTEXT_DOMAIN "fcitx5-kanade"
 #include <fcitx-utils/event.h>
+#include <fcitx-utils/i18n.h>
 #include <fcitx-utils/eventloopinterface.h>
 #include <fcitx-utils/log.h>
 #include <fcitx-utils/utf8.h>
@@ -25,6 +27,8 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdlib>
+#include <dlfcn.h>
+#include <filesystem>
 #include <fcntl.h>
 #include <map>
 #include <optional>
@@ -49,6 +53,31 @@ static std::string env(const char *name, const std::string &fallback) {
     const char *v = std::getenv(name);
     return v && *v ? v : fallback;
 }
+
+// 表示の言語: OS の言語（gettext と同じ順で LANGUAGE・LC_ALL・LC_MESSAGES・LANG のいちばん先）が日本語なら日本語の訳、ほかは英語の原文。
+// 訳は po/ja.po（組み立てで fcitx5-kanade.mo にする）。設定の ui_language は見ない
+static bool uiJapanese() {
+    const std::string locale = env("LC_ALL", env("LC_MESSAGES", env("LANG", "")));
+    std::string first = locale;
+    const std::string language = env("LANGUAGE", "");
+    if (!language.empty() && !locale.empty() && locale != "C" && locale != "POSIX" && locale.rfind("C.", 0) != 0)
+        first = language.substr(0, language.find(':'));
+    return first.rfind("ja", 0) == 0;
+}
+
+// 訳の置き場所: アドオンの .so の隣の locale/（install.sh で入れたとき）、なければ組み立てのときの場所（/usr/share/locale など）
+static void registerTranslations() {
+    Dl_info info{};
+    std::string dir = KANADE_LOCALEDIR;
+    if (dladdr(reinterpret_cast<void *>(&registerTranslations), &info) && info.dli_fname) {
+        const auto local = std::filesystem::path(info.dli_fname).parent_path() / "locale";
+        if (std::filesystem::is_directory(local)) dir = local.string();
+    }
+    fcitx::registerDomain(FCITX_GETTEXT_DOMAIN, dir.c_str());
+}
+
+// 英語の原文（N_ で印を付けたもの）を、日本語のときだけ訳す
+static std::string tr(const char *english) { return uiJapanese() ? _(english) : std::string(english); }
 
 // エンジン（rust/crates/kanade-server の default_path）と同じ場所。XDG_RUNTIME_DIR が無いときは、共有の /tmp に直接置かず
 // 自分専用のフォルダー <TMPDIR か /tmp>/kanade-<uid>/engine.sock（エンジンが 0700 で作る）
@@ -98,15 +127,15 @@ class KanadeEngine : public fcitx::InputMethodEngineV2 {
 public:
     explicit KanadeEngine(fcitx::Instance *instance) : instance_(instance) {
         // 入力方式の表示（トレイなど）のメニュー。エンジンが設定の画面（linux/settings）をそのページで開く。記録はファイルを開く
-        // 表示の言語はエンジンの既定（ui_language=auto）と同じく、LANG が日本語なら日本語、ほかは英語
-        bool ja = env("LC_ALL", env("LC_MESSAGES", env("LANG", ""))).rfind("ja", 0) == 0;
-        const std::tuple<const char *, const char *, const char *> items[] = {
-            // 項目と言い方は Mac の入力メニュー・Windows のタスクバーのメニューと同じ（設定の画面を開くものは「…」）
-            {"settings", "設定…", "Settings…"}, {"voice", "音声入力…", "Voice input…"}, {"user-dictionary", "ユーザー辞書…", "User dictionary…"},
-            {"snippets", "スニペット…", "Snippets…"}, {"log", "記録", "Log"}};
-        for (const auto &[id, labelJa, labelEn] : items) {
+        // 表示の言語は OS の言語に従う（uiJapanese）
+        registerTranslations();
+        const std::pair<const char *, const char *> items[] = {
+            // 項目と言い方は Mac の入力メニュー・Windows のタスクバーのメニューと同じ（設定の画面を開くものは「…」。log は engine.log）
+            {"settings", N_("Settings…")}, {"voice", N_("Voice input…")}, {"user-dictionary", N_("User dictionary…")},
+            {"snippets", N_("Snippets…")}, {"log", N_("Log")}};
+        for (const auto &[id, label] : items) {
             auto action = std::make_unique<fcitx::SimpleAction>();
-            action->setShortText(std::string("Kanade: ") + (ja ? labelJa : labelEn));
+            action->setShortText(std::string("Kanade: ") + tr(label));
             std::string item = id;
             action->connect<fcitx::SimpleAction::Activated>([this, item](fcitx::InputContext *) {
                 if (ensureConnected()) send({"menu", item});
@@ -208,7 +237,7 @@ public:
     }
 
     std::string subMode(const fcitx::InputMethodEntry &, fcitx::InputContext &) override {
-        return japanese_ ? "ひらがな" : "Direct";
+        return tr(japanese_ ? N_("Hiragana") : N_("English"));
     }
     std::string subModeLabelImpl(const fcitx::InputMethodEntry &, fcitx::InputContext &) override {
         return japanese_ ? "あ" : "A";
@@ -278,7 +307,7 @@ private:
         bool kanade = instance_->inputMethod(ic) == "kanade";
         if (voiceState_ == "off") {
             if (!ensureConnected()) {
-                showNotice(ic, env("LANG", "").rfind("ja", 0) == 0 ? "Kanade を起動しています…" : "Starting Kanade…");
+                showNotice(ic, tr(N_("Starting Kanade…")));
                 return;
             }
             current_ = ic->watch();

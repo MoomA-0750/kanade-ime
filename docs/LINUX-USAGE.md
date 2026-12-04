@@ -4,7 +4,7 @@ Android 版・Windows 版と同じ入力（ライブ変換・zenz の並べ替�
 
 ## 入れる・外す
 
-要るもの: fcitx5（開発用のヘッダーを含む。Arch は `fcitx5` に入っている。Debian・Ubuntu は `fcitx5-modules-dev`）、cmake、C/C++ のコンパイラ、curl、python3。設定の画面の GTK 版には python-gobject と libadwaita（Debian・Ubuntu は `python3-gi gir1.2-adw-1`）。QML 版（Omarchy・Hyprland・KDE 向け）は組むときと使うときに Qt 6.5 以上（Arch は `qt6-base qt6-declarative`、Wayland では `qt6-wayland` も）と libxkbcommon。組む機械に Qt が無ければ QML 版は組まず、GTK 版だけになる。Java は要らない（配布物に入っている）。sudo も要らない。
+要るもの: fcitx5（開発用のヘッダーを含む。Arch は `fcitx5` に入っている。Debian・Ubuntu は `fcitx5-modules-dev`）、cmake、C/C++ のコンパイラ、curl、python3、gettext（`msgfmt`。メニューと GTK 版の日本語の訳を作る。Arch・Fedora・Debian・Ubuntu とも `gettext`）。設定の画面の GTK 版には python-gobject と libadwaita（Debian・Ubuntu は `python3-gi gir1.2-adw-1`）。QML 版（Omarchy・Hyprland・KDE 向け）は組むときと使うときに Qt 6.5 以上（Arch は `qt6-base qt6-declarative`、Wayland では `qt6-wayland` も）と libxkbcommon、組むときだけ Qt の訳の道具 lrelease（Arch は `qt6-tools`、Fedora は `qt6-linguist`、Debian・Ubuntu は `qt6-l10n-tools qt6-tools-dev`）。組む機械に Qt が無ければ QML 版は組まず、GTK 版だけになる。Java は要らない（配布物に入っている）。sudo も要らない。
 
 - 組み立て: リポジトリの手元で `scripts/linux.sh build <ssh の相手>` を実行する。ネイティブ（zenz・whisper・fcitx5 のアドオン）は相手の機械の上でビルドするので、その機械の CPU に合ったものになる（別の CPU の機械へ配布物を写すと、遅いか動かないことがある）
 - 入れる: `scripts/linux.sh install <ssh の相手> --voice --add-im`（相手の機械で配布物の `install.sh` を動かす）
@@ -43,13 +43,15 @@ Android 版・Windows 版と同じ入力（ライブ変換・zenz の並べ替�
 - GTK 版（GTK4・libadwaita、`bin/kanade-settings-gtk`）: GNOME の設定アプリと同じ見た目
 - QML 版（Qt Quick・Material、`qt/kanade-settings-qt`。`install.sh --qt` で入れる）: Omarchy のテーマの色（`~/.local/state/omarchy/current/theme/colors.toml`）と Hyprland の角の丸み（`decoration:rounding`）に合わせる。テーマを替えると開いたままでも色が変わる
 
+表示の言語は OS の言語に従う（日本語なら日本語、ほかは英語。fcitx5 のメニューも同じ）。画面の中に言語の切り替えは無い。
+
 `kanade-settings` はどちらかを選んで開く: `KANADE_UI=gtk` か `KANADE_UI=qt` があればそれ。なければ、QML 版が入っていてデスクトップが GNOME でない（`XDG_CURRENT_DESKTOP` に GNOME が無い）ときは QML 版、ほかは GTK 版。
 
 ファイルを直接書き換えてもよい:
 
 - `~/.config/kanade/settings.properties`: 項目は Windows 版と同じ（`live_conversion`・`zenz_mode`（`CORRECT` は確かめて直す・`RERANK` は並べ替え）・`start_mode`（入力欄に入ったときのモード。`LAST` は前のまま・`JAPANESE`・`ENGLISH`）・`full_width_symbols`・`punctuation`・`pair_brackets`・`emoji_shortcodes`・`emoji_prefix`（入り口の文字。既定 `:`）・`emoji_prefix_twice`（2回続けたときだけ）・`toggle_triggers`・`spoken_punctuation`・`voice_final`・`learning`・`ui_language`）と、Linux 版だけの `voice_final_en`（parakeet-en・whisper-small・whisper-turbo）・`voice_hold_keys`（fcitx5 のキーの名前をカンマ区切り。例 `F12,Alt_R`）・`voice_toggle_key`（例 `Control+Alt+space`。空なら使わない）
   - `voice_final` は parakeet・reazon・sensevoice・whisper-small・whisper-kotoba・whisper-turbo（落としたものだけ使える。parakeet と reazon 以外は自分で `~/.local/share/kanade/data` に置く）
-  - `ui_language`（auto・ja・en）: auto は LANG に合わせる（日本語でなければ英語）
+  - `ui_language`（auto・ja・en）: 表示には使わない（いつも OS の言語）。書き出し・読み込みの形に値を残しているだけ
 - `~/.config/kanade/user_dictionary.txt`・`snippets.txt`: 書式は Android 版と同じ
 - Android 版の設定（「設定の書き出し」の JSON）を読み込む: `~/.local/share/kanade/bin/kanade-engine import-android <json>`
 

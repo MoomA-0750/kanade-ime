@@ -14,10 +14,6 @@
 #include <cstring>
 #include <thread>
 
-namespace {
-QString tr2(bool english, const char *ja, const char *en) { return QString::fromUtf8(english ? en : ja); }
-}
-
 QString Engine::escape(const QString &s)
 {
     QString out = s;
@@ -40,10 +36,9 @@ QString Engine::unescape(const QString &s)
     return out;
 }
 
-QPair<bool, QString> Engine::send(const QString &socketPath, const QString &command, const QString &argument, bool english)
+QPair<bool, QString> Engine::send(const QString &socketPath, const QString &command, const QString &argument)
 {
-    const QPair<bool, QString> notRunning{false, tr2(english, "Kanade のエンジンが動いていません（Kanade で文字を1つ打つと起動します）",
-                                                     "The Kanade engine is not running (typing one character with Kanade starts it)")};
+    const QPair<bool, QString> notRunning{false, tr("The Kanade engine isn't running. Type one character with Kanade to start it.")};
     const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
     if (fd < 0) return notRunning;
     struct Closer { int fd; ~Closer() { ::close(fd); } } closer{fd};
@@ -63,8 +58,8 @@ QPair<bool, QString> Engine::send(const QString &socketPath, const QString &comm
     for (;;) {
         const ssize_t n = ::recv(fd, chunk, sizeof chunk, 0);
         if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
-            return {false, tr2(english, "エンジンから返事がありません", "The engine did not respond")};
-        if (n <= 0) return {false, tr2(english, "エンジンとの接続が切れました", "Lost the connection to the engine")};
+            return {false, tr("The engine didn't respond")};
+        if (n <= 0) return {false, tr("Lost the connection to the engine")};
         buf.append(chunk, n);
         qsizetype nl;
         while ((nl = buf.indexOf('\n')) >= 0) {
@@ -78,9 +73,8 @@ QPair<bool, QString> Engine::send(const QString &socketPath, const QString &comm
 void Engine::request(const QString &command, const QString &argument)
 {
     QPointer<Engine> self(this);
-    const bool english = m_english;
-    std::thread([self, command, argument, english] {
-        auto result = send(paths::socketPath(), command, argument, english);
+    std::thread([self, command, argument] {
+        auto result = send(paths::socketPath(), command, argument);
         // エンジンが動いていなければ、エンジンのコマンドで読む（動き出したら読み直す）
         if (command == "import-android" && !result.first && !QFileInfo::exists(paths::socketPath())
             && QFileInfo(paths::engine()).isExecutable()) {

@@ -1,4 +1,5 @@
 // 音声のモデル（desktop/…/VoiceModels.kt・windows/settings/VoiceModels.cs・kanade-settings-gtk.py と同じ）。落とす・消す
+// 説明は英語の原文（QT_TRANSLATE_NOOP の文脈 Models）。画面に出すときに訳す
 #pragma once
 
 #include <QFile>
@@ -13,7 +14,9 @@ class Store;
 class QNetworkReply;
 
 struct VoiceModel {
-    QString id, name, ja, en, size, path;
+    QString id, name;
+    const char *description;  // 英語の原文
+    QString size, path;
     struct File { QString name, url; qint64 bytes; };
     QVector<File> files;
     bool single = false, japanese = true, english = false;
@@ -62,7 +65,6 @@ private:
     void next(const QString &id);
     void finish(const QString &id, bool ok, const QString &error);
     void bump();
-    QString t(const QString &ja, const QString &en) const;
 
     Store *m_store;
     QNetworkAccessManager m_net;

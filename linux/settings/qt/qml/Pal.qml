@@ -1,4 +1,4 @@
-// 色・角の丸み・余白・言葉。Omarchy のテーマ（Theme）があればその色、無ければ kasane の控えの色（Kasane.qml。アイコンの色が種）
+// 色・角の丸み・余白。Omarchy のテーマ（Theme）があればその色、無ければ kasane の控えの色（Kasane.qml。アイコンの色が種）
 pragma Singleton
 import QtQuick
 import Kanade.Backend
@@ -33,6 +33,4 @@ QtObject {
     function innerRadius(outer: real, padding: real): real {
         return rounding >= 0 ? Math.max(0, outer - padding) : kasane.innerRadius(outer, padding)
     }
-
-    function t(ja, en) { return Store.english ? en : ja }
 }
