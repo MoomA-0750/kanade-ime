@@ -1,11 +1,17 @@
-# 引き継ぎ（今の状態、2026-12-05 夜間・画面の日本語の見直しと日英の両対応の途中）
+# 引き継ぎ（今の状態、2026-12-05 未明・画面の日本語の見直しと日英の両対応が済み、各版を appshelf へ）
 
 ## 2026-12-05 のセッション（本人の依頼。取りまとめ役経由、夜間モード）
-- 依頼: 全プラットフォームの画面の日本語を共通の決まり（~/.codex/AGENTS.md「アプリの画面の日本語」）にそろえる。途中で追加: 同じ決まりの「アプリの日本語・英語の両対応」（OS の言語に従う・アプリ内の切り替えを作らない・標準の文字列の仕組み・複数形・鍵の抜けの試験）も入れる。前後の一覧は docs/UI-WORDING.md（作成中）
-- 済み（commit）: 日本語の見直し Android・Linux（1e83ec5）、macOS（9efc402）、Windows（59ad079）。engine.log を開くメニューは全 OS で「ログ」にそろえる（入力の記録と取り違えないため）
-- 進行中: Android の両対応（アプリ内の「表示言語」を外し OS の「アプリの言語」に任せる・数の入る文を plurals に・`StringResourcesTest` で鍵の抜けを見る）。Windows（.resw・.rc）・macOS（.xcstrings）・Linux（Qt の .ts・GTK・fcitx5）・エンジン（Rust/Kotlin 共通の en/ja の資源）はサブエージェントが作業中（commit 前の変更が作業ツリーにある）
-- 仮決定: 設定 `ui_language` は表示に使わず、いつも OS の言語。キーは互換のため形式に残す（戻し方: 各 Ui の is_english で設定を見る形へ戻す）
-- 残り: 各担当の結果を確かめて commit → 組み立て（Android は claude-lab job、Windows は to-fu、Mac は ssh mac、Linux は cramgent が offline なので podman の像）→ 版を上げて appshelf。push はしない（夜間モード）
+- 依頼: 全プラットフォームの画面の日本語を共通の決まり（~/.codex/AGENTS.md「アプリの画面の日本語」）にそろえる。途中で追加: 同じ決まりの「アプリの日本語・英語の両対応」も入れる
+- 決まりの当てはめ方は docs/ui-wording/RULES.md、前後の一覧は docs/ui-wording/{android,windows,mac,linux,engine}.md、判断の理由は decisions.md 2026-12-05 の 3 節、SPEC は 1-3・1-7・10-7・11-4・12-4
+- commit: 日本語の見直し 1e83ec5（Android・Linux）・9efc402（mac）・59ad079（Windows）、両対応 36247c5（mac: .xcstrings）・a980964（Linux: Qt の .ts・gettext）・322a526（Windows: .resw・.rc・.psd1）・085bf2d（エンジン: resources/strings/engine/{en,ja}.json を Rust の kanade-strings と Kotlin が読む）・4d5bbee（Android 0.2.3: アプリ内の表示言語を外す・plurals・StringResourcesTest・lint の baseline）
+- 言語: どの OS も OS の言語（日本語なら日本語、ほかは英語）。アプリの中の切り替えは消した。設定 `ui_language` は形式に残すが使わない（仮決定、朝の確認一覧）
+- 鍵の抜けの検査: Android `StringResourcesTest`＋lint（MissingTranslation などを誤り）、Windows `windows/tools/check-strings.py`＋csproj、mac `mac/check-strings.py`（build-app.sh が走らせる）、Linux `linux/settings/tests/check-i18n.py`、エンジン kanade-strings の `keys_match`・Kotlin `UiStringsTest`
+- 確かめ: Android は claude-lab で単体試験 5 件・lint（baseline のうえで新しい指摘なし）・assembleRelease。Windows は to-fu（表示言語 en-US）で組み立て・英語の表示。mac は ssh mac で型チェック・両アプリの組み立て・en/ja の鍵の数・pkg（Developer ID 署名、公証なし）。Linux は podman の像で組み立て・tst_backend 13・compat.sh。エンジンは golden（engine 374/374・host 294/294・log-json 583 行）・Kotlin・cargo test 211・clippy
+- appshelf: Windows 0.2.3（build 202612050214）、macOS 2026.12.05.0216（公証なし）。Android 0.2.3（build 5）は エミュレーターで両言語の画面を撮ってから載せる（この区切りの最後）
+- 確かめていないこと: 日本語の表示言語の Windows での表示（本人の画面。確認一覧）、本物の fcitx5・GNOME の上、Mac の実際の窓、Linux 版の配布物（cramgent が offline のまま）
+- 注意: claude-lab の job は git で無視される道（.cache・app/build）を VM へ送らず、追跡している道へは受け取らない。手順は命令に直に書き、受け取りは app/build/ の下へ。/tmp の scratchpad は 01:36 に丸ごと消えたことがある（残すものはリポジトリへ）
+- push はしない（夜間モード）。未 push は origin/main..HEAD
+
 ## 2026-12-03 のセッション（本人の依頼 2 つ。取りまとめ役経由）
 - 依頼 1（済み）: Android で横画面にすると、折り曲げていなくても「分割する」設定が効かず1つの横長のテンキーになる → 直した（f9a59ca、0.2.1・versionCode 3）。Fold を横にすると折り目が横になり、どちらの分割の判定にも当たらなかった。設定「いつも」（前の「平らでも」）なら広い画面の真ん中で分ける。詳細は decisions.md 末尾「2026-12-03」・SPEC 7-14
   - 確かめ: app の単体試験 `SplitAtCenterTest`（`./gradlew :app:testDebugUnitTest`）4 本合格。to-fu のエミュレータ Pixel_10_Pro_Fold で横向き・`hinge-angle0 180`（記録に `vertical=false, halfOpened=false` の折り目）にして、テンキー「いつも」で左右に分かれ、「折ったときだけ」で前と同じ1つの横長、QWERTY「いつも」で左右に分かれるのを撮って見た
