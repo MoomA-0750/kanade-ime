@@ -26,7 +26,6 @@ public sealed partial class InputPage : Page
         F13.IsOn = store.Toggles.Contains("F13");
         Learning.IsOn = store.Learning;
         InputLogSwitch.IsOn = store.InputLog;
-        DisplayLanguage.SelectedItem = DisplayLanguage.Items.OfType<ComboBoxItem>().First(i => (string)i.Tag == store.UiLanguage);
         loading = false;
     }
 
@@ -53,23 +52,15 @@ public sealed partial class InputPage : Page
         store.Save();
     }
 
-    private void OnLanguageChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (loading || DisplayLanguage.SelectedItem is not ComboBoxItem item) return;
-        store.UiLanguage = (string)item.Tag;
-        store.Save();
-        App.Reopen("input");
-    }
-
     private async void OnClearLearning(object sender, RoutedEventArgs e)
     {
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = Lang.T("学習をリセットしますか？", "Clear what Kanade has learned?"),
-            Content = Lang.T("学習した変換をすべて削除します。この操作は元に戻せません。ユーザー辞書は削除されません", "This cannot be undone. Your user dictionary is kept"),
-            PrimaryButtonText = Lang.T("削除", "Clear"),
-            CloseButtonText = Lang.T("キャンセル", "Cancel"),
+            Title = Res.Get("ClearLearningDialogTitle"),
+            Content = Res.Get("ClearLearningDialogContent"),
+            PrimaryButtonText = Res.Get("ClearLearningDialogConfirm"),
+            CloseButtonText = Res.Get("DialogCancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -92,10 +83,10 @@ public sealed partial class InputPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = Lang.T("入力の記録をすべて削除しますか？", "Delete the whole input log?"),
-            Content = Lang.T("この PC に残した記録をすべて削除します。この操作は元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone"),
-            PrimaryButtonText = Lang.T("削除", "Delete"),
-            CloseButtonText = Lang.T("キャンセル", "Cancel"),
+            Title = Res.Get("DeleteInputLogDialogTitle"),
+            Content = Res.Get("DeleteInputLogDialogContent"),
+            PrimaryButtonText = Res.Get("DialogDelete"),
+            CloseButtonText = Res.Get("DialogCancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -104,7 +95,7 @@ public sealed partial class InputPage : Page
         if (!ok && Directory.Exists(InputLogDir))
         {
             foreach (var f in Directory.GetFiles(InputLogDir, "*.jsonl")) File.Delete(f);
-            (ok, message) = (true, Lang.T("削除しました", "Deleted"));
+            (ok, message) = (true, Res.Get("InputLogDeleted"));
         }
         Message.Severity = ok ? InfoBarSeverity.Success : InfoBarSeverity.Error;
         Message.Message = message;

@@ -35,7 +35,6 @@ public partial class App : Application
 
     private void Open(string page)
     {
-        Lang.Apply(Store.Load().UiLanguage);
         try
         {
             window = new MainWindow(page);
@@ -47,14 +46,5 @@ public partial class App : Application
         }
         window.RememberHandle();
         window.Activate();
-    }
-
-    /// <summary>表示の言語を変えたとき、窓を作り直して文字を入れ替える</summary>
-    public static void Reopen(string page)
-    {
-        var app = (App)Current;
-        var old = app.window;
-        app.Open(page);
-        old?.Close();
     }
 }

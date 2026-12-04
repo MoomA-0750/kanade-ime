@@ -8,8 +8,8 @@ namespace Kanade.Settings.Pages;
 public sealed partial class PairPage : Page
 {
     private string path = Store.UserDictionaryFile;
-    private string keyLabel = Lang.T("読み", "Reading");
-    private string valueLabel = Lang.T("単語", "Word");
+    private string keyLabel = Res.Get("DictionaryKeyLabel");
+    private string valueLabel = Res.Get("DictionaryValueLabel");
     private List<PairEntry> all = new();
 
     public PairPage()
@@ -22,16 +22,15 @@ public sealed partial class PairPage : Page
         if (e.Parameter as string == "snippets")
         {
             path = Store.SnippetsFile;
-            keyLabel = Lang.T("打つ文字", "Typed text");
-            valueLabel = Lang.T("置き換える文", "Replacement");
-            Title.Text = Lang.T("スニペット", "Snippets");
-            Description.Text = Lang.T("打った文字がキーと一致した瞬間に、文に置き換えます（日本語オフでも効きます）。例: 「->」→「→」、「@@」→ メールアドレス。改行は \\n と書きます",
-                "As soon as what you type matches a key, it is replaced with the text (also when Japanese is off). Examples: -> becomes →, @@ becomes your email address. Write \\n for a line break");
+            keyLabel = Res.Get("SnippetKeyLabel");
+            valueLabel = Res.Get("SnippetValueLabel");
+            Title.Text = Res.Get("SnippetsTitle");
+            Description.Text = Res.Get("SnippetsDescription");
         }
         else
         {
-            Title.Text = Lang.T("ユーザー辞書", "User dictionary");
-            Description.Text = Lang.T("読みと単語を登録すると、変換の候補の先頭に出ます", "Words you add here are shown first among the conversion candidates for their reading");
+            Title.Text = Res.Get("DictionaryTitle");
+            Description.Text = Res.Get("DictionaryDescription");
         }
         KeyHeader.Text = keyLabel;
         ValueHeader.Text = valueLabel;
@@ -63,11 +62,11 @@ public sealed partial class PairPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = entry == null ? Lang.T("追加", "Add") : Lang.T("編集", "Edit"),
+            Title = entry == null ? Res.Get("PairAddDialogTitle") : Res.Get("PairEditDialogTitle"),
             Content = new StackPanel { Spacing = 12, MinWidth = 360, Children = { key, value } },
-            PrimaryButtonText = Lang.T("保存", "Save"),
-            SecondaryButtonText = entry != null ? Lang.T("削除", "Delete") : "",
-            CloseButtonText = Lang.T("キャンセル", "Cancel"),
+            PrimaryButtonText = Res.Get("DialogSave"),
+            SecondaryButtonText = entry != null ? Res.Get("DialogDelete") : "",
+            CloseButtonText = Res.Get("DialogCancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
         void Validate() => dialog.IsPrimaryButtonEnabled =

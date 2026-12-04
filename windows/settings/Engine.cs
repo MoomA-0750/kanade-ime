@@ -26,16 +26,16 @@ public static class Engine
             while (true)
             {
                 var read = reader.ReadLineAsync();
-                if (await Task.WhenAny(read, timeout) == timeout) return (false, Lang.T("エンジンから返事がありません", "The engine did not respond"));
+                if (await Task.WhenAny(read, timeout) == timeout) return (false, Res.Get("EngineNoResponse"));
                 var reply = await read;
-                if (reply == null) return (false, Lang.T("エンジンとの接続が切れました", "Lost the connection to the engine"));
+                if (reply == null) return (false, Res.Get("EngineDisconnected"));
                 var f = reply.Split('\t');
                 if (f.Length >= 3 && f[0] == "admin") return (f[2] == "1", Unescape(f.Length > 3 ? f[3] : ""));
             }
         }
         catch (SocketException)
         {
-            return (false, Lang.T("Kanade のエンジンが動いていません（Kanade で文字を1つ打つと起動します）", "The Kanade engine is not running (typing one character with Kanade starts it)"));
+            return (false, Res.Get("EngineNotRunning"));
         }
     }
 

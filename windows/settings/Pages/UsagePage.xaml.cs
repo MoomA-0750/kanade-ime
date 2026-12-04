@@ -4,13 +4,13 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace Kanade.Settings.Pages;
 
-/// <summary>使い方（docs/WINDOWS-USAGE.md を埋め込んで、見出し・箇条書きだけ見た目を付けて出す）</summary>
+/// <summary>使い方（docs/WINDOWS-USAGE.md・.en.md を埋め込んで、見出し・箇条書きだけ見た目を付けて出す）。どちらを出すかは画面の文字と同じく MRT Core が決める（資源 UsageDocument）</summary>
 public sealed partial class UsagePage : Page
 {
     public UsagePage()
     {
         InitializeComponent();
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Lang.English ? "WINDOWS-USAGE.en.md" : "WINDOWS-USAGE.md");
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(Res.Get("UsageDocument"));
         if (stream == null) return;
         using var reader = new StreamReader(stream);
         foreach (var raw in reader.ReadToEnd().Replace("\r\n", "\n").Split('\n'))
@@ -28,7 +28,7 @@ public sealed partial class UsagePage : Page
                 var bullet = item.StartsWith("- ");
                 block = new TextBlock
                 {
-                    Text = bullet ? (Lang.English ? "• " : "・") + item[2..] : item,
+                    Text = bullet ? Res.Get("UsageBullet") + item[2..] : item,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(indent * 8, 0, 0, 0),
                     Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[bullet ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush"],

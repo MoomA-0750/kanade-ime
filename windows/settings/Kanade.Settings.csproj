@@ -22,6 +22,8 @@
     <SelfContained>true</SelfContained>
     <!-- 英語以外の部品の訳（使わない言語のもの）は入れない -->
     <SatelliteResourceLanguages>ja;en</SatelliteResourceLanguages>
+    <!-- 画面の文字は Strings/<言語>/Resources.resw（MRT Core）。基準は英語。Windows の表示言語が日本語なら ja-JP、ほかは en-US -->
+    <DefaultLanguage>en-US</DefaultLanguage>
     <!-- 使わないコードを削って小さくする（WinUI 3 は Windows App SDK 1.6 から対応） -->
     <PublishTrimmed>true</PublishTrimmed>
   </PropertyGroup>
@@ -37,4 +39,19 @@
     <EmbeddedResource Include="..\..\docs\WINDOWS-USAGE.md" Link="WINDOWS-USAGE.md" LogicalName="WINDOWS-USAGE.md" />
     <EmbeddedResource Include="..\..\docs\WINDOWS-USAGE.en.md" Link="WINDOWS-USAGE.en.md" LogicalName="WINDOWS-USAGE.en.md" WithCulture="false" />
   </ItemGroup>
+  <!-- 二つの言語の資源の鍵がそろっているかを組み立てのたびに確かめる（抜けがあれば失敗にする） -->
+  <Target Name="CheckResourceKeys" BeforeTargets="BeforeBuild">
+    <XmlPeek XmlInputPath="Strings\en-US\Resources.resw" Query="/root/data/@name">
+      <Output TaskParameter="Result" ItemName="EnResourceKey" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="Strings\ja-JP\Resources.resw" Query="/root/data/@name">
+      <Output TaskParameter="Result" ItemName="JaResourceKey" />
+    </XmlPeek>
+    <ItemGroup>
+      <MissingJaResourceKey Include="@(EnResourceKey)" Exclude="@(JaResourceKey)" />
+      <MissingEnResourceKey Include="@(JaResourceKey)" Exclude="@(EnResourceKey)" />
+    </ItemGroup>
+    <Error Condition="'@(MissingJaResourceKey)' != ''" Text="Strings\ja-JP\Resources.resw is missing: @(MissingJaResourceKey)" />
+    <Error Condition="'@(MissingEnResourceKey)' != ''" Text="Strings\en-US\Resources.resw is missing: @(MissingEnResourceKey)" />
+  </Target>
 </Project>

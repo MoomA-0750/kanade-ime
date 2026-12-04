@@ -38,7 +38,7 @@ public sealed partial class VoicePage : Page
         Models.Children.Clear();
         foreach (var model in VoiceModel.All)
         {
-            var use = new RadioButton { GroupName = "final", IsChecked = store.VoiceFinal == model.Id, IsEnabled = model.IsReady, Content = Lang.T("使う", "Use"), MinWidth = 0 };
+            var use = new RadioButton { GroupName = "final", IsChecked = store.VoiceFinal == model.Id, IsEnabled = model.IsReady, Content = Res.Get("VoiceModelUse"), MinWidth = 0 };
             use.Checked += (_, _) =>
             {
                 if (loading) return;
@@ -51,7 +51,7 @@ public sealed partial class VoicePage : Page
             var card = new SettingsCard
             {
                 Header = model.Name,
-                Description = Lang.T($"{model.Description}（{model.Size}）", $"{model.DescriptionEn} ({model.Size})"),
+                Description = Res.Format("VoiceModelCardDescription", model.Description, model.Size),
                 HeaderIcon = new FontIcon { Glyph = "" },
                 Content = actions,
             };
@@ -60,7 +60,7 @@ public sealed partial class VoicePage : Page
                 var downloading = Downloads.ContainsKey(model.Id);
                 progress.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
                 use.IsEnabled = model.IsReady && !downloading;
-                action.Content = downloading ? Lang.T("キャンセル", "Stop") : model.IsReady ? Lang.T("削除", "Delete") : Lang.T("ダウンロード", "Download");
+                action.Content = downloading ? Res.Get("VoiceModelCancelDownload") : model.IsReady ? Res.Get("VoiceModelDelete") : Res.Get("VoiceModelDownload");
             }
             action.Click += async (_, _) =>
             {
@@ -73,7 +73,7 @@ public sealed partial class VoicePage : Page
                 {
                     if (store.VoiceFinal == model.Id)
                     {
-                        await Show(Lang.T("使用中のモデルは削除できません", "This model is in use"), Lang.T("ほかのモデルを「使う」にしてから削除してください。", "Choose Use on another model first, then delete this one."));
+                        await Show(Res.Get("VoiceModelInUseTitle"), Res.Get("VoiceModelInUseMessage"));
                         return;
                     }
                     model.Delete();
@@ -92,7 +92,7 @@ public sealed partial class VoicePage : Page
                 }
                 catch (Exception ex)
                 {
-                    await Show(Lang.T("ダウンロードできませんでした", "Download failed"), ex.Message);
+                    await Show(Res.Get("VoiceModelDownloadFailed"), ex.Message);
                 }
                 finally
                 {
@@ -107,6 +107,6 @@ public sealed partial class VoicePage : Page
 
     private async Task Show(string title, string message)
     {
-        await new ContentDialog { XamlRoot = XamlRoot, Title = title, Content = message, CloseButtonText = Lang.T("閉じる", "Close") }.ShowAsync();
+        await new ContentDialog { XamlRoot = XamlRoot, Title = title, Content = message, CloseButtonText = Res.Get("DialogClose") }.ShowAsync();
     }
 }

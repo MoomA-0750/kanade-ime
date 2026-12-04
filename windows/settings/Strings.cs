@@ -1,32 +1,18 @@
 using System.Globalization;
-using Microsoft.UI.Xaml.Markup;
+using Microsoft.Windows.ApplicationModel.Resources;
 
 namespace Kanade.Settings;
 
 /// <summary>
-/// 画面の文字の言語（設定の ui_language: auto・ja・en）。auto は Windows の表示言語が日本語なら日本語、ほかは英語。
-/// エンジン（desktop/…/Ui.kt）と DLL（LangBarButton.cpp）も同じ決め方をする。変えたら窓を作り直す（MainWindow.Reload）
+/// 画面の文字（Strings/en-US/Resources.resw が基準、Strings/ja-JP/Resources.resw が訳）。
+/// 言語は Windows の表示言語で MRT Core が決める（日本語なら日本語、ほかは英語）。アプリの中で言語は切り替えない。
+/// XAML は x:Uid、コードはここの Get・Format を使う
 /// </summary>
-public static class Lang
+public static class Res
 {
-    public static bool English { get; private set; }
+    private static readonly ResourceLoader Loader = new();
 
-    public static void Apply(string setting) => English = setting switch
-    {
-        "ja" => false,
-        "en" => true,
-        _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ja",
-    };
+    public static string Get(string key) => Loader.GetString(key);
 
-    public static string T(string ja, string en) => English ? en : ja;
-}
-
-/// <summary>XAML で両方の言語を並べて書く: Text="{local:L Ja='入力', En='Input'}"</summary>
-[MarkupExtensionReturnType(ReturnType = typeof(string))]
-public sealed partial class L : MarkupExtension
-{
-    public string Ja { get; set; } = "";
-    public string En { get; set; } = "";
-
-    protected override object ProvideValue() => Lang.T(Ja, En);
+    public static string Format(string key, params object[] args) => string.Format(CultureInfo.CurrentCulture, Get(key), args);
 }

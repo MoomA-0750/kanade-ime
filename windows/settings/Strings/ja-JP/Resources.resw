@@ -1,0 +1,435 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 設定の画面の文字（日本語の訳）。鍵は en-US と同じにする -->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle.Text" xml:space="preserve">
+    <value>Kanade の設定</value>
+  </data>
+  <data name="NavInput.Content" xml:space="preserve">
+    <value>入力</value>
+  </data>
+  <data name="NavVoice.Content" xml:space="preserve">
+    <value>音声入力</value>
+  </data>
+  <data name="NavUserDictionary.Content" xml:space="preserve">
+    <value>ユーザー辞書</value>
+  </data>
+  <data name="NavSnippets.Content" xml:space="preserve">
+    <value>スニペット</value>
+  </data>
+  <data name="NavBackup.Content" xml:space="preserve">
+    <value>設定の保存と読み込み</value>
+  </data>
+  <data name="NavHelp.Content" xml:space="preserve">
+    <value>使い方</value>
+  </data>
+  <data name="InputTitle.Text" xml:space="preserve">
+    <value>入力</value>
+  </data>
+  <data name="InputConversionSection.Text" xml:space="preserve">
+    <value>変換</value>
+  </data>
+  <data name="InputLiveConversion.Header" xml:space="preserve">
+    <value>ライブ変換</value>
+  </data>
+  <data name="InputLiveConversion.Description" xml:space="preserve">
+    <value>打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです</value>
+  </data>
+  <data name="InputZenzMode.Header" xml:space="preserve">
+    <value>zenz の使い方</value>
+  </data>
+  <data name="InputZenzMode.Description" xml:space="preserve">
+    <value>「確かめて直す」は軽く、「並べ替え」は打つたびに CPU を多く使います</value>
+  </data>
+  <data name="InputZenzVerify.Content" xml:space="preserve">
+    <value>確かめて直す</value>
+  </data>
+  <data name="InputZenzRerank.Content" xml:space="preserve">
+    <value>並べ替え</value>
+  </data>
+  <data name="InputStartMode.Header" xml:space="preserve">
+    <value>入力欄に入ったときのモード</value>
+  </data>
+  <data name="InputStartMode.Description" xml:space="preserve">
+    <value>入力欄に入るたび（アプリを替えたときも）、日本語か英字から打ち始めます。「前のまま」は最後に使ったモードです</value>
+  </data>
+  <data name="InputStartModeLast.Content" xml:space="preserve">
+    <value>前のまま</value>
+  </data>
+  <data name="InputStartModeJapanese.Content" xml:space="preserve">
+    <value>日本語</value>
+  </data>
+  <data name="InputStartModeEnglish.Content" xml:space="preserve">
+    <value>英字</value>
+  </data>
+  <data name="InputFullWidth.Header" xml:space="preserve">
+    <value>数字・記号を全角にする</value>
+  </data>
+  <data name="InputFullWidth.Description" xml:space="preserve">
+    <value>日本語入力中の数字・記号・大文字を全角で入れます（Space は半角のまま）</value>
+  </data>
+  <data name="InputPunctuation.Header" xml:space="preserve">
+    <value>句読点</value>
+  </data>
+  <data name="InputPunctuation.Description" xml:space="preserve">
+    <value>「,」と「.」で入る句読点です</value>
+  </data>
+  <data name="InputPairBrackets.Header" xml:space="preserve">
+    <value>括弧を対で入れる</value>
+  </data>
+  <data name="InputPairBrackets.Description" xml:space="preserve">
+    <value>開き括弧を打つと閉じ括弧も入れ、カーソルを中に置きます。空の括弧で Space を押すと括弧の種類が替わります</value>
+  </data>
+  <data name="InputEmojiByName.Header" xml:space="preserve">
+    <value>絵文字を名前で入れる</value>
+  </data>
+  <data name="InputEmojiByName.Description" xml:space="preserve">
+    <value>入り口の文字（既定は :）に続けて絵文字の英語の名前を打つと、候補から選べます（:rocket → 🚀）。名前は Slack・GitHub と同じ。Enter・数字・入り口の文字で入り、Esc でふつうの文字に戻ります</value>
+  </data>
+  <data name="InputEmojiPrefix.Header" xml:space="preserve">
+    <value>絵文字の名前の入り口の文字</value>
+  </data>
+  <data name="InputEmojiTwice.Header" xml:space="preserve">
+    <value>2回続けて打ったときだけ始める</value>
+  </data>
+  <data name="InputEmojiTwice.Description" xml:space="preserve">
+    <value>入り口の文字を1回打つとふつうの文字になり、2回続けて打つと絵文字の名前を打てます（::rocket → 🚀）</value>
+  </data>
+  <data name="InputKeysSection.Text" xml:space="preserve">
+    <value>キーの割り当て</value>
+  </data>
+  <data name="InputKeyStyle.Header" xml:space="preserve">
+    <value>入力中の Ctrl のキー</value>
+  </data>
+  <data name="InputKeyStyle.Description" xml:space="preserve">
+    <value>Windows 版・Android 版と同じなら Ctrl+U・I・O・P・T（MS-IME と同じ）、macOS と同じなら Ctrl+J・K・L・; で、ひらがな・カタカナなどにします。F6〜F10 はどちらでも使えます</value>
+  </data>
+  <data name="InputKeyStylePc.Content" xml:space="preserve">
+    <value>Windows 版・Android 版と同じ</value>
+  </data>
+  <data name="InputKeyStyleMac.Content" xml:space="preserve">
+    <value>macOS と同じ</value>
+  </data>
+  <data name="InputSwitchSection.Text" xml:space="preserve">
+    <value>日本語と英字の切り替え</value>
+  </data>
+  <data name="InputSwitchKeys.Header" xml:space="preserve">
+    <value>切り替えに使うキー</value>
+  </data>
+  <data name="InputSwitchKeys.Description" xml:space="preserve">
+    <value>変換（オン）・無変換（オフ）・半角/全角はいつでも使えます</value>
+  </data>
+  <data name="InputSwitchRightAlt.Header" xml:space="preserve">
+    <value>右 Alt の単押し</value>
+  </data>
+  <data name="InputSwitchRightAlt.Description" xml:space="preserve">
+    <value>US 配列で右 Alt だけを押して離す</value>
+  </data>
+  <data name="InputSwitchF13.Description" xml:space="preserve">
+    <value>QMK などのキーボードから送る専用のキー</value>
+  </data>
+  <data name="InputLearningSection.Text" xml:space="preserve">
+    <value>学習</value>
+  </data>
+  <data name="InputLearning.Header" xml:space="preserve">
+    <value>選んだ変換を覚える</value>
+  </data>
+  <data name="InputLearning.Description" xml:space="preserve">
+    <value>候補から選んで確定したものを、次から先に出します</value>
+  </data>
+  <data name="InputClearLearning.Header" xml:space="preserve">
+    <value>学習をリセット</value>
+  </data>
+  <data name="InputClearLearning.Description" xml:space="preserve">
+    <value>学習した変換をすべて削除します（ユーザー辞書は削除されません）</value>
+  </data>
+  <data name="InputClearLearningButton.Content" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="InputLogSection.Text" xml:space="preserve">
+    <value>入力の記録</value>
+  </data>
+  <data name="InputLogRecord.Header" xml:space="preserve">
+    <value>入力を記録する</value>
+  </data>
+  <data name="InputLogRecord.Description" xml:space="preserve">
+    <value>どんな入力・変換・切り替えをしたかを、この PC の中だけに軽く残します（Kanade を良くするため）。パスワードの欄は除き、外へは送りません</value>
+  </data>
+  <data name="InputLogOpenFolder.Header" xml:space="preserve">
+    <value>記録のフォルダーを開く</value>
+  </data>
+  <data name="InputLogOpenFolderButton.Content" xml:space="preserve">
+    <value>開く</value>
+  </data>
+  <data name="InputLogDelete.Header" xml:space="preserve">
+    <value>入力の記録をすべて削除</value>
+  </data>
+  <data name="InputLogDelete.Description" xml:space="preserve">
+    <value>この操作は元に戻せません</value>
+  </data>
+  <data name="InputLogDeleteButton.Content" xml:space="preserve">
+    <value>削除…</value>
+  </data>
+  <data name="VoiceTitle.Text" xml:space="preserve">
+    <value>音声入力</value>
+  </data>
+  <data name="VoiceRecordKey.Header" xml:space="preserve">
+    <value>録音キー</value>
+  </data>
+  <data name="VoiceRecordKey.Description" xml:space="preserve">
+    <value>押している間だけ録音し、離すと句読点付きの文を入れます。短く押すと聞き続けるモードになり、黙るたびにそこまでを入れます（もう一度押す・Esc で終わります）</value>
+  </data>
+  <data name="VoiceSounds.Header" xml:space="preserve">
+    <value>録音の始めと終わりに音を鳴らす</value>
+  </data>
+  <data name="VoiceSounds.Description" xml:space="preserve">
+    <value>録音を始めたときに上がる短い音、終えたときに下がる短い音を鳴らします</value>
+  </data>
+  <data name="VoiceCommands.Header" xml:space="preserve">
+    <value>声のコマンド</value>
+  </data>
+  <data name="VoiceCommands.Description" xml:space="preserve">
+    <value>聞き続けるモードで、間を空けて「送って」「次へ」「全部消して」「取り消して」「止めて」と言うと、その操作をします</value>
+  </data>
+  <data name="VoiceStopAfterSilence.Header" xml:space="preserve">
+    <value>話さなければ止める</value>
+  </data>
+  <data name="VoiceStopAfterSilence.Description" xml:space="preserve">
+    <value>聞き続けるモードで、この時間話さなければ終えます</value>
+  </data>
+  <data name="VoiceIdle30Seconds.Content" xml:space="preserve">
+    <value>30 秒</value>
+  </data>
+  <data name="VoiceIdle1Minute.Content" xml:space="preserve">
+    <value>1 分</value>
+  </data>
+  <data name="VoiceIdle2Minutes.Content" xml:space="preserve">
+    <value>2 分</value>
+  </data>
+  <data name="VoiceIdleNever.Content" xml:space="preserve">
+    <value>止めない</value>
+  </data>
+  <data name="VoiceSpokenPunctuation.Header" xml:space="preserve">
+    <value>話した句読点</value>
+  </data>
+  <data name="VoiceSpokenPunctuation.Description" xml:space="preserve">
+    <value>「まる」「てん」「かいぎょう」などを、句読点や改行にします</value>
+  </data>
+  <data name="VoiceModelsSection.Text" xml:space="preserve">
+    <value>確定の文を作るモデル</value>
+  </data>
+  <data name="VoiceModelsNote.Text" xml:space="preserve">
+    <value>録音キーを離したときに、句読点付きの文を作るモデルです。使うにはダウンロードしてください（途中でキャンセルしても続きからダウンロードできます）。ReazonSpeech は話している途中の文字にも使います</value>
+  </data>
+  <data name="VoiceOtherSection.Text" xml:space="preserve">
+    <value>そのほか</value>
+  </data>
+  <data name="VoiceMicrophonePermission.Header" xml:space="preserve">
+    <value>マイクの許可</value>
+  </data>
+  <data name="VoiceMicrophonePermission.Description" xml:space="preserve">
+    <value>録音できないときは、Windows の設定で「デスクトップ アプリがマイクにアクセスできるようにする」をオンにしてください</value>
+  </data>
+  <data name="VoiceMicrophoneSettingsLink.Content" xml:space="preserve">
+    <value>マイクの設定を開く</value>
+  </data>
+  <data name="PairSearch.PlaceholderText" xml:space="preserve">
+    <value>検索</value>
+  </data>
+  <data name="PairAdd.Text" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="PairEditAsText.Content" xml:space="preserve">
+    <value>テキストで編集</value>
+  </data>
+  <data name="PairSave.Content" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="BackupTitle.Text" xml:space="preserve">
+    <value>設定の保存と読み込み</value>
+  </data>
+  <data name="BackupTransferSection.Text" xml:space="preserve">
+    <value>ほかの Kanade との行き来</value>
+  </data>
+  <data name="BackupTransferNote.Text" xml:space="preserve">
+    <value>設定・ユーザー辞書・スニペットを1つのファイルにします。Android 版の「設定の書き出し」「設定の読み込み」と同じ形です。録音キーや英語のモデルなど PC の版だけの項目は、Windows・Linux・Mac のあいだで引き継ぎ、Android 版は読み飛ばします</value>
+  </data>
+  <data name="BackupImport.Header" xml:space="preserve">
+    <value>読み込む</value>
+  </data>
+  <data name="BackupImport.Description" xml:space="preserve">
+    <value>ほかの Kanade（Android・Windows・Linux・Mac）で書き出したファイル（kanade-settings-….json）を読みます。今のユーザー辞書・スニペットは .bak に残します</value>
+  </data>
+  <data name="BackupImportButton.Content" xml:space="preserve">
+    <value>ファイルを選ぶ…</value>
+  </data>
+  <data name="BackupExport.Header" xml:space="preserve">
+    <value>書き出す</value>
+  </data>
+  <data name="BackupExport.Description" xml:space="preserve">
+    <value>Android・Windows・Linux・Mac の Kanade で読み込める形で書き出します</value>
+  </data>
+  <data name="BackupExportButton.Content" xml:space="preserve">
+    <value>保存先を選ぶ…</value>
+  </data>
+  <data name="BackupFilesSection.Text" xml:space="preserve">
+    <value>ファイル</value>
+  </data>
+  <data name="BackupOpenSettingsFolder.Header" xml:space="preserve">
+    <value>設定のフォルダーを開く</value>
+  </data>
+  <data name="BackupOpenSettingsFolderButton.Content" xml:space="preserve">
+    <value>開く</value>
+  </data>
+  <data name="BackupOpenLog.Header" xml:space="preserve">
+    <value>ログを開く</value>
+  </data>
+  <data name="BackupOpenLogButton.Content" xml:space="preserve">
+    <value>開く</value>
+  </data>
+  <data name="WindowTitle" xml:space="preserve">
+    <value>Kanade の設定</value>
+    <comment>窓のタイトル</comment>
+  </data>
+  <data name="DialogCancel" xml:space="preserve">
+    <value>キャンセル</value>
+  </data>
+  <data name="DialogDelete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="DialogSave" xml:space="preserve">
+    <value>保存</value>
+  </data>
+  <data name="DialogClose" xml:space="preserve">
+    <value>閉じる</value>
+  </data>
+  <data name="ClearLearningDialogTitle" xml:space="preserve">
+    <value>学習をリセットしますか？</value>
+  </data>
+  <data name="ClearLearningDialogContent" xml:space="preserve">
+    <value>学習した変換をすべて削除します。この操作は元に戻せません。ユーザー辞書は削除されません</value>
+  </data>
+  <data name="ClearLearningDialogConfirm" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="DeleteInputLogDialogTitle" xml:space="preserve">
+    <value>入力の記録をすべて削除しますか？</value>
+  </data>
+  <data name="DeleteInputLogDialogContent" xml:space="preserve">
+    <value>この PC に残した記録をすべて削除します。この操作は元に戻せません</value>
+  </data>
+  <data name="InputLogDeleted" xml:space="preserve">
+    <value>削除しました</value>
+  </data>
+  <data name="DictionaryTitle" xml:space="preserve">
+    <value>ユーザー辞書</value>
+  </data>
+  <data name="DictionaryDescription" xml:space="preserve">
+    <value>読みと単語を登録すると、変換の候補の先頭に出ます</value>
+  </data>
+  <data name="DictionaryKeyLabel" xml:space="preserve">
+    <value>読み</value>
+  </data>
+  <data name="DictionaryValueLabel" xml:space="preserve">
+    <value>単語</value>
+  </data>
+  <data name="SnippetsTitle" xml:space="preserve">
+    <value>スニペット</value>
+  </data>
+  <data name="SnippetsDescription" xml:space="preserve">
+    <value>打った文字がキーと一致した瞬間に、文に置き換えます（日本語オフでも効きます）。例: 「-&gt;」→「→」、「@@」→ メールアドレス。改行は \n と書きます</value>
+  </data>
+  <data name="SnippetKeyLabel" xml:space="preserve">
+    <value>打つ文字</value>
+  </data>
+  <data name="SnippetValueLabel" xml:space="preserve">
+    <value>置き換える文</value>
+  </data>
+  <data name="PairAddDialogTitle" xml:space="preserve">
+    <value>追加</value>
+  </data>
+  <data name="PairEditDialogTitle" xml:space="preserve">
+    <value>編集</value>
+  </data>
+  <data name="VoiceModelUse" xml:space="preserve">
+    <value>使う</value>
+  </data>
+  <data name="VoiceModelDownload" xml:space="preserve">
+    <value>ダウンロード</value>
+  </data>
+  <data name="VoiceModelCancelDownload" xml:space="preserve">
+    <value>キャンセル</value>
+    <comment>ダウンロード中のボタン。途中までの分は残り、次は続きから</comment>
+  </data>
+  <data name="VoiceModelDelete" xml:space="preserve">
+    <value>削除</value>
+  </data>
+  <data name="VoiceModelInUseTitle" xml:space="preserve">
+    <value>使用中のモデルは削除できません</value>
+  </data>
+  <data name="VoiceModelInUseMessage" xml:space="preserve">
+    <value>ほかのモデルを「使う」にしてから削除してください。</value>
+  </data>
+  <data name="VoiceModelDownloadFailed" xml:space="preserve">
+    <value>ダウンロードできませんでした</value>
+    <comment>題。本文は例外の文</comment>
+  </data>
+  <data name="VoiceModelWrongSize" xml:space="preserve">
+    <value>{0} のサイズが合いません</value>
+    <comment>{0} はファイル名</comment>
+  </data>
+  <data name="VoiceModelCardDescription" xml:space="preserve">
+    <value>{0}（{1}）</value>
+    <comment>{0} はモデルの説明、{1} は大きさ（656MB など）</comment>
+  </data>
+  <data name="VoiceModelParakeetDescription" xml:space="preserve">
+    <value>日本語・高い精度・速い・句読点あり</value>
+  </data>
+  <data name="VoiceModelReazonDescription" xml:space="preserve">
+    <value>日本語・高い精度・とても速い・句読点なし。話している途中の文字にも使います</value>
+  </data>
+  <data name="VoiceModelSenseVoiceDescription" xml:space="preserve">
+    <value>中国語・英語・日本語・韓国語・精度はふつう・速い・句読点あり</value>
+  </data>
+  <data name="VoiceModelWhisperSmallDescription" xml:space="preserve">
+    <value>多言語・精度は低め・遅い・句読点あり</value>
+  </data>
+  <data name="VoiceModelWhisperKotobaDescription" xml:space="preserve">
+    <value>日本語・高い精度・とても遅い・句読点は少なめ</value>
+  </data>
+  <data name="VoiceModelWhisperTurboDescription" xml:space="preserve">
+    <value>多言語・高い精度・とても遅い・句読点あり</value>
+  </data>
+  <data name="EngineNoResponse" xml:space="preserve">
+    <value>エンジンから返事がありません</value>
+  </data>
+  <data name="EngineDisconnected" xml:space="preserve">
+    <value>エンジンとの接続が切れました</value>
+  </data>
+  <data name="EngineNotRunning" xml:space="preserve">
+    <value>Kanade のエンジンが動いていません（Kanade で文字を1つ打つと起動します）</value>
+  </data>
+  <data name="BackupFileTypeName" xml:space="preserve">
+    <value>Kanade の設定</value>
+    <comment>保存の窓のファイルの種類</comment>
+  </data>
+  <data name="UsageDocument" xml:space="preserve">
+    <value>WINDOWS-USAGE.md</value>
+    <comment>訳さない。「使い方」に出す埋め込みの文書の名前（言語ごと）</comment>
+  </data>
+  <data name="UsageBullet" xml:space="preserve">
+    <value>・</value>
+    <comment>訳さない。「使い方」の箇条書きの印</comment>
+  </data>
+</root>

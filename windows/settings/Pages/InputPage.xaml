@@ -6,37 +6,33 @@
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <ScrollViewer>
         <StackPanel Margin="36,24,36,36" MaxWidth="1000" Spacing="{StaticResource SettingsCardSpacing}">
-            <TextBlock Text="{local:L Ja='入力', En='Input'}" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
+            <TextBlock x:Uid="InputTitle" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
 
-            <TextBlock Text="{local:L Ja='変換', En='Conversion'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsCard Header="{local:L Ja='ライブ変換', En='Live conversion'}"
-                             Description="{local:L Ja='打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです', En='Shows the converted text as you type. When off, text stays in kana until you press Space'}">
+            <TextBlock x:Uid="InputConversionSection" Style="{StaticResource SectionHeader}" />
+            <tk:SettingsCard x:Uid="InputLiveConversion">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D2;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="Live" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="Live" Toggled="OnChanged" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='zenz の使い方', En='zenz mode'}"
-                             Description="{local:L Ja='「確かめて直す」は軽く、「並べ替え」は打つたびに CPU を多く使います', En='Verify is light; Rerank uses much more CPU on each keystroke'}">
+            <tk:SettingsCard x:Uid="InputZenzMode">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE99A;" /></tk:SettingsCard.HeaderIcon>
                 <ComboBox x:Name="ZenzMode" SelectionChanged="OnChanged" MinWidth="200">
-                    <ComboBoxItem Tag="CORRECT" Content="{local:L Ja='確かめて直す', En='Verify'}" />
-                    <ComboBoxItem Tag="RERANK" Content="{local:L Ja='並べ替え', En='Rerank'}" />
+                    <ComboBoxItem x:Uid="InputZenzVerify" Tag="CORRECT" />
+                    <ComboBoxItem x:Uid="InputZenzRerank" Tag="RERANK" />
                 </ComboBox>
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='入力欄に入ったときのモード', En='Mode when entering a text field'}"
-                             Description="{local:L Ja='入力欄に入るたび（アプリを替えたときも）、日本語か英字から打ち始めます。「前のまま」は最後に使ったモードです', En='Starts in Japanese or English every time you enter a text field (including switching apps). &quot;Keep the last mode&quot; uses the mode you used last'}">
+            <tk:SettingsCard x:Uid="InputStartMode">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></tk:SettingsCard.HeaderIcon>
                 <ComboBox x:Name="StartMode" SelectionChanged="OnChanged" MinWidth="200">
-                    <ComboBoxItem Tag="LAST" Content="{local:L Ja='前のまま', En='Keep the last mode'}" />
-                    <ComboBoxItem Tag="JAPANESE" Content="{local:L Ja='日本語', En='Japanese'}" />
-                    <ComboBoxItem Tag="ENGLISH" Content="{local:L Ja='英字', En='English'}" />
+                    <ComboBoxItem x:Uid="InputStartModeLast" Tag="LAST" />
+                    <ComboBoxItem x:Uid="InputStartModeJapanese" Tag="JAPANESE" />
+                    <ComboBoxItem x:Uid="InputStartModeEnglish" Tag="ENGLISH" />
                 </ComboBox>
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='数字・記号を全角にする', En='Full-width numbers and symbols'}"
-                             Description="{local:L Ja='日本語入力中の数字・記号・大文字を全角で入れます（Space は半角のまま）', En='Types numbers, symbols and capital letters in full width while typing Japanese (Space stays half width)'}">
+            <tk:SettingsCard x:Uid="InputFullWidth">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8E9;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="FullWidth" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="FullWidth" Toggled="OnChanged" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='句読点', En='Punctuation'}" Description="{local:L Ja='「,」と「.」で入る句読点です', En='The marks typed with the comma and period keys'}">
+            <tk:SettingsCard x:Uid="InputPunctuation">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8C1;" /></tk:SettingsCard.HeaderIcon>
                 <!-- 「、。」だけでは小さく読みにくいので、1つずつ鉤括弧で囲んで出す（Mac 版と同じ） -->
                 <ComboBox x:Name="Punctuation" SelectionChanged="OnChanged" MinWidth="200">
@@ -46,17 +42,15 @@
                     <ComboBoxItem Tag="，。" Content="「，」「。」" />
                 </ComboBox>
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='括弧を対で入れる', En='Insert brackets in pairs'}"
-                             Description="{local:L Ja='開き括弧を打つと閉じ括弧も入れ、カーソルを中に置きます。空の括弧で Space を押すと括弧の種類が替わります', En='Typing an opening bracket also inserts the closing one and puts the cursor between them. Press Space in empty brackets to change their kind'}">
+            <tk:SettingsCard x:Uid="InputPairBrackets">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE943;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="Brackets" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="Brackets" Toggled="OnChanged" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='絵文字を名前で入れる', En='Emoji by name'}"
-                             Description="{local:L Ja='入り口の文字（既定は :）に続けて絵文字の英語の名前を打つと、候補から選べます（:rocket → 🚀）。名前は Slack・GitHub と同じ。Enter・数字・入り口の文字で入り、Esc でふつうの文字に戻ります', En='Type the start character (: by default) and an emoji name to pick it from the candidates (:rocket → 🚀). Names are the same as on Slack and GitHub. Enter, a number or the start character inserts it; Esc types the letters as usual'}">
+            <tk:SettingsCard x:Uid="InputEmojiByName">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE76E;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="EmojiNames" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="EmojiNames" Toggled="OnChanged" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='絵文字の名前の入り口の文字', En='Character that starts an emoji name'}">
+            <tk:SettingsCard x:Uid="InputEmojiPrefix">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE76E;" /></tk:SettingsCard.HeaderIcon>
                 <ComboBox x:Name="EmojiPrefix" SelectionChanged="OnChanged" MinWidth="200">
                     <x:String>:</x:String>
@@ -66,77 +60,60 @@
                     <x:String>!</x:String>
                 </ComboBox>
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='2回続けて打ったときだけ始める', En='Start only when typed twice'}"
-                             Description="{local:L Ja='入り口の文字を1回打つとふつうの文字になり、2回続けて打つと絵文字の名前を打てます（::rocket → 🚀）', En='Typing the start character once types it as usual; typing it twice in a row starts an emoji name (::rocket → 🚀)'}">
+            <tk:SettingsCard x:Uid="InputEmojiTwice">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE76E;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="EmojiTwice" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="EmojiTwice" Toggled="OnChanged" />
             </tk:SettingsCard>
 
-            <TextBlock Text="{local:L Ja='キーの割り当て', En='Key assignments'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsCard Header="{local:L Ja='入力中の Ctrl のキー', En='Ctrl keys while typing'}"
-                             Description="{local:L Ja='Windows 版・Android 版と同じなら Ctrl+U・I・O・P・T（MS-IME と同じ）、macOS と同じなら Ctrl+J・K・L・; で、ひらがな・カタカナなどにします。F6〜F10 はどちらでも使えます', En='Same as Windows and Android: Ctrl+U, I, O, P and T (as in Microsoft IME). Same as macOS: Ctrl+J, K, L and ;. They change the text to hiragana, katakana and so on. F6 to F10 work either way'}">
+            <TextBlock x:Uid="InputKeysSection" Style="{StaticResource SectionHeader}" />
+            <tk:SettingsCard x:Uid="InputKeyStyle">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE92E;" /></tk:SettingsCard.HeaderIcon>
                 <ComboBox x:Name="KeyStyle" SelectionChanged="OnChanged" MinWidth="200">
-                    <ComboBoxItem Tag="PC" Content="{local:L Ja='Windows 版・Android 版と同じ', En='Same as Windows and Android'}" />
-                    <ComboBoxItem Tag="MAC" Content="{local:L Ja='macOS と同じ', En='Same as macOS'}" />
+                    <ComboBoxItem x:Uid="InputKeyStylePc" Tag="PC" />
+                    <ComboBoxItem x:Uid="InputKeyStyleMac" Tag="MAC" />
                 </ComboBox>
             </tk:SettingsCard>
 
-            <TextBlock Text="{local:L Ja='日本語と英字の切り替え', En='Switching between Japanese and English'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsExpander Header="{local:L Ja='切り替えに使うキー', En='Keys to switch'}"
-                                 Description="{local:L Ja='変換（オン）・無変換（オフ）・半角/全角はいつでも使えます', En='Henkan (on), Muhenkan (off) and Hankaku/Zenkaku always work'}" IsExpanded="True">
+            <TextBlock x:Uid="InputSwitchSection" Style="{StaticResource SectionHeader}" />
+            <tk:SettingsExpander x:Uid="InputSwitchKeys" IsExpanded="True">
                 <tk:SettingsExpander.HeaderIcon><FontIcon Glyph="&#xE765;" /></tk:SettingsExpander.HeaderIcon>
                 <tk:SettingsExpander.Items>
-                    <tk:SettingsCard Header="{local:L Ja='右 Alt の単押し', En='Tap Right Alt'}" Description="{local:L Ja='US 配列で右 Alt だけを押して離す', En='Press and release only Right Alt (US layout)'}">
-                        <ToggleSwitch x:Name="RightAlt" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                    <tk:SettingsCard x:Uid="InputSwitchRightAlt">
+                        <ToggleSwitch x:Name="RightAlt" Toggled="OnChanged" />
                     </tk:SettingsCard>
                     <tk:SettingsCard Header="Ctrl+Space">
-                        <ToggleSwitch x:Name="CtrlSpace" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                        <ToggleSwitch x:Name="CtrlSpace" Toggled="OnChanged" />
                     </tk:SettingsCard>
-                    <tk:SettingsCard Header="F13" Description="{local:L Ja='QMK などのキーボードから送る専用のキー', En='A dedicated key sent from keyboards such as QMK'}">
-                        <ToggleSwitch x:Name="F13" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                    <tk:SettingsCard x:Uid="InputSwitchF13" Header="F13">
+                        <ToggleSwitch x:Name="F13" Toggled="OnChanged" />
                     </tk:SettingsCard>
                 </tk:SettingsExpander.Items>
             </tk:SettingsExpander>
 
-            <TextBlock Text="{local:L Ja='学習', En='Learning'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsCard Header="{local:L Ja='選んだ変換を覚える', En='Remember chosen conversions'}"
-                             Description="{local:L Ja='候補から選んで確定したものを、次から先に出します', En='Candidates you pick are shown first next time'}">
+            <TextBlock x:Uid="InputLearningSection" Style="{StaticResource SectionHeader}" />
+            <tk:SettingsCard x:Uid="InputLearning">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="Learning" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="Learning" Toggled="OnChanged" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='学習をリセット', En='Clear learned conversions'}"
-                             Description="{local:L Ja='学習した変換をすべて削除します（ユーザー辞書は削除されません）', En='Deletes everything learned (your user dictionary is kept)'}">
+            <tk:SettingsCard x:Uid="InputClearLearning">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE74D;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='削除', En='Clear'}" Click="OnClearLearning" />
+                <Button x:Uid="InputClearLearningButton" Click="OnClearLearning" />
             </tk:SettingsCard>
 
-            <TextBlock Text="{local:L Ja='入力の記録', En='Input log'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsCard Header="{local:L Ja='入力を記録する', En='Record input'}"
-                             Description="{local:L Ja='どんな入力・変換・切り替えをしたかを、この PC の中だけに軽く残します（Kanade を良くするため）。パスワードの欄は除き、外へは送りません', En='Keeps a light record on this PC of what you typed, converted and switched, to improve Kanade later. Password fields are skipped and nothing leaves this PC'}">
+            <TextBlock x:Uid="InputLogSection" Style="{StaticResource SectionHeader}" />
+            <tk:SettingsCard x:Uid="InputLogRecord">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9D9;" /></tk:SettingsCard.HeaderIcon>
-                <ToggleSwitch x:Name="InputLogSwitch" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
+                <ToggleSwitch x:Name="InputLogSwitch" Toggled="OnChanged" />
             </tk:SettingsCard>
-            <tk:SettingsCard x:Name="InputLogFolder" Header="{local:L Ja='記録のフォルダーを開く', En='Open the input log folder'}">
+            <tk:SettingsCard x:Uid="InputLogOpenFolder" x:Name="InputLogFolder">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='開く', En='Open'}" Click="OnOpenInputLog" />
+                <Button x:Uid="InputLogOpenFolderButton" Click="OnOpenInputLog" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='入力の記録をすべて削除', En='Delete the whole input log'}"
-                             Description="{local:L Ja='この操作は元に戻せません', En='This cannot be undone'}">
+            <tk:SettingsCard x:Uid="InputLogDelete">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE74D;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='削除…', En='Delete…'}" Click="OnClearInputLog" />
+                <Button x:Uid="InputLogDeleteButton" Click="OnClearInputLog" />
             </tk:SettingsCard>
 
-            <TextBlock Text="{local:L Ja='表示', En='Display'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsCard Header="{local:L Ja='表示の言語（Language）', En='Language（表示の言語）'}"
-                             Description="{local:L Ja='設定の画面・タスクバーのメニューなどの言語です', En='The language of this window, the taskbar menu and other messages'}">
-                <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE774;" /></tk:SettingsCard.HeaderIcon>
-                <ComboBox x:Name="DisplayLanguage" SelectionChanged="OnLanguageChanged" MinWidth="200">
-                    <ComboBoxItem Tag="auto" Content="{local:L Ja='Windows に合わせる', En='Same as Windows'}" />
-                    <ComboBoxItem Tag="ja" Content="日本語" />
-                    <ComboBoxItem Tag="en" Content="English" />
-                </ComboBox>
-            </tk:SettingsCard>
             <InfoBar x:Name="Message" IsOpen="False" Margin="0,8,0,0" />
         </StackPanel>
     </ScrollViewer>

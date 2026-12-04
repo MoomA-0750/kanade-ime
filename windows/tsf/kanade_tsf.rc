@@ -1,0 +1,41 @@
+// 画面に出す文字（タスクバーの入力の表示・右クリックのメニュー・表示属性の説明）。
+// 基準は英語、日本語は訳。どちらを使うかは Windows の表示言語で決める（src/Strings.cpp）
+#pragma code_page(65001)
+#include <windows.h>
+#include "src/resource.h"
+
+LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
+STRINGTABLE
+BEGIN
+    IDS_LANGBAR_DESCRIPTION "Kanade input mode"
+    IDS_TOOLTIP_HIRAGANA "Kanade: Hiragana (click for alphanumeric)"
+    IDS_TOOLTIP_ALPHANUMERIC "Kanade: Alphanumeric (click for hiragana)"
+    IDS_MENU_HIRAGANA "Hiragana (あ)"
+    IDS_MENU_ALPHANUMERIC "Alphanumeric (A)"
+    IDS_MENU_SETTINGS "Settings…"
+    IDS_MENU_VOICE "Voice input…"
+    IDS_MENU_USER_DICTIONARY "User dictionary…"
+    IDS_MENU_SNIPPETS "Snippets…"
+    IDS_MENU_LOG "Log"
+    IDS_ATTR_INPUT "Kanade input"
+    IDS_ATTR_FOCUSED "Kanade selected segment"
+    IDS_ATTR_CONVERTED "Kanade converted text"
+END
+
+LANGUAGE LANG_JAPANESE, SUBLANG_DEFAULT
+STRINGTABLE
+BEGIN
+    IDS_LANGBAR_DESCRIPTION "Kanade の入力モード"
+    IDS_TOOLTIP_HIRAGANA "Kanade: ひらがな（クリックで半角英数）"
+    IDS_TOOLTIP_ALPHANUMERIC "Kanade: 半角英数（クリックでひらがな）"
+    IDS_MENU_HIRAGANA "ひらがな（あ）"
+    IDS_MENU_ALPHANUMERIC "半角英数（A）"
+    IDS_MENU_SETTINGS "設定…"
+    IDS_MENU_VOICE "音声入力…"
+    IDS_MENU_USER_DICTIONARY "ユーザー辞書…"
+    IDS_MENU_SNIPPETS "スニペット…"
+    IDS_MENU_LOG "ログ"
+    IDS_ATTR_INPUT "Kanade 入力中"
+    IDS_ATTR_FOCUSED "Kanade 変換中の文節"
+    IDS_ATTR_CONVERTED "Kanade 変換中"
+END

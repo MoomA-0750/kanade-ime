@@ -1,0 +1,16 @@
+// 画面に出す文字の ID（kanade_tsf.rc の STRINGTABLE。英語と日本語の両方に同じ ID を置く。tools/check-strings.py が確かめる）
+#pragma once
+
+#define IDS_LANGBAR_DESCRIPTION 100
+#define IDS_TOOLTIP_HIRAGANA 101
+#define IDS_TOOLTIP_ALPHANUMERIC 102
+#define IDS_MENU_HIRAGANA 103
+#define IDS_MENU_ALPHANUMERIC 104
+#define IDS_MENU_SETTINGS 105
+#define IDS_MENU_VOICE 106
+#define IDS_MENU_USER_DICTIONARY 107
+#define IDS_MENU_SNIPPETS 108
+#define IDS_MENU_LOG 109
+#define IDS_ATTR_INPUT 110
+#define IDS_ATTR_FOCUSED 111
+#define IDS_ATTR_CONVERTED 112

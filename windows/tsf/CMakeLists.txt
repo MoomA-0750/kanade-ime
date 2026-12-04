@@ -1,14 +1,15 @@
 # Kanade の TSF テキストサービス（Windows の入力の仕組みとのつなぎ）。キーを常駐のエンジンへ送り、返ってきた命令で入力中の文字・確定を書くだけの薄い DLL。
 # 全アプリのプロセスに読み込まれるので、重い処理はしない・例外を外へ出さない・エンジンがなければ素通しにする
 cmake_minimum_required(VERSION 3.20)
-project(kanade_tsf CXX)
+# RC は画面の文字（kanade_tsf.rc の STRINGTABLE）
+project(kanade_tsf CXX RC)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # 実行時ライブラリを静的に（アプリごとに VC++ ランタイムの有無が違っても動くように）
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
-add_compile_options(/utf-8 /W4 /EHsc)
+add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/utf-8> $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/EHsc>)
 
 set(COMMON_SOURCES src/Protocol.cpp src/EngineClient.cpp src/Log.cpp)
 
@@ -22,6 +23,8 @@ add_library(kanade_tsf SHARED
     src/EngineLauncher.cpp
     src/LangBarButton.cpp
     src/Popups.cpp
+    src/Strings.cpp
+    kanade_tsf.rc
     kanade_tsf.def)
 target_link_libraries(kanade_tsf PRIVATE ws2_32 uuid ole32 oleaut32 advapi32 user32 shell32 d2d1 dwrite dwmapi)
 

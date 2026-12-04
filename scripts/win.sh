@@ -16,6 +16,7 @@
 #   scripts/win.sh type [--rich] '<キー列>'  試験の窓（kanade_typetest）をログオン中のセッションで開いて打ち、入力欄の中身を出す
 #   scripts/win.sh log              エンジンの記録を出す
 #   scripts/win.sh ps '<command>'   to-fu で PowerShell の命令を実行
+# tsf・settings（と、それを呼ぶ package）は、先に windows/tools/check-strings.py で英語と日本語の文字の鍵の抜けを確かめる
 # to-fu の置き場所: C:\Users\MoomA\kanade（engine・tsf-src・tsf-build）。JDK は Android Studio 同梱の JBR 21 を使う
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -43,6 +44,7 @@ case "$1" in
     echo "data -> %LOCALAPPDATA%\\Kanade\\data" ;;
   tsf)
     CONFIG=${2:-Debug}
+    python3 windows/tools/check-strings.py
     tar -C windows -czf "$TMP/tsf.tgz" tsf
     ps "New-Item -ItemType Directory -Force $REMOTE | Out-Null"
     scp -q -o BatchMode=yes "$TMP/tsf.tgz" "tofu:kanade/tsf.tgz"
@@ -82,6 +84,7 @@ JNI
     ps "Set-Location $REMOTE\\zenz-src; Remove-Item -Recurse -Force native,third_party,jni -ErrorAction SilentlyContinue; tar -xzf zenz.tgz; Remove-Item zenz.tgz"
     ps "cmd /c $REMOTE\\zenz-src\\native\\build-windows.cmd $REMOTE\\zenz-src $REMOTE\\zenz-src\\jni $LIB 2>&1 | Select-Object -Last 5; New-Item -ItemType Directory -Force $REMOTE\\native | Out-Null; Copy-Item $REMOTE\\zenz-src\\build-$LIB\\kanade_$LIB.dll $REMOTE\\native\\ -Force; Get-Item $REMOTE\\native\\kanade_$LIB.dll | Select-Object Name,Length" ;;
   settings)
+    python3 windows/tools/check-strings.py
     tar -czf "$TMP/settings.tgz" --exclude='bin' --exclude='obj' windows/settings docs/WINDOWS-USAGE.md docs/WINDOWS-USAGE.en.md
     scp -q -o BatchMode=yes "$TMP/settings.tgz" "tofu:kanade/settings.tgz"
     ps "Set-Location $REMOTE; if (Test-Path settings-src) { Remove-Item -Recurse -Force settings-src\\windows, settings-src\\docs -ErrorAction SilentlyContinue }; New-Item -ItemType Directory -Force settings-src | Out-Null; tar -xzf settings.tgz -C settings-src; Remove-Item settings.tgz; Get-Process Kanade.Settings -ErrorAction SilentlyContinue | Stop-Process -Force; dotnet publish settings-src\\windows\\settings\\Kanade.Settings.csproj -c Release -o settings -nologo -v q 2>&1 | Select-String -NoEmphasis -Pattern 'error|warn' | Select-Object -First 20 | ForEach-Object { \$_.Line }; if (Test-Path settings\\Kanade.Settings.exe) { 'built ' + ('{0:N0} MB' -f ((Get-ChildItem -Recurse settings | Measure-Object Length -Sum).Sum / 1MB)) }" ;;
@@ -99,6 +102,7 @@ JNI
     cp -r desktop/build/install/kanade-engine/lib "$TMP/Kanade/lib"
     cp $A/system.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf "$TMP/Kanade/data/"
     cp windows/installer/install.ps1 windows/installer/uninstall.ps1 docs/THIRD-PARTY.md "$TMP/Kanade/"
+    cp -r windows/installer/en-US windows/installer/ja-JP "$TMP/Kanade/"
     tar -C "$TMP" -czf "$TMP/dist.tgz" Kanade
     scp -q -o BatchMode=yes "$TMP/dist.tgz" windows/installer/package.ps1 "tofu:kanade/"
     ps "Set-Location $REMOTE; if (Test-Path dist) { Remove-Item -Recurse -Force dist }; New-Item -ItemType Directory dist | Out-Null; tar -xzf dist.tgz -C dist; Remove-Item dist.tgz; powershell -NoProfile -ExecutionPolicy Bypass -File package.ps1" ;;

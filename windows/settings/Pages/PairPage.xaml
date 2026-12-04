@@ -18,14 +18,14 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <AutoSuggestBox x:Name="Search" PlaceholderText="{local:L Ja='検索', En='Search'}" QueryIcon="Find" TextChanged="OnSearch" Width="320" HorizontalAlignment="Left" />
+            <AutoSuggestBox x:Uid="PairSearch" x:Name="Search" QueryIcon="Find" TextChanged="OnSearch" Width="320" HorizontalAlignment="Left" />
             <Button Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="OnAdd">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource KasaneSpace2}">
                     <FontIcon Glyph="&#xE710;" FontSize="14" />
-                    <TextBlock Text="{local:L Ja='追加', En='Add'}" />
+                    <TextBlock x:Uid="PairAdd" />
                 </StackPanel>
             </Button>
-            <ToggleButton x:Name="TextMode" Grid.Column="2" Content="{local:L Ja='テキストで編集', En='Edit as text'}" Click="OnTextMode" />
+            <ToggleButton x:Uid="PairEditAsText" x:Name="TextMode" Grid.Column="2" Click="OnTextMode" />
         </Grid>
         <!-- 一覧（押すと直す・消す） -->
         <Grid x:Name="ListPane" Grid.Row="3" CornerRadius="{StaticResource KasaneCornerRadiusLg}" BorderThickness="1"
@@ -65,7 +65,7 @@
             </Grid.RowDefinitions>
             <TextBox x:Name="Editor" AcceptsReturn="True" TextWrapping="NoWrap" FontFamily="Cascadia Mono, Consolas, Yu Gothic UI"
                      ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Auto" />
-            <Button Grid.Row="1" Content="{local:L Ja='保存', En='Save'}" Style="{StaticResource AccentButtonStyle}" Click="OnSaveText" />
+            <Button x:Uid="PairSave" Grid.Row="1" Style="{StaticResource AccentButtonStyle}" Click="OnSaveText" />
         </Grid>
     </Grid>
 </Page>

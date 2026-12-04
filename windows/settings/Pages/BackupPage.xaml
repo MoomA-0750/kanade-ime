@@ -6,28 +6,26 @@
     xmlns:tk="using:CommunityToolkit.WinUI.Controls">
     <ScrollViewer>
         <StackPanel Margin="36,24,36,36" MaxWidth="1000" Spacing="{StaticResource SettingsCardSpacing}">
-            <TextBlock Text="{local:L Ja='設定の保存と読み込み', En='Backup and restore'}" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
-            <TextBlock Text="{local:L Ja='ほかの Kanade との行き来', En='Moving between devices'}" Style="{StaticResource SectionHeader}" />
-            <TextBlock Text="{local:L Ja='設定・ユーザー辞書・スニペットを1つのファイルにします。Android 版の「設定の書き出し」「設定の読み込み」と同じ形です。録音キーや英語のモデルなど PC の版だけの項目は、Windows・Linux・Mac のあいだで引き継ぎ、Android 版は読み飛ばします', En='Settings, the user dictionary and snippets in one file, the same format as Export and Import settings in the Android app. Desktop-only items such as record keys and the English model carry over between Windows, Linux and Mac; the Android app skips them'}" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
-            <tk:SettingsCard Header="{local:L Ja='読み込む', En='Import'}"
-                             Description="{local:L Ja='ほかの Kanade（Android・Windows・Linux・Mac）で書き出したファイル（kanade-settings-….json）を読みます。今のユーザー辞書・スニペットは .bak に残します', En='Reads a file exported from another Kanade (Android, Windows, Linux or Mac), kanade-settings-….json. The current dictionary and snippets are kept as .bak'}">
+            <TextBlock x:Uid="BackupTitle" Style="{StaticResource TitleTextBlockStyle}" Margin="0,0,0,12" />
+            <TextBlock x:Uid="BackupTransferSection" Style="{StaticResource SectionHeader}" />
+            <TextBlock x:Uid="BackupTransferNote" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
+            <tk:SettingsCard x:Uid="BackupImport">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B5;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='ファイルを選ぶ…', En='Choose file…'}" Click="OnImport" />
+                <Button x:Uid="BackupImportButton" Click="OnImport" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='書き出す', En='Export'}"
-                             Description="{local:L Ja='Android・Windows・Linux・Mac の Kanade で読み込める形で書き出します', En='Writes a file that Kanade on Android, Windows, Linux and Mac can import'}">
+            <tk:SettingsCard x:Uid="BackupExport">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xEDE1;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='保存先を選ぶ…', En='Choose where…'}" Click="OnExport" />
+                <Button x:Uid="BackupExportButton" Click="OnExport" />
             </tk:SettingsCard>
 
-            <TextBlock Text="{local:L Ja='ファイル', En='Files'}" Style="{StaticResource SectionHeader}" />
-            <tk:SettingsCard Header="{local:L Ja='設定のフォルダーを開く', En='Open the settings folder'}">
+            <TextBlock x:Uid="BackupFilesSection" Style="{StaticResource SectionHeader}" />
+            <tk:SettingsCard x:Uid="BackupOpenSettingsFolder">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='開く', En='Open'}" Click="OnOpenFolder" />
+                <Button x:Uid="BackupOpenSettingsFolderButton" Click="OnOpenFolder" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='ログを開く', En='Open the log'}">
+            <tk:SettingsCard x:Uid="BackupOpenLog">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9F9;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='開く', En='Open'}" Click="OnOpenLog" />
+                <Button x:Uid="BackupOpenLogButton" Click="OnOpenLog" />
             </tk:SettingsCard>
             <InfoBar x:Name="Message" IsOpen="False" Margin="0,8,0,0" />
         </StackPanel>

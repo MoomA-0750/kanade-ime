@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "Globals.h"
+#include "Strings.h"
 
 namespace kanade {
 
@@ -23,16 +24,16 @@ TF_DISPLAYATTRIBUTE Attr(TF_DA_LINESTYLE style, BOOL bold, TF_DA_ATTR_INFO info)
 }  // namespace
 
 DisplayAttributeInfo* DisplayAttributeInfo::Create(REFGUID guid) {
-    if (guid == GUID_AttrInput) return new DisplayAttributeInfo(guid, L"Kanade 入力中", Attr(TF_LS_DOT, FALSE, TF_ATTR_INPUT));
+    if (guid == GUID_AttrInput) return new DisplayAttributeInfo(guid, UiString(IDS_ATTR_INPUT), Attr(TF_LS_DOT, FALSE, TF_ATTR_INPUT));
     if (guid == GUID_AttrFocused) {
-        return new DisplayAttributeInfo(guid, L"Kanade 変換中の文節", Attr(TF_LS_SOLID, TRUE, TF_ATTR_TARGET_CONVERTED));
+        return new DisplayAttributeInfo(guid, UiString(IDS_ATTR_FOCUSED), Attr(TF_LS_SOLID, TRUE, TF_ATTR_TARGET_CONVERTED));
     }
-    if (guid == GUID_AttrConverted) return new DisplayAttributeInfo(guid, L"Kanade 変換中", Attr(TF_LS_SOLID, FALSE, TF_ATTR_CONVERTED));
+    if (guid == GUID_AttrConverted) return new DisplayAttributeInfo(guid, UiString(IDS_ATTR_CONVERTED), Attr(TF_LS_SOLID, FALSE, TF_ATTR_CONVERTED));
     return nullptr;
 }
 
-DisplayAttributeInfo::DisplayAttributeInfo(const GUID& guid, const wchar_t* desc, TF_DISPLAYATTRIBUTE attr)
-    : guid_(guid), desc_(desc), attr_(attr) {
+DisplayAttributeInfo::DisplayAttributeInfo(const GUID& guid, std::wstring desc, TF_DISPLAYATTRIBUTE attr)
+    : guid_(guid), desc_(std::move(desc)), attr_(attr) {
     DllAddRef();
 }
 
@@ -65,7 +66,7 @@ STDMETHODIMP DisplayAttributeInfo::GetGUID(GUID* guid) {
 
 STDMETHODIMP DisplayAttributeInfo::GetDescription(BSTR* desc) {
     if (!desc) return E_INVALIDARG;
-    *desc = SysAllocString(desc_);
+    *desc = SysAllocString(desc_.c_str());
     return *desc ? S_OK : E_OUTOFMEMORY;
 }
 

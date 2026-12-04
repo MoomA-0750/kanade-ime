@@ -1,5 +1,6 @@
 // 入力中の文字の見た目（下線）。入力中は点線、変換中は選んでいる文節を太線・ほかを細線
 #pragma once
+#include <string>
 #include <windows.h>
 #include <msctf.h>
 
@@ -20,11 +21,11 @@ public:
     STDMETHODIMP Reset() override { return S_OK; }
 
 private:
-    DisplayAttributeInfo(const GUID& guid, const wchar_t* desc, TF_DISPLAYATTRIBUTE attr);
+    DisplayAttributeInfo(const GUID& guid, std::wstring desc, TF_DISPLAYATTRIBUTE attr);
     ~DisplayAttributeInfo();
     LONG refs_ = 1;
     GUID guid_;
-    const wchar_t* desc_;
+    std::wstring desc_;
     TF_DISPLAYATTRIBUTE attr_;
 };
 

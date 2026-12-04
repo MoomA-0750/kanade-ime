@@ -18,33 +18,33 @@
                     <TextBlock Text="あ" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                 </Border>
-                <TextBlock Text="{local:L Ja='Kanade の設定', En='Kanade Settings'}" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
+                <TextBlock x:Uid="AppTitle" Style="{StaticResource CaptionTextBlockStyle}" VerticalAlignment="Center" />
             </StackPanel>
         </Grid>
         <NavigationView x:Name="Nav" Grid.Row="1" IsBackButtonVisible="Collapsed" IsSettingsVisible="False"
                         PaneDisplayMode="Left" IsPaneToggleButtonVisible="False" OpenPaneLength="240"
                         SelectionChanged="OnSelectionChanged">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="{local:L Ja='入力', En='Input'}" Tag="input" Icon="Keyboard" />
-                <NavigationViewItem Content="{local:L Ja='音声入力', En='Voice input'}" Tag="voice">
+                <NavigationViewItem x:Uid="NavInput" Tag="input" Icon="Keyboard" />
+                <NavigationViewItem x:Uid="NavVoice" Tag="voice">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE720;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemSeparator />
-                <NavigationViewItem Content="{local:L Ja='ユーザー辞書', En='User dictionary'}" Tag="dictionary" Icon="Library" />
-                <NavigationViewItem Content="{local:L Ja='スニペット', En='Snippets'}" Tag="snippets">
+                <NavigationViewItem x:Uid="NavUserDictionary" Tag="dictionary" Icon="Library" />
+                <NavigationViewItem x:Uid="NavSnippets" Tag="snippets">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE945;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItemSeparator />
-                <NavigationViewItem Content="{local:L Ja='設定の保存と読み込み', En='Backup and restore'}" Tag="backup">
+                <NavigationViewItem x:Uid="NavBackup" Tag="backup">
                     <NavigationViewItem.Icon>
                         <FontIcon Glyph="&#xE8B5;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem Content="{local:L Ja='使い方', En='How to use'}" Tag="usage" Icon="Help" />
+                <NavigationViewItem x:Uid="NavHelp" Tag="usage" Icon="Help" />
             </NavigationView.MenuItems>
             <Frame x:Name="ContentFrame" Padding="0" />
         </NavigationView>

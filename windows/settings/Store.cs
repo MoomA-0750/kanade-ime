@@ -134,7 +134,7 @@ public sealed class Store
             .AppendLine("# 入力の記録（本人用。入力した文を、この PC の中の input-log に日ごとに残す）")
             .AppendLine($"input_log={B(InputLog)}")
             .Append(string.Concat(InputLogExtra.Select(kv => $"{kv.Key}={kv.Value}\n")))
-            .AppendLine("# 画面に出す文字の言語（auto は Windows の表示言語に合わせる・ja・en）")
+            .AppendLine("# 以前の表示の言語の設定（今は使わない。画面の言語は Windows の表示言語に従う。ほかの版との読み書きのために残す）")
             .AppendLine($"ui_language={UiLanguage}")
             .AppendLine("# 前回の日本語のオン/オフ（エンジンが書く）")
             .AppendLine($"last_japanese={B(LastJapanese)}")

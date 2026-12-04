@@ -6,8 +6,10 @@ param([switch]$Purge)
 $ErrorActionPreference = 'Continue'
 $dest = Join-Path $env:ProgramFiles 'Kanade'
 $tip = '0411:{92CD23E6-D514-4099-84D0-81969040EE41}{92A70E2C-B06A-4AD4-B6CB-7B6DF9CED95E}'
-$en = (Get-UICulture).TwoLetterISOLanguageName -ne 'ja'
-function T($ja, $english) { if ($en) { $english } else { $ja } }
+# 出す文字は Windows の表示言語に合わせる（<言語>\Installer.psd1。日本語でなければ英語）
+$S = $null
+Import-LocalizedData -BindingVariable S -FileName Installer.psd1 -ErrorAction SilentlyContinue
+if (-not $S) { Import-LocalizedData -BindingVariable S -FileName Installer.psd1 -UICulture en-US }
 
 $list = Get-WinUserLanguageList
 $ja = $list | Where-Object LanguageTag -eq 'ja'
@@ -32,11 +34,11 @@ Remove-Item -Recurse 'HKCU:\Software\Kanade' -ErrorAction SilentlyContinue
 # 使っているアプリが DLL を読み込んだままだと消せない。消せなかったものは再起動のあとに消す
 Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue
 if (Test-Path $dest) {
-    Write-Host (T "一部のファイルは使用中のため削除できませんでした。サインインし直したあとに $dest を削除してください" "Some files are in use. Sign out and back in, then delete $dest")
+    Write-Host ($S.FilesInUse -f $dest)
 }
 if ($Purge) {
     Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'Kanade') -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'Kanade') -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.kanade') -ErrorAction SilentlyContinue
 }
-Write-Host (T 'アンインストールしました' 'Uninstalled')
+Write-Host $S.Uninstalled
