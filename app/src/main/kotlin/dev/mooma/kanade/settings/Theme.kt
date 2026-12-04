@@ -35,18 +35,16 @@ fun KanadeTheme(content: @Composable () -> Unit) {
 
 /**
  * 日本語を文節で折り返す（「ライブ変／換」のように語の途中で切らない。Android 13 以降、日本語のときだけ効く）。
- * 見出し・題は行の長さをそろえ、本文は品質の高い折り返しにする
+ * 見出しも本文も、行を埋めてから折り返す（行の長さをそろえる Heading は、カードの見出しが幅の途中で折れて見えたのでやめた）
  */
 private val PhraseTypography: Typography = Typography().run {
-    val heading = LineBreak.Heading.copy(wordBreak = LineBreak.WordBreak.Phrase)
-    val paragraph = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
-    fun TextStyle.h() = copy(lineBreak = heading)
-    fun TextStyle.p() = copy(lineBreak = paragraph)
+    val phrase = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
+    fun TextStyle.p() = copy(lineBreak = phrase)
     copy(
-        displayLarge = displayLarge.h(), displayMedium = displayMedium.h(), displaySmall = displaySmall.h(),
-        headlineLarge = headlineLarge.h(), headlineMedium = headlineMedium.h(), headlineSmall = headlineSmall.h(),
-        titleLarge = titleLarge.h(), titleMedium = titleMedium.h(), titleSmall = titleSmall.h(),
+        displayLarge = displayLarge.p(), displayMedium = displayMedium.p(), displaySmall = displaySmall.p(),
+        headlineLarge = headlineLarge.p(), headlineMedium = headlineMedium.p(), headlineSmall = headlineSmall.p(),
+        titleLarge = titleLarge.p(), titleMedium = titleMedium.p(), titleSmall = titleSmall.p(),
         bodyLarge = bodyLarge.p(), bodyMedium = bodyMedium.p(), bodySmall = bodySmall.p(),
-        labelLarge = labelLarge.h(), labelMedium = labelMedium.h(), labelSmall = labelSmall.h(),
+        labelLarge = labelLarge.p(), labelMedium = labelMedium.p(), labelSmall = labelSmall.p(),
     )
 }
