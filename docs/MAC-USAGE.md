@@ -12,7 +12,7 @@ Android 版・Windows 版・Linux 版と同じ入力（ライブ変換・zenz �
   - エンジン・辞書・音声のモデルは `~/Library/Application Support/Kanade/engine`、設定・ユーザー辞書・学習は `~/Library/Application Support/Kanade`、記録は `~/Library/Logs/Kanade/engine.log`・`ime.log`（入れたときの記録は `/tmp/kanade-postinstall.log`）
   - Mac のほかのユーザーは、システム設定 → キーボード → 入力ソースの「編集…」で「日本語」の Kanade を足す
   - 音声入力のモデルは、入力メニューの「設定…」→「音声入力」から落とす
-- 外す: 設定の画面の「設定の保存と読み込み」→「Kanade を取り除く」。Mac のパスワードを求め、入力方式・設定の画面・エンジンをゴミ箱へ移す。設定・辞書・音声のモデルも取り除くかを選べる。Homebrew で入れたなら `brew uninstall --cask kanade`（設定と記録も消すなら `--zap`）
+- 外す: 設定の画面の「設定の保存と読み込み」→「Kanade をアンインストール」。Mac のパスワードを求め、入力方式・設定の画面・エンジンをゴミ箱へ移す。設定・辞書・音声のモデルも削除するかを選べる。Homebrew で入れたなら `brew uninstall --cask kanade`（設定と記録も消すなら `--zap`）
 - 組み立て（開発用）: リポジトリの手元で `scripts/mac.sh build <ssh の相手>`。要るのは組む Mac の Xcode（swiftc・codesign・pkgbuild）だけで、JDK・cmake は手元から送る。ネイティブ・入力ソース・設定の画面は相手の Mac の上でビルドし、`dist/` に pkg・版・tar.gz を作る（`scripts/mac.sh fetch <ssh の相手>` で持ってくる）。相手の Mac に Developer ID Application の証明書があれば .app を、Developer ID Installer があれば pkg を署名する。ssh から組むのでログインのキーチェーンは使えず、証明書は Kanade 専用のキーチェーン（`~/.kanade-sign`）に `scripts/mac-devid.sh` で入れる（`csr` で鍵と CSR を作り、developer.apple.com で作った .cer を置いて `import`）。公証も出すときは、相手の Mac で `xcrun notarytool store-credentials <名前> --keychain ~/.kanade-sign/kanade.keychain-db` をしておき、`KANADE_NOTARY_PROFILE=<名前>` を付けて組む
   - Release と Homebrew の tap を新しい版にするのは `scripts/mac-release.sh`
   - `scripts/mac.sh install <ssh の相手> --voice` は、相手の Mac で tar.gz の `install.sh` を動かし、本人のフォルダー（`~/Library/Input Methods`）へ入れる（sudo は要らない。`--voice` で音声のモデル（日本語の parakeet-ja 656MB・ReazonSpeech 73MB と、英語の parakeet-tdt v3 670MB）も落とす）。外すのは tar.gz の `uninstall.sh`（設定・辞書・音声のモデルも消すときは `--all`。消したものはゴミ箱へ）
@@ -22,7 +22,7 @@ Android 版・Windows 版・Linux 版と同じ入力（ライブ変換・zenz �
 1. メニューバーの入力メニューで「Kanade」を選ぶ（出ていなければ、システム設定 → キーボード → 入力ソース → 編集 で「日本語」の中の Kanade を足す）
 2. 初めて選んだとき、アクセシビリティの許可を求められる（音声入力の録音キーに使う）。システム設定 → プライバシーとセキュリティ → アクセシビリティ で Kanade を入にする
 3. 初めて録音したとき、マイクの許可を求められる
-- 許可が足りないとき（入れたのに録音キーが効かないなど）は、設定の画面のサイドバーの上に「確かめてほしいこと」が出る。押すと、直すボタン（許可の設定を開く）がある
+- 許可が足りないとき（入れたのに録音キーが効かないなど）は、設定の画面のサイドバーの上に「確認が必要な項目」が出る。押すと、直すボタン（許可の設定を開く）がある
 - 2026.11.19 より前の版（ad-hoc 署名）から入れ替えたときは、アクセシビリティの一覧の古い「Kanade」を「−」で消してから入にし直す（署名の主が変わったため。これからは入れ替えても許可が残る）
 - 録音を始めると上がる短い音、終えると下がる短い音が鳴る（設定の画面の「音声入力」で切れる。システム設定の「ユーザインターフェイスのサウンドエフェクトを再生」を切っていると鳴らない）
 

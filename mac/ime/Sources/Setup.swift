@@ -145,12 +145,12 @@ enum Setup {
         let alert = NSAlert()
         if let error {
             alert.alertStyle = .warning
-            alert.messageText = L.t("Kanade を入れられませんでした", "Could not install Kanade")
+            alert.messageText = L.t("Kanade をインストールできませんでした", "Could not install Kanade")
             alert.informativeText = error
         } else {
-            alert.messageText = L.t("Kanade を入れました", "Kanade is installed")
+            alert.messageText = L.t("Kanade をインストールしました", "Kanade is installed")
             alert.informativeText = L.t(
-                "一度ログアウトしてログインし直すと、メニューバーの入力メニューで「Kanade」を選べます（入力ソースの一覧はログインのときに読まれます）。一覧に無ければ、システム設定 → キーボード → 入力ソースの「編集…」で「日本語」の Kanade を足してください。\n\n音声入力には、はじめて使うときにマイクとアクセシビリティの許可が要ります。音声のモデルは、入力メニューの「設定…」の「音声入力」から落とせます。\n\nこの .app（とディスクイメージ）は、もう消してかまいません。",
+                "一度ログアウトしてログインし直すと、メニューバーの入力メニューで「Kanade」を選べます（入力ソースの一覧はログインのときに読まれます）。一覧に無ければ、システム設定 → キーボード → 入力ソースの「編集…」で「日本語」の Kanade を追加してください。\n\n音声入力には、はじめて使うときにマイクとアクセシビリティの許可が必要です。音声のモデルは、入力メニューの「設定…」の「音声入力」からダウンロードできます。\n\nこの .app（とディスクイメージ）は、もう削除してかまいません。",
                 "Log out and log back in, then choose \"Kanade\" in the input menu in the menu bar (the list of input sources is read at login). If it is not listed, add Kanade (Japanese) in System Settings → Keyboard → Input Sources → Edit….\n\nVoice input asks for microphone and Accessibility permission the first time. Download voice models from Settings… → Voice input in the input menu.\n\nYou can delete this app (and the disk image) now.")
         }
         alert.runModal()

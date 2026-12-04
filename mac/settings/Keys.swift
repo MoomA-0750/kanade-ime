@@ -51,11 +51,11 @@ struct KeyCaptureSheet: View {
         VStack(spacing: Kasane.Space.s4) {
             Image(systemName: "keyboard").font(.largeTitle).foregroundStyle(.secondary)
             Text(T("キーを押してください", "Press a key")).font(.headline)
-            Text(combo ? T("Control・Option などと組み合わせたキーを押します（Esc でやめる）", "Press a key together with Control, Option or similar (Esc to cancel)")
-                 : T("F9・右 Option など、ふだん使わないキーを押します（Esc でやめる）", "Press a key you do not normally use, such as F9 or Right Option (Esc to cancel)"))
+            Text(combo ? T("Control・Option などと組み合わせたキーを押します（Esc でキャンセル）", "Press a key together with Control, Option or similar (Esc to cancel)")
+                 : T("F9・右 Option など、ふだん使わないキーを押します（Esc でキャンセル）", "Press a key you do not normally use, such as F9 or Right Option (Esc to cancel)"))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            Button(T("やめる", "Cancel")) { finish(nil) }
+            Button(T("キャンセル", "Cancel")) { finish(nil) }
                 .keyboardShortcut(.cancelAction)
         }
         .padding(Kasane.Space.s6)

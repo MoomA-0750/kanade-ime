@@ -34,19 +34,19 @@ final class Attention {
         if perms != self.perms { self.perms = perms }
         if !Self.kanadeEnabled() {
             list.append(Issue(id: "input-source", title: T("Kanade が入力ソースにありません", "Kanade is not an input source"),
-                              detail: T("システム設定 → キーボード → 入力ソースの「編集…」で「+」を押し、日本語の「Kanade」を足します",
+                              detail: T("システム設定 → キーボード → 入力ソースの「編集…」で「+」を押し、日本語の「Kanade」を追加します",
                                         "In System Settings → Keyboard → Input Sources, click Edit…, then + and add Kanade under Japanese"),
                               action: T("キーボードの設定を開く", "Open Keyboard settings"), fix: .keyboardSettings, symbol: "keyboard"))
         }
         if perms["accessibility"] == "false" {
             list.append(Issue(id: "accessibility", title: T("アクセシビリティの許可が必要です", "Accessibility permission is needed"),
-                              detail: T("録音キーを使うのに要ります。プライバシーとセキュリティ → アクセシビリティで「Kanade」を入にします。もう入なのに出るときは、前の版の許可が残っています。「Kanade」を選んで − で外し、Kanade に切り替えて出る確認で許可し直します",
+                              detail: T("録音キーを使うのに必要です。プライバシーとセキュリティ → アクセシビリティで「Kanade」をオンにします。オンなのに表示されるときは、以前のバージョンの許可が残っています。「Kanade」を選んで「−」で削除し、Kanade に切り替えて出る確認で許可し直します",
                                         "Needed for the recording keys. Turn on Kanade in Privacy & Security → Accessibility. If it is already on, the permission belongs to an earlier version: select Kanade, remove it with −, then switch to Kanade and allow it again when asked"),
                               action: T("許可の設定を開く", "Open privacy settings"), fix: .privacy("Privacy_Accessibility"), symbol: "accessibility"))
         }
         if perms["microphone"] == "denied" || perms["microphone"] == "restricted" {
             list.append(Issue(id: "microphone", title: T("マイクの許可が必要です", "Microphone permission is needed"),
-                              detail: T("音声入力に要ります。プライバシーとセキュリティ → マイクで「Kanade」を入にします",
+                              detail: T("音声入力に必要です。プライバシーとセキュリティ → マイクで「Kanade」をオンにします",
                                         "Needed for voice input. Turn on Kanade in Privacy & Security → Microphone"),
                               action: T("許可の設定を開く", "Open privacy settings"), fix: .privacy("Privacy_Microphone"), symbol: "mic.slash"))
         }
@@ -54,12 +54,12 @@ final class Attention {
         let japanese = voiceModels.filter(\.japanese)
         if !japanese.contains(where: \.ready) {
             list.append(Issue(id: "model", title: T("音声認識のモデルがありません", "No speech recognition model"),
-                              detail: T("音声入力を使うには、日本語の文を作るモデルを1つ落とします（parakeet-ja がおすすめです）",
+                              detail: T("音声入力を使うには、日本語の文を作るモデルを1つダウンロードします（parakeet-ja がおすすめです）",
                                         "To use voice input, download a model for Japanese (parakeet-ja is recommended)"),
                               action: T("モデルを選ぶ", "Choose a model"), fix: .voicePage, symbol: "waveform.slash"))
         } else if let id = values["voice_final"], let m = japanese.first(where: { $0.id == id }), !m.ready {
-            list.append(Issue(id: "model-selected", title: T("選んだモデルを落としていません", "The chosen model is not downloaded"),
-                              detail: T("「\(m.name)」が選ばれていますが、まだ落としていません。落とすか、落としたモデルを選びます",
+            list.append(Issue(id: "model-selected", title: T("選んだモデルをダウンロードしていません", "The chosen model is not downloaded"),
+                              detail: T("「\(m.name)」が選ばれていますが、まだダウンロードしていません。ダウンロードするか、ダウンロード済みのモデルを選びます",
                                         "\(m.name) is chosen but not downloaded. Download it or choose a downloaded model"),
                               action: T("モデルを選ぶ", "Choose a model"), fix: .voicePage, symbol: "waveform.slash"))
         }
@@ -102,7 +102,7 @@ struct AttentionRow: View {
 
     var body: some View {
         // 件の題は長くサイドバーで切れるので、題は1件でも同じ短い言葉にし、件数はバッジで出す
-        Label(T("確かめてほしいこと", "Needs your attention"),
+        Label(T("確認が必要な項目", "Needs your attention"),
               systemImage: "exclamationmark.triangle.fill")
             .badge(issues.count)
             .badgeProminence(.increased)
@@ -116,7 +116,7 @@ struct AttentionPage: View {
         Form {
             if attention.issues.isEmpty {
                 Section {
-                    Label(T("確かめてほしいことはありません", "Nothing needs your attention"), systemImage: "checkmark.circle")
+                    Label(T("確認が必要な項目はありません", "Nothing needs your attention"), systemImage: "checkmark.circle")
                 }
             }
             ForEach(attention.issues) { issue in
@@ -135,6 +135,6 @@ struct AttentionPage: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(T("確かめてほしいこと", "Needs your attention"))
+        .navigationTitle(T("確認が必要な項目", "Needs your attention"))
     }
 }

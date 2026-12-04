@@ -10,7 +10,7 @@ enum Page: String, CaseIterable, Identifiable {
     static let main: [Page] = [.input, .voice, .dictionary, .snippets, .backup, .usage, .about]
     var title: String {
         switch self {
-        case .attention: T("確かめてほしいこと", "Needs your attention")
+        case .attention: T("確認が必要な項目", "Needs your attention")
         case .input: T("入力", "Input")
         case .voice: T("音声入力", "Voice input")
         case .dictionary: T("ユーザー辞書", "User dictionary")
@@ -158,7 +158,7 @@ struct InputPage: View {
             Section(T("変換", "Conversion")) {
                 Toggle(isOn: settings.bool("live_conversion")) {
                     Text(T("ライブ変換", "Live conversion"))
-                    Text(T("打つたびに変換した結果を出します。切ると Space を押すまでかなのままです",
+                    Text(T("打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです",
                            "Shows the converted text as you type. When off, text stays in kana until you press Space"))
                 }
                 Picker(selection: settings.string("zenz_mode")) {
@@ -191,8 +191,8 @@ struct InputPage: View {
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: 320)
                 } label: {
-                    Text(T("キーを通すアプリ（足す分）", "Apps that get the keys untouched (extra)"))
-                    Text(T("リモートデスクトップなどが手前にあるあいだは、Kanade はキーを取らずに向こう側へ通します。Moonlight・Parsec・Jump Desktop・Windows App・画面共有・TeamViewer・AnyDesk・仮想マシンなどは最初から入っています。ほかのアプリは bundle id をカンマで区切って足します",
+                    Text(T("キーを通すアプリ（追加分）", "Apps that get the keys untouched (extra)"))
+                    Text(T("リモートデスクトップなどが手前にあるあいだは、Kanade はキーを取らずに向こう側へ通します。Moonlight・Parsec・Jump Desktop・Windows App・画面共有・TeamViewer・AnyDesk・仮想マシンなどは最初から入っています。ほかのアプリは bundle id をカンマで区切って追加します",
                            "While a remote desktop app is in front, Kanade passes keys through to the remote host. Moonlight, Parsec, Jump Desktop, Windows App, Screen Sharing, TeamViewer, AnyDesk and virtual machine apps are built in. Add other apps by bundle ID, separated by commas"))
                 }
                 Toggle(isOn: settings.bool("full_width_symbols")) {
@@ -263,10 +263,10 @@ struct InputPage: View {
                     Text(T("候補から選んで確定したものを、次から先に出します", "Candidates you pick are shown first next time"))
                 }
                 LabeledContent {
-                    Button(T("消す…", "Clear…"), role: .destructive) { confirmClear = true }
+                    Button(T("削除…", "Clear…"), role: .destructive) { confirmClear = true }
                 } label: {
-                    Text(T("覚えたものを消す", "Clear learned conversions"))
-                    Text(T("学習した変換をすべて消します（ユーザー辞書は消えません）", "Deletes everything learned (your user dictionary is kept)"))
+                    Text(T("覚えたものを削除", "Clear learned conversions"))
+                    Text(T("学習した変換をすべて削除します（ユーザー辞書は削除されません）", "Deletes everything learned (your user dictionary is kept)"))
                 }
             }
             Section {
@@ -285,9 +285,9 @@ struct InputPage: View {
                     Text(support.appendingPathComponent("input-log").path)
                 }
                 LabeledContent {
-                    Button(T("消す…", "Delete…"), role: .destructive) { confirmClearLog = true }
+                    Button(T("削除…", "Delete…"), role: .destructive) { confirmClearLog = true }
                 } label: {
-                    Text(T("入力の記録を全部消す", "Delete the whole input log"))
+                    Text(T("入力の記録をすべて削除", "Delete the whole input log"))
                     Text(T("元に戻せません", "This cannot be undone"))
                 }
             } header: {
@@ -306,8 +306,8 @@ struct InputPage: View {
         }
         .formStyle(.grouped)
         .navigationTitle(Page.input.title)
-        .confirmationDialog(T("覚えたものを消しますか？", "Clear what Kanade has learned?"), isPresented: $confirmClear) {
-            Button(T("消す", "Clear"), role: .destructive) {
+        .confirmationDialog(T("覚えたものを削除しますか？", "Clear what Kanade has learned?"), isPresented: $confirmClear) {
+            Button(T("削除", "Clear"), role: .destructive) {
                 Task.detached {
                     let (_, text) = engineRequest("clear-learning", "")
                     await MainActor.run { message = text }
@@ -316,15 +316,15 @@ struct InputPage: View {
         } message: {
             Text(T("元に戻せません。ユーザー辞書は残ります", "This cannot be undone. Your user dictionary is kept"))
         }
-        .confirmationDialog(T("入力の記録を全部消しますか？", "Delete the whole input log?"), isPresented: $confirmClearLog) {
-            Button(T("消す", "Delete"), role: .destructive) {
+        .confirmationDialog(T("入力の記録をすべて削除しますか？", "Delete the whole input log?"), isPresented: $confirmClearLog) {
+            Button(T("削除", "Delete"), role: .destructive) {
                 Task.detached {
                     var (ok, text) = engineRequest("clear-input-log", "")
                     if !ok {  // エンジンが動いていなければ、ファイルを直接消す
                         let dir = support.appendingPathComponent("input-log")
                         if let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) {
                             for f in files where f.pathExtension == "jsonl" { try? FileManager.default.removeItem(at: f) }
-                            (ok, text) = (true, T("消しました", "Deleted"))
+                            (ok, text) = (true, T("削除しました", "Deleted"))
                         }
                     }
                     let shown = text
@@ -332,7 +332,7 @@ struct InputPage: View {
                 }
             }
         } message: {
-            Text(T("この Mac に残した記録を全部消します。元に戻せません", "All recorded lines on this Mac will be deleted. This cannot be undone"))
+            Text(T("この Mac に残した記録をすべて削除します。元に戻せません", "All recorded lines on this Mac will be deleted. This cannot be undone"))
         }
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
             Button("OK") { message = nil }
@@ -355,7 +355,7 @@ struct VoicePage: View {
             Section {
                 ForEach(holds, id: \.self) { key in
                     LabeledContent {
-                        Button(T("外す", "Remove"), systemImage: "minus.circle") {
+                        Button(T("削除", "Remove"), systemImage: "minus.circle") {
                             settings.set("voice_hold_keys", holds.filter { $0 != key }.joined(separator: ","))
                         }
                         .labelStyle(.iconOnly)
@@ -367,10 +367,10 @@ struct VoicePage: View {
                         } icon: { Image(systemName: "mic") }
                     }
                 }
-                Button(T("押している間だけ録音するキーを足す…", "Add a hold-to-record key…"), systemImage: "plus") { capture = false }
+                Button(T("押している間だけ録音するキーを追加…", "Add a hold-to-record key…"), systemImage: "plus") { capture = false }
                 LabeledContent {
                     HStack {
-                        Button(T("変える…", "Change…")) { capture = true }
+                        Button(T("変更…", "Change…")) { capture = true }
                         if !(settings.values["voice_toggle_key"] ?? "").isEmpty {
                             Button(T("使わない", "Turn off")) { settings.set("voice_toggle_key", "") }
                         }
@@ -384,13 +384,13 @@ struct VoicePage: View {
             } header: {
                 Text(T("録音キー", "Record keys"))
             } footer: {
-                Text(T("どの入力ソースでも使えます。Kanade のときは日本語、ほかの入力ソース（ABC など）のときは英語で書きます。押している間だけ録音し、短く押すと聞き続けるモードになって、黙るたびにそこまでを入れます（もう一度押すと終わります）。録音中に Esc で取り消します。使うにはアクセシビリティの許可が要ります",
+                Text(T("どの入力ソースでも使えます。Kanade のときは日本語、ほかの入力ソース（ABC など）のときは英語で書きます。押している間だけ録音し、短く押すと聞き続けるモードになって、黙るたびにそこまでを入れます（もう一度押すと終わります）。録音中に Esc で取り消します。使うにはアクセシビリティの許可が必要です",
                        "Work with any input source. With Kanade you get Japanese, with other input sources (such as ABC) you get English. Records while held; a short press starts continuous listening, which writes each sentence when you pause (press again to stop). Press Esc while recording to cancel. Needs Accessibility permission"))
             }
             Section(T("書き方", "Writing")) {
                 Toggle(isOn: settings.bool("voice_sounds")) {
                     Text(T("録音の始めと終わりに音を鳴らす", "Sound when recording starts and stops"))
-                    Text(T("録音を始めたときに上がる短い音、終えたときに下がる短い音を鳴らします（システム設定の「ユーザインターフェイスのサウンドエフェクトを再生」を切っていると鳴りません）",
+                    Text(T("録音を始めたときに上がる短い音、終えたときに下がる短い音を鳴らします（システム設定の「ユーザインターフェイスのサウンドエフェクトを再生」をオフにしていると鳴りません）",
                            "Plays a short rising sound when recording starts and a falling one when it stops (not played when “Play user interface sound effects” is off in System Settings)"))
                 }
                 Toggle(isOn: settings.bool("spoken_punctuation")) {
@@ -416,7 +416,7 @@ struct VoicePage: View {
                 }
             }
             ModelSection(settings: settings, key: "voice_final", title: T("日本語の文を作るモデル", "Model for Japanese"),
-                         footer: T("録音を終えたときに、句読点付きの文を作るモデルです。使うには落としておきます（途中で止めても続きから落とせます）。ReazonSpeech は話している途中の文字にも使います",
+                         footer: T("録音を終えたときに、句読点付きの文を作るモデルです。使うにはダウンロードしておきます（途中で停止しても続きからダウンロードできます）。ReazonSpeech は話している途中の文字にも使います",
                                    "Writes the sentence with punctuation when recording ends. Download it to use it (a stopped download resumes). ReazonSpeech is also used for the text shown while you speak"),
                          models: voiceModels.filter(\.japanese))
             ModelSection(settings: settings, key: "voice_final_en", title: T("英語の文を作るモデル", "Model for English"),
@@ -443,7 +443,7 @@ struct VoicePage: View {
             } header: {
                 Text(T("許可", "Permissions"))
             } footer: {
-                Text(T("どちらも「Kanade」を入にします", "Turn on Kanade in both"))
+                Text(T("どちらも「Kanade」をオンにします", "Turn on Kanade in both"))
             }
         }
         .formStyle(.grouped)
@@ -510,14 +510,14 @@ struct ModelSection: View {
                     if let f = downloads.progress[m.id] {
                         ProgressView(value: f).frame(width: 120)
                         Text("\(Int(f * 100))%").monospacedDigit().foregroundStyle(.secondary)
-                        Button(T("止める", "Stop"), systemImage: "stop.circle") { downloads.stop(m.id) }
+                        Button(T("停止", "Stop"), systemImage: "stop.circle") { downloads.stop(m.id) }
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
                     } else if ready {
                         if current { Text(T("使用中", "In use")).foregroundStyle(.secondary) }
-                        Button(T("消す（ゴミ箱へ）", "Delete (to Trash)"), systemImage: "trash") { downloads.delete(m) }
+                        Button(T("ゴミ箱に入れる", "Delete (to Trash)"), systemImage: "trash") { downloads.delete(m) }
                             .labelStyle(.iconOnly).buttonStyle(.borderless)
                     } else {
-                        Button(T("落とす", "Download")) {
+                        Button(T("ダウンロード", "Download")) {
                             downloads.start(m) { settings.set(key, m.id) }
                         }
                     }
@@ -580,11 +580,11 @@ struct PairPage: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button(T("消す", "Delete"), role: .destructive) { change(e, nil) }
+                            Button(T("削除", "Delete"), role: .destructive) { change(e, nil) }
                         }
                     }
                 }
-                .searchable(text: $query, prompt: T("探す", "Search"))
+                .searchable(text: $query, prompt: T("検索", "Search"))
             }
         }
         .navigationTitle(snippets ? Page.snippets.title : Page.dictionary.title)
@@ -602,7 +602,7 @@ struct PairPage: View {
                 }
             } else {
                 ToolbarItem {
-                    Button(T("足す", "Add"), systemImage: "plus") { editing = EditTarget(entry: nil) }
+                    Button(T("追加", "Add"), systemImage: "plus") { editing = EditTarget(entry: nil) }
                 }
             }
         }
@@ -652,7 +652,7 @@ struct PairEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Kasane.Space.s4) {
-            Text(entry == nil ? T("足す", "Add") : T("直す", "Edit")).font(.headline)
+            Text(entry == nil ? T("追加", "Add") : T("編集", "Edit")).font(.headline)
             Form {
                 TextField(keyLabel, text: $key)
                 TextField(valueLabel, text: $value)
@@ -660,10 +660,10 @@ struct PairEditor: View {
             .formStyle(.grouped)
             HStack {
                 if entry != nil {
-                    Button(T("消す", "Delete"), role: .destructive) { done(.delete) }
+                    Button(T("削除", "Delete"), role: .destructive) { done(.delete) }
                 }
                 Spacer()
-                Button(T("やめる", "Cancel")) { done(.cancel) }
+                Button(T("キャンセル", "Cancel")) { done(.cancel) }
                     .keyboardShortcut(.cancelAction)
                 Button(T("保存", "Save")) {
                     done(.save(key.trimmingCharacters(in: .whitespaces), value.trimmingCharacters(in: .whitespaces)))
@@ -725,11 +725,11 @@ struct BackupPage: View {
                     Text(logFile.path)
                 }
             }
-            Section(T("取り除く", "Remove")) {
+            Section(T("アンインストール", "Remove")) {
                 LabeledContent {
-                    Button(T("取り除く…", "Remove…"), role: .destructive) { confirmRemove = true }
+                    Button(T("アンインストール…", "Remove…"), role: .destructive) { confirmRemove = true }
                 } label: {
-                    Text(T("Kanade を取り除く", "Remove Kanade"))
+                    Text(T("Kanade をアンインストール", "Remove Kanade"))
                     Text(T("入力方式・この画面・エンジンをゴミ箱へ移します。Mac のパスワードを求めます",
                            "Moves the input method, this window and the engine to the Trash. Asks for your Mac password"))
                 }
@@ -738,11 +738,11 @@ struct BackupPage: View {
         .formStyle(.grouped)
         .disabled(busy)
         .navigationTitle(Page.backup.title)
-        .confirmationDialog(T("Kanade を取り除きますか？", "Remove Kanade?"), isPresented: $confirmRemove) {
-            Button(T("取り除く（設定と辞書は残す）", "Remove (keep settings and dictionary)"), role: .destructive) { remove(removeData: false) }
-            Button(T("設定・辞書・音声のモデルも取り除く", "Also remove settings, dictionary and voice models"), role: .destructive) { remove(removeData: true) }
+        .confirmationDialog(T("Kanade をアンインストールしますか？", "Remove Kanade?"), isPresented: $confirmRemove) {
+            Button(T("アンインストール（設定と辞書は残す）", "Remove (keep settings and dictionary)"), role: .destructive) { remove(removeData: false) }
+            Button(T("設定・辞書・音声のモデルも削除", "Also remove settings, dictionary and voice models"), role: .destructive) { remove(removeData: true) }
         } message: {
-            Text(T("ゴミ箱へ移すので、空にするまでは戻せます。設定・ユーザー辞書・スニペット・学習・落とした音声のモデルは、残すと入れ直したときにそのまま使えます",
+            Text(T("ゴミ箱へ移すので、空にするまでは戻せます。設定・ユーザー辞書・スニペット・学習・ダウンロードした音声のモデルは、残すとインストールし直したときにそのまま使えます",
                    "Everything goes to the Trash, so you can restore it until you empty it. If you keep settings, the user dictionary, snippets, learning and downloaded voice models, a reinstall picks them up"))
         }
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
@@ -763,12 +763,12 @@ struct BackupPage: View {
                 switch outcome {
                 case .removed:
                     removed = true
-                    message = T("Kanade を取り除きました。入力メニューに残っていれば、ログアウトすると消えます",
+                    message = T("Kanade をアンインストールしました。入力メニューに残っていれば、ログアウトすると消えます",
                                 "Kanade has been removed. If it still shows in the input menu, it goes away when you log out")
                 case .cancelled:
                     break
                 case .failed(let text):
-                    message = T("取り除けませんでした: ", "Could not remove Kanade: ") + text
+                    message = T("アンインストールできませんでした: ", "Could not remove Kanade: ") + text
                 }
             }
         }
@@ -878,7 +878,7 @@ struct AboutPage: View {
         Form {
             Section("Kanade") {
                 LabeledContent(T("バージョン", "Version")) { Text(version).textSelection(.enabled) }
-                if let built { LabeledContent(T("組んだ日時", "Built")) { Text(built).textSelection(.enabled) } }
+                if let built { LabeledContent(T("ビルド日時", "Built")) { Text(built).textSelection(.enabled) } }
                 LabeledContent("macOS") { Text("\(os)（\(arch)）").textSelection(.enabled) }
             }
             Section(T("場所", "Locations")) {

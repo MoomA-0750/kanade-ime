@@ -87,7 +87,7 @@ final class Downloads {
                 switch result {
                 case .success(true): then()
                 case .success(false): break
-                case .failure(let e): d.errors[model.id] = T("落とせませんでした: \(e.localizedDescription)", "Download failed: \(e.localizedDescription)")
+                case .failure(let e): d.errors[model.id] = T("ダウンロードできませんでした: \(e.localizedDescription)", "Download failed: \(e.localizedDescription)")
                 }
                 Attention.shared.refresh()
             }
@@ -125,7 +125,7 @@ final class Downloads {
                     await progress(Double(before + n) / total)
                 }.run()
                 guard let written else { return .success(false) }
-                if written != size { throw NSError(domain: "kanade", code: 1, userInfo: [NSLocalizedDescriptionKey: T("\(name) の大きさが合いません", "\(name) has the wrong size")]) }
+                if written != size { throw NSError(domain: "kanade", code: 1, userInfo: [NSLocalizedDescriptionKey: T("\(name) のサイズが合いません", "\(name) has the wrong size")]) }
                 if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
                 try FileManager.default.moveItem(at: part, to: target)
                 done += size
