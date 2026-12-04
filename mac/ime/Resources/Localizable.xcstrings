@@ -1,0 +1,198 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "menu.log" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ログ"
+          }
+        }
+      },
+      "comment" : "Input menu and menu bar item"
+    },
+    "menu.settings" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settings…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定…"
+          }
+        }
+      },
+      "comment" : "Input menu and menu bar item"
+    },
+    "menu.snippets" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snippets…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スニペット…"
+          }
+        }
+      },
+      "comment" : "Input menu and menu bar item"
+    },
+    "menu.switchToEnglish" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to English"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "英字入力にする"
+          }
+        }
+      }
+    },
+    "menu.switchToJapanese" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch to Japanese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日本語入力にする"
+          }
+        }
+      }
+    },
+    "menu.userDictionary" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "User Dictionary…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ユーザー辞書…"
+          }
+        }
+      },
+      "comment" : "Input menu and menu bar item"
+    },
+    "menu.voice" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voice Input…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力…"
+          }
+        }
+      },
+      "comment" : "Input menu and menu bar item"
+    },
+    "setup.done.message" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log out and log back in, then choose \"Kanade\" in the input menu in the menu bar (the list of input sources is read at login). If it is not listed, add Kanade (Japanese) in System Settings → Keyboard → Input Sources → Edit….\n\nVoice input asks for microphone and Accessibility permission the first time. Download voice models from Settings… → Voice Input in the input menu.\n\nYou can delete this app (and the disk image) now."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一度ログアウトしてログインし直すと、メニューバーの入力メニューで「Kanade」を選べます（入力ソースの一覧はログインのときに読まれます）。一覧に無ければ、システム設定 → キーボード → 入力ソースの「編集…」で「日本語」の Kanade を追加してください。\n\n音声入力には、はじめて使うときにマイクとアクセシビリティの許可が必要です。音声のモデルは、入力メニューの「設定…」の「音声入力」からダウンロードできます。\n\nこの .app（とディスクイメージ）は、もう削除してかまいません。"
+          }
+        }
+      }
+    },
+    "setup.done.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanade is installed"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanade をインストールしました"
+          }
+        }
+      }
+    },
+    "setup.failed.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not install Kanade"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanade をインストールできませんでした"
+          }
+        }
+      }
+    },
+    "voice.starting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starting Kanade…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kanade を起動しています…"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

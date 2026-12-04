@@ -253,8 +253,8 @@ final class KanadeInputController: IMKInputController, CommandTarget {
 
     override func menu() -> NSMenu! {
         let menu = NSMenu()
-        for (id, ja, en) in MenuEntries.all {
-            let item = NSMenuItem(title: L.t(ja, en), action: #selector(menuAction(_:)), keyEquivalent: "")
+        for (id, title) in MenuEntries.all {
+            let item = NSMenuItem(title: title, action: #selector(menuAction(_:)), keyEquivalent: "")
             item.representedObject = id
             item.target = self
             menu.addItem(item)

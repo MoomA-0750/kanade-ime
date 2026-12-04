@@ -6,19 +6,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Kanade")
-/** 表示の言語（設定の ui_language。auto は Mac の表示言語に合わせる）。変えたら画面を作り直す */
-nonisolated(unsafe) var ja = uiJapanese(nil)
-
-func uiJapanese(_ setting: String?) -> Bool {
-    let value = setting ?? ((try? String(contentsOf: support.appendingPathComponent("settings.properties"), encoding: .utf8)) ?? "")
-        .components(separatedBy: "\n").first { $0.hasPrefix("ui_language=") }.map { String($0.dropFirst("ui_language=".count)) }
-    switch value?.trimmingCharacters(in: .whitespaces) {
-    case "ja": return true
-    case "en": return false
-    default: return (Locale.preferredLanguages.first ?? "").hasPrefix("ja")
-    }
-}
-func T(_ j: String, _ e: String) -> String { ja ? j : e }
 
 /** settings.properties を1行ずつ持ち、変えた行だけ書き換える（コメントと並びはそのまま） */
 @MainActor @Observable
@@ -94,7 +81,7 @@ func engineRequest(_ command: String, _ argument: String) -> (Bool, String) {
     let ok = withUnsafePointer(to: &addr) {
         $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(s, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
     }
-    guard ok == 0 else { return (false, T("Kanade のエンジンが動いていません。入力ソースで Kanade を一度選んでください", "The Kanade engine is not running. Select Kanade in the input menu once.")) }
+    guard ok == 0 else { return (false, String(localized: "engine.notRunning")) }
     func esc(_ f: String) -> String {
         f.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\t", with: "\\t").replacingOccurrences(of: "\n", with: "\\n")
     }
@@ -113,7 +100,7 @@ func engineRequest(_ command: String, _ argument: String) -> (Bool, String) {
             if f.count >= 4 { return (f[2] == "1", f[3].replacingOccurrences(of: "\\n", with: "\n")) }
         }
     }
-    return (false, T("エンジンから返事がありません", "The engine did not respond"))
+    return (false, String(localized: "engine.noResponse"))
 }
 
 

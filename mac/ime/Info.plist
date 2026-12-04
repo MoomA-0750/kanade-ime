@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>CFBundleDevelopmentRegion</key><string>ja</string>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleLocalizations</key><array><string>en</string><string>ja</string></array>
 	<key>CFBundleExecutable</key><string>Kanade</string>
 	<key>CFBundleIdentifier</key><string>dev.mooma.inputmethod.Kanade</string>
 	<key>CFBundleName</key><string>Kanade</string>
@@ -14,7 +15,7 @@
 	<key>LSBackgroundOnly</key><true/>
 	<key>LSUIElement</key><true/>
 	<key>NSPrincipalClass</key><string>NSApplication</string>
-	<key>NSMicrophoneUsageDescription</key><string>音声入力で、録音キーを押している間だけ声を録音して文字にします。</string>
+	<key>NSMicrophoneUsageDescription</key><string>Kanade records your voice only while you hold a record key and turns it into text for voice input.</string>
 	<key>InputMethodConnectionName</key><string>dev.mooma.inputmethod.Kanade_Connection</string>
 	<key>InputMethodServerControllerClass</key><string>KanadeInputController</string>
 	<key>TISInputSourceID</key><string>dev.mooma.inputmethod.Kanade</string>

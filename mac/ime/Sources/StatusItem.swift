@@ -2,12 +2,13 @@
 // 入力ソースのメニューバーの印は、モードを1つにしたので「か」で固定のまま（モードごとに替えるには macOS の入力ソースの切り替えが要る）
 import AppKit
 
-/** 入力メニュー（入力ソースの印のメニュー）とメニューバーの項目に共通の項目: エンジンへ送る名前と、日本語・英語の表示 */
+/** 入力メニュー（入力ソースの印のメニュー）とメニューバーの項目に共通の項目: エンジンへ送る名前と、表示（Localizable.xcstrings） */
 enum MenuEntries {
-    static let all: [(String, String, String)] = [
-        ("settings", "設定…", "Settings…"), ("voice", "音声入力…", "Voice input…"), ("user-dictionary", "ユーザー辞書…", "User dictionary…"),
-        ("snippets", "スニペット…", "Snippets…"), ("log", "記録", "Log"),
-    ]
+    static var all: [(String, String)] {
+        [("settings", String(localized: "menu.settings")), ("voice", String(localized: "menu.voice")),
+         ("user-dictionary", String(localized: "menu.userDictionary")), ("snippets", String(localized: "menu.snippets")),
+         ("log", String(localized: "menu.log"))]
+    }
 }
 
 final class StatusMenu: NSObject {
@@ -28,8 +29,8 @@ final class StatusMenu: NSObject {
         toggleItem.action = #selector(toggleMode)
         menu.addItem(toggleItem)
         menu.addItem(.separator())
-        for (id, ja, en) in MenuEntries.all {
-            let m = NSMenuItem(title: L.t(ja, en), action: #selector(open(_:)), keyEquivalent: "")
+        for (id, title) in MenuEntries.all {
+            let m = NSMenuItem(title: title, action: #selector(open(_:)), keyEquivalent: "")
             m.representedObject = id
             m.target = self
             menu.addItem(m)
@@ -47,7 +48,7 @@ final class StatusMenu: NSObject {
         let ja = link.japanese
         item.button?.title = ja == nil ? "か" : (ja! ? "あ" : "A")
         item.button?.alphaValue = link.target == nil ? 0.5 : 1
-        toggleItem.title = ja == false ? L.t("日本語入力にする", "Switch to Japanese") : L.t("英字入力にする", "Switch to English")
+        toggleItem.title = ja == false ? String(localized: "menu.switchToJapanese") : String(localized: "menu.switchToEnglish")
     }
 
     @objc private func toggleMode() {

@@ -7,8 +7,6 @@ let dataDir = support.appendingPathComponent("engine/data")
 struct VoiceModel: Identifiable {
     let id: String
     let name: String
-    let ja: String
-    let en: String
     let size: String
     let path: String
     /** (名前, URL, バイト数) */
@@ -24,6 +22,20 @@ struct VoiceModel: Identifiable {
     }
 
     var total: Int64 { files.reduce(0) { $0 + $1.2 } }
+
+    /** 一覧に出す説明（言語・精度・速さ・句読点） */
+    var detail: String {
+        switch id {
+        case "parakeet": String(localized: "model.detail.parakeet")
+        case "reazon": String(localized: "model.detail.reazon")
+        case "sensevoice": String(localized: "model.detail.sensevoice")
+        case "parakeet-en": String(localized: "model.detail.parakeet-en")
+        case "whisper-small": String(localized: "model.detail.whisper-small")
+        case "whisper-kotoba": String(localized: "model.detail.whisper-kotoba")
+        case "whisper-turbo": String(localized: "model.detail.whisper-turbo")
+        default: ""
+        }
+    }
 }
 
 private let HF = "https://huggingface.co/"
@@ -31,31 +43,25 @@ private let HF = "https://huggingface.co/"
 let voiceModels: [VoiceModel] = {
     func multi(_ base: String, _ files: [(String, Int64)]) -> [(String, String, Int64)] { files.map { ($0.0, base + $0.0, $0.1) } }
     return [
-        VoiceModel(id: "parakeet", name: "parakeet-ja", ja: "日本語・高い精度・速い・句読点あり", en: "Japanese, high accuracy, fast, punctuation", size: "656MB",
+        VoiceModel(id: "parakeet", name: "parakeet-ja", size: "656MB",
                    path: "parakeet-ja", files: multi(HF + "csukuangfj/sherpa-onnx-nemo-parakeet-tdt_ctc-0.6b-ja-35000-int8/resolve/bef18eb066808c90bd0f5df5be685767b0732de8/",
                                                      [("model.int8.onnx", 655_542_604), ("tokens.txt", 28_557)])),
-        VoiceModel(id: "reazon", name: "ReazonSpeech", ja: "日本語・高い精度・とても速い・句読点なし。話している途中の文字にも使います",
-                   en: "Japanese, high accuracy, very fast, no punctuation. Also used for the text shown while you speak", size: "73MB",
+        VoiceModel(id: "reazon", name: "ReazonSpeech", size: "73MB",
                    path: "reazonspeech", files: multi(HF + "csukuangfj/reazonspeech-k2-v2-ja-en/resolve/main/",
                                                       [("encoder-epoch-35-avg-1.int8.onnx", 70_876_409), ("decoder-epoch-35-avg-1.int8.onnx", 1_308_690),
                                                        ("joiner-epoch-35-avg-1.int8.onnx", 1_033_417), ("tokens.txt", 26_631)])),
-        VoiceModel(id: "sensevoice", name: "SenseVoice", ja: "中国語・英語・日本語・韓国語・精度はふつう・速い・句読点あり",
-                   en: "Chinese, English, Japanese, Korean, medium accuracy, fast, punctuation", size: "239MB", path: "sensevoice-2024-07-17",
+        VoiceModel(id: "sensevoice", name: "SenseVoice", size: "239MB", path: "sensevoice-2024-07-17",
                    files: multi(HF + "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17/resolve/2365baeacb507f821a0c8120fcee3d484dba7a07/",
                                 [("model.int8.onnx", 239_233_841), ("tokens.txt", 315_894)])),
-        VoiceModel(id: "whisper-small", name: "whisper small", ja: "多言語・精度は低め・遅い・句読点あり", en: "Multilingual, lower accuracy, slow, punctuation",
-                   size: "190MB", path: "ggml-small-q5_1.bin",
+        VoiceModel(id: "whisper-small", name: "whisper small", size: "190MB", path: "ggml-small-q5_1.bin",
                    files: [("ggml-small-q5_1.bin", HF + "ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin", 190_085_487)], single: true, english: true),
-        VoiceModel(id: "whisper-kotoba", name: "kotoba-whisper v2.0", ja: "日本語・高い精度・とても遅い・句読点は少なめ", en: "Japanese, high accuracy, very slow, little punctuation",
-                   size: "538MB", path: "ggml-kotoba-whisper-v2.0-q5_0.bin",
+        VoiceModel(id: "whisper-kotoba", name: "kotoba-whisper v2.0", size: "538MB", path: "ggml-kotoba-whisper-v2.0-q5_0.bin",
                    files: [("ggml-kotoba-whisper-v2.0-q5_0.bin", HF + "kotoba-tech/kotoba-whisper-v2.0-ggml/resolve/main/ggml-kotoba-whisper-v2.0-q5_0.bin", 537_819_875)],
                    single: true),
-        VoiceModel(id: "whisper-turbo", name: "whisper large-v3-turbo", ja: "多言語・高い精度・とても遅い・句読点あり", en: "Multilingual, high accuracy, very slow, punctuation",
-                   size: "574MB", path: "ggml-large-v3-turbo-q5_0.bin",
+        VoiceModel(id: "whisper-turbo", name: "whisper large-v3-turbo", size: "574MB", path: "ggml-large-v3-turbo-q5_0.bin",
                    files: [("ggml-large-v3-turbo-q5_0.bin", HF + "ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin", 574_041_195)],
                    single: true, english: true),
-        VoiceModel(id: "parakeet-en", name: "parakeet-tdt v3", ja: "英語とヨーロッパの 25 の言語・高い精度・速い・句読点と大文字あり",
-                   en: "English and 24 other European languages, high accuracy, fast, punctuation and capitals", size: "670MB", path: "parakeet-v3",
+        VoiceModel(id: "parakeet-en", name: "parakeet-tdt v3", size: "670MB", path: "parakeet-v3",
                    files: multi(HF + "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/ed5d745623472f97cfc2e6c2916ee248798fc5a8/",
                                 [("encoder.int8.onnx", 652_282_294), ("decoder.int8.onnx", 11_845_274), ("joiner.int8.onnx", 6_355_277), ("tokens.txt", 93_939)]),
                    japanese: false, english: true),
@@ -87,7 +93,7 @@ final class Downloads {
                 switch result {
                 case .success(true): then()
                 case .success(false): break
-                case .failure(let e): d.errors[model.id] = T("ダウンロードできませんでした: \(e.localizedDescription)", "Download failed: \(e.localizedDescription)")
+                case .failure(let e): d.errors[model.id] = String(localized: "model.downloadFailed \(e.localizedDescription)")
                 }
                 Attention.shared.refresh()
             }
@@ -125,7 +131,7 @@ final class Downloads {
                     await progress(Double(before + n) / total)
                 }.run()
                 guard let written else { return .success(false) }
-                if written != size { throw NSError(domain: "kanade", code: 1, userInfo: [NSLocalizedDescriptionKey: T("\(name) のサイズが合いません", "\(name) has the wrong size")]) }
+                if written != size { throw NSError(domain: "kanade", code: 1, userInfo: [NSLocalizedDescriptionKey: String(localized: "model.wrongSize \(name)")]) }
                 if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
                 try FileManager.default.moveItem(at: part, to: target)
                 done += size

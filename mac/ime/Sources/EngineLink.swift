@@ -97,7 +97,8 @@ final class EngineLink {
         p.executableURL = URL(fileURLWithPath: path)
         p.arguments = ["serve"]
         var env = ProcessInfo.processInfo.environment
-        if env["LANG"] == nil { env["LANG"] = L.ja ? "ja_JP.UTF-8" : "en_US.UTF-8" }
+        env["KANADE_LANG"] = L.language  // エンジンは KANADE_LANG→LC_ALL→LC_MESSAGES→LANG の順に見る（GUI から起こすと LANG が無いことがある）
+        if env["LANG"] == nil { env["LANG"] = L.language == "ja" ? "ja_JP.UTF-8" : "en_US.UTF-8" }
         p.environment = env
         p.standardInput = FileHandle.nullDevice
         p.standardOutput = FileHandle.nullDevice

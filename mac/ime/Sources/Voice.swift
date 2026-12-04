@@ -186,7 +186,7 @@ final class VoiceInput: CommandTarget {
         if wasDown || repeatKey { return true }
         if state == "off" {
             guard link.ensureConnected() else {
-                showIndicator(L.t("Kanade を起動しています…", "Starting Kanade…"), ms: 2000)
+                showIndicator(String(localized: "voice.starting"), ms: 2000)
                 return true
             }
             // エンジンの知らせ（voicestate）が届くまでの Esc にも備える

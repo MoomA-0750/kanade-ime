@@ -26,17 +26,24 @@ enum KeyNames {
 
     /** 画面に出す名前（Mac の呼び方） */
     static func label(_ name: String) -> String {
-        let labels: [String: (String, String)] = [
-            "Alt_R": ("右 Option", "Right Option"), "Alt_L": ("左 Option", "Left Option"), "Control_R": ("右 Control", "Right Control"),
-            "Control_L": ("左 Control", "Left Control"), "Super_R": ("右 Command", "Right Command"), "Super_L": ("左 Command", "Left Command"),
-            "Shift_R": ("右 Shift", "Right Shift"), "Shift_L": ("左 Shift", "Left Shift"), "Control": ("Control", "Control"),
-            "Alt": ("Option", "Option"), "Super": ("Command", "Command"), "space": ("Space", "Space"),
-            "Henkan": ("かな", "Kana"), "Muhenkan": ("英数", "Eisu"),
-        ]
         return name.split(separator: "+").map { part -> String in
-            let p = String(part)
-            if let l = labels[p] { return T(l.0, l.1) }
-            return p.count == 1 ? p.uppercased() : p
+            switch String(part) {
+            case "Alt_R": String(localized: "key.rightOption")
+            case "Alt_L": String(localized: "key.leftOption")
+            case "Control_R": String(localized: "key.rightControl")
+            case "Control_L": String(localized: "key.leftControl")
+            case "Super_R": String(localized: "key.rightCommand")
+            case "Super_L": String(localized: "key.leftCommand")
+            case "Shift_R": String(localized: "key.rightShift")
+            case "Shift_L": String(localized: "key.leftShift")
+            case "Henkan": String(localized: "key.kana")
+            case "Muhenkan": String(localized: "key.eisu")
+            case "Control": "Control"
+            case "Alt": "Option"
+            case "Super": "Command"
+            case "space": "Space"
+            case let p: p.count == 1 ? p.uppercased() : p
+            }
         }.joined(separator: "+")
     }
 }
@@ -50,12 +57,12 @@ struct KeyCaptureSheet: View {
     var body: some View {
         VStack(spacing: Kasane.Space.s4) {
             Image(systemName: "keyboard").font(.largeTitle).foregroundStyle(.secondary)
-            Text(T("キーを押してください", "Press a key")).font(.headline)
-            Text(combo ? T("Control・Option などと組み合わせたキーを押します（Esc でキャンセル）", "Press a key together with Control, Option or similar (Esc to cancel)")
-                 : T("F9・右 Option など、ふだん使わないキーを押します（Esc でキャンセル）", "Press a key you do not normally use, such as F9 or Right Option (Esc to cancel)"))
+            Text(String(localized: "keyCapture.title")).font(.headline)
+            Text(combo ? String(localized: "keyCapture.detailCombo")
+                 : String(localized: "keyCapture.detailSingle"))
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
-            Button(T("キャンセル", "Cancel")) { finish(nil) }
+            Button(String(localized: "common.cancel")) { finish(nil) }
                 .keyboardShortcut(.cancelAction)
         }
         .padding(Kasane.Space.s6)

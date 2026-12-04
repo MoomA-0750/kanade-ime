@@ -53,10 +53,11 @@ enum Paths {
     static let log = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Kanade/ime.log")
 }
 
-/** 表示の言語（エンジンの ui_language=auto と同じく、表示言語が日本語なら日本語） */
+/** OS の表示言語の言語コード（ja・en など）。画面の文言は Localizable.xcstrings から OS の言語で引き、エンジンには KANADE_LANG で渡す */
 enum L {
-    static let ja = (Locale.preferredLanguages.first ?? "").hasPrefix("ja")
-    static func t(_ ja: String, _ en: String) -> String { self.ja ? ja : en }
+    static var language: String {
+        Locale(identifier: Locale.preferredLanguages.first ?? "en").language.languageCode?.identifier ?? "en"
+    }
 }
 
 /** 入力方式の記録（~/Library/Logs/Kanade/ime.log。256KB を超えたら前のものは捨てる） */
