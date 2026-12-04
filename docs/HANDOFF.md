@@ -7,7 +7,7 @@
 - 言語: どの OS も OS の言語（日本語なら日本語、ほかは英語）。アプリの中の切り替えは消した。設定 `ui_language` は形式に残すが使わない（仮決定、朝の確認一覧）
 - 鍵の抜けの検査: Android `StringResourcesTest`＋lint（MissingTranslation などを誤り）、Windows `windows/tools/check-strings.py`＋csproj、mac `mac/check-strings.py`（build-app.sh が走らせる）、Linux `linux/settings/tests/check-i18n.py`、エンジン kanade-strings の `keys_match`・Kotlin `UiStringsTest`
 - 確かめ: Android は claude-lab で単体試験 5 件・lint（baseline のうえで新しい指摘なし）・assembleRelease。Windows は to-fu（表示言語 en-US）で組み立て・英語の表示。mac は ssh mac で型チェック・両アプリの組み立て・en/ja の鍵の数・pkg（Developer ID 署名、公証なし）。Linux は podman の像で組み立て・tst_backend 13・compat.sh。エンジンは golden（engine 374/374・host 294/294・log-json 583 行）・Kotlin・cargo test 211・clippy
-- appshelf: Windows 0.2.3（build 202612050214）、macOS 2026.12.05.0216（公証なし）。Android 0.2.3（build 5）は エミュレーターで両言語の画面を撮ってから載せる（この区切りの最後）
+- appshelf: Windows 0.2.3（build 202612050214）、macOS 2026.12.05.0216（公証なし）。Android 0.2.3（build 5、20261205-030313-5）。claude-lab のエミュレーター（Android 36）でアプリの言語 ja/en の設定の画面を撮り、両方の言語で出るのを見た
 - 確かめていないこと: 日本語の表示言語の Windows での表示（本人の画面。確認一覧）、本物の fcitx5・GNOME の上、Mac の実際の窓、Linux 版の配布物（cramgent が offline のまま）
 - 注意: claude-lab の job は git で無視される道（.cache・app/build）を VM へ送らず、追跡している道へは受け取らない。手順は命令に直に書き、受け取りは app/build/ の下へ。/tmp の scratchpad は 01:36 に丸ごと消えたことがある（残すものはリポジトリへ）
 - push はしない（夜間モード）。未 push は origin/main..HEAD
