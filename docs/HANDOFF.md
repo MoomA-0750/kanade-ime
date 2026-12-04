@@ -1,5 +1,11 @@
-# 引き継ぎ（今の状態、2026-12-03 夕・各版を appshelf に載せた。Linux 版だけ cramgent が offline で本人の操作待ち）
+# 引き継ぎ（今の状態、2026-12-05 夜間・画面の日本語の見直しと日英の両対応の途中）
 
+## 2026-12-05 のセッション（本人の依頼。取りまとめ役経由、夜間モード）
+- 依頼: 全プラットフォームの画面の日本語を共通の決まり（~/.codex/AGENTS.md「アプリの画面の日本語」）にそろえる。途中で追加: 同じ決まりの「アプリの日本語・英語の両対応」（OS の言語に従う・アプリ内の切り替えを作らない・標準の文字列の仕組み・複数形・鍵の抜けの試験）も入れる。前後の一覧は docs/UI-WORDING.md（作成中）
+- 済み（commit）: 日本語の見直し Android・Linux（1e83ec5）、macOS（9efc402）、Windows（59ad079）。engine.log を開くメニューは全 OS で「ログ」にそろえる（入力の記録と取り違えないため）
+- 進行中: Android の両対応（アプリ内の「表示言語」を外し OS の「アプリの言語」に任せる・数の入る文を plurals に・`StringResourcesTest` で鍵の抜けを見る）。Windows（.resw・.rc）・macOS（.xcstrings）・Linux（Qt の .ts・GTK・fcitx5）・エンジン（Rust/Kotlin 共通の en/ja の資源）はサブエージェントが作業中（commit 前の変更が作業ツリーにある）
+- 仮決定: 設定 `ui_language` は表示に使わず、いつも OS の言語。キーは互換のため形式に残す（戻し方: 各 Ui の is_english で設定を見る形へ戻す）
+- 残り: 各担当の結果を確かめて commit → 組み立て（Android は claude-lab job、Windows は to-fu、Mac は ssh mac、Linux は cramgent が offline なので podman の像）→ 版を上げて appshelf。push はしない（夜間モード）
 ## 2026-12-03 のセッション（本人の依頼 2 つ。取りまとめ役経由）
 - 依頼 1（済み）: Android で横画面にすると、折り曲げていなくても「分割する」設定が効かず1つの横長のテンキーになる → 直した（f9a59ca、0.2.1・versionCode 3）。Fold を横にすると折り目が横になり、どちらの分割の判定にも当たらなかった。設定「いつも」（前の「平らでも」）なら広い画面の真ん中で分ける。詳細は decisions.md 末尾「2026-12-03」・SPEC 7-14
   - 確かめ: app の単体試験 `SplitAtCenterTest`（`./gradlew :app:testDebugUnitTest`）4 本合格。to-fu のエミュレータ Pixel_10_Pro_Fold で横向き・`hinge-angle0 180`（記録に `vertical=false, halfOpened=false` の折り目）にして、テンキー「いつも」で左右に分かれ、「折ったときだけ」で前と同じ1つの横長、QWERTY「いつも」で左右に分かれるのを撮って見た
