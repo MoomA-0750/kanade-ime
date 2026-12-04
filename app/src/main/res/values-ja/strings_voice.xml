@@ -9,12 +9,12 @@
     <string name="voice_key_dialog_title">録音キー（今: %1$s）</string>
     <string name="voice_key_dialog_note">物理キーボードのキーを押すと、そのキーにします。一覧からも選べます。</string>
     <string name="voice_close">閉じる</string>
-    <string name="voice_cancel">やめる</string>
+    <string name="voice_cancel">キャンセル</string>
 
     <!-- 話し方 -->
     <string name="voice_speaking_section_title">話し方</string>
     <string name="voice_streaming_title">話しながら文字を出す</string>
-    <string name="voice_streaming_summary">話している途中の文字を出します（Nemotron を落としてあればそれで、なければ ReazonSpeech で）。</string>
+    <string name="voice_streaming_summary">話している途中の文字を出します（Nemotron をダウンロード済みならそれで、なければ ReazonSpeech で）。</string>
     <string name="voice_sounds_title">録音の始めと終わりに音を鳴らす</string>
     <string name="voice_sounds_summary">録音を始めたときに上がる短い音、終えたときに下がる短い音を鳴らします。マナーモードのときは鳴りません。</string>
     <string name="voice_spoken_punctuation_title">話して句読点を入れる</string>
@@ -43,19 +43,19 @@
 
     <string name="voice_metered_dialog_title">Wi-Fi につながっていません</string>
     <string name="voice_metered_dialog_text">モバイルデータで %1$s（約 %2$dMB）をダウンロードしますか？</string>
-    <string name="voice_metered_dialog_confirm">ダウンロードする</string>
+    <string name="voice_metered_dialog_confirm">ダウンロード</string>
     <string name="voice_delete_dialog_title">%1$s を削除しますか？</string>
-    <string name="voice_delete_dialog_text_custom">取り込んだファイルを消し、一覧から外します。</string>
-    <string name="voice_delete_dialog_text_downloaded">ダウンロードしたファイルを消します。もう一度ダウンロードすれば使えます。</string>
-    <string name="voice_delete_dialog_confirm">削除する</string>
+    <string name="voice_delete_dialog_text_custom">取り込んだファイルを削除し、一覧から外します。</string>
+    <string name="voice_delete_dialog_text_downloaded">ダウンロードしたファイルを削除します。もう一度ダウンロードすれば使えます。</string>
+    <string name="voice_delete_dialog_confirm">削除</string>
 
     <!-- ダウンロード -->
     <string name="voice_download_result">%1$s: %2$s</string>
     <string name="voice_download_done">ダウンロードしました</string>
-    <string name="voice_download_cancelled">やめました（途中までの分は残り、次は続きからダウンロードします）</string>
-    <string name="voice_download_failed">ダウンロードできませんでした: %1$s（次は続きからダウンロードします）</string>
+    <string name="voice_download_cancelled">キャンセルしました（途中までの分は残し、次回は続きからダウンロードします）</string>
+    <string name="voice_download_failed">ダウンロードできませんでした: %1$s（次回は続きからダウンロードします）</string>
     <string name="voice_download_size_mismatch">ファイルの大きさが合いません（%1$d / %2$d）</string>
-    <string name="voice_download_rename_failed">ファイルの名前を変えられません</string>
+    <string name="voice_download_rename_failed">ファイル名を変更できません</string>
 
     <!-- 取り込み -->
     <string name="voice_import_dialog_title">モデルを取り込む</string>
@@ -100,8 +100,8 @@
     <string name="voice_tag_streaming">逐次</string>
     <string name="voice_tag_imported">取り込み</string>
     <string name="voice_note_parakeet">NVIDIA の日本語専用のモデルです</string>
-    <string name="voice_note_reazon">Nemotron を落としていないときは、話している途中の文字を出すのにも使います。句読点は「くてん」のように話して入れます</string>
-    <string name="voice_note_nemotron">NVIDIA の逐次認識のモデルです。落としてあれば、話している途中の文字はこれで出し、話し終わったら「適用」したモデルの文で書き換えます</string>
+    <string name="voice_note_reazon">Nemotron をダウンロードしていないときは、話している途中の文字を出すのにも使います。句読点は「くてん」のように話して入れます</string>
+    <string name="voice_note_nemotron">NVIDIA の逐次認識のモデルです。ダウンロード済みなら、話している途中の文字はこれで出し、話し終わったら「適用」したモデルの文で書き換えます</string>
     <string name="voice_note_kotoba">日本語向けの whisper です</string>
 
     <!-- VoiceModel（whisper）の表示名 -->
@@ -114,7 +114,7 @@
     <string name="voice_symbols_description">音声入力で、この言葉を言うと記号になります。言い方の先頭に | を付けたものは、文の切れ目（後ろが文の終わり・句読点）で言ったときだけ記号にします（「まる」「てん」や、「くてん」の聞き違いの「九点」など）。</string>
     <string name="voice_symbols_text_help">1行に「言い方 記号」と書きます（最初の空白で区切ります）。記号の中の \\n は改行です。言い方の先頭の | は「文の切れ目だけ」の印です。# で始まる行は無視します</string>
     <string name="voice_auto_punctuation_title">認識が付ける句読点</string>
-    <string name="voice_auto_punctuation_summary">切ると、音声認識が自分で付ける「、」「。」を外し、話して入れた句読点だけにします。</string>
+    <string name="voice_auto_punctuation_summary">オフにすると、音声認識が自分で付ける「、」「。」を外し、話して入れた句読点だけにします。</string>
     <string name="voice_fillers_title">言いよどみを消す</string>
     <string name="voice_fillers_summary">「えー」「えーと」「あのー」「うーん」などを消します。</string>
     <string name="voice_commands_title">声のコマンド</string>

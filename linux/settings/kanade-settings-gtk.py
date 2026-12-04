@@ -266,7 +266,7 @@ class Model:
                         written += len(chunk)
                         progress((done + written) / total)
             if os.path.getsize(part) != size:
-                raise IOError(T(f"{name} の大きさが合いません", f"{name} has the wrong size"))
+                raise IOError(T(f"{name} のサイズが合いません", f"{name} has the wrong size"))
             os.replace(part, target)
             done += size
         progress(1.0)
@@ -442,7 +442,7 @@ class SettingsWindow(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = group(T("変換", "Conversion"))
         g.add(switch_row(T("ライブ変換", "Live conversion"),
-                         T("打つたびに変換した結果を出します。切ると Space を押すまでかなのままです",
+                         T("打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです",
                            "Shows the converted text as you type. When off, text stays in kana until you press Space"), "live_conversion"))
         g.add(combo_row(T("zenz の使い方", "zenz mode"),
                         T("「確かめて直す」は軽く、「並べ替え」は打つたびに CPU を多く使います",
@@ -493,9 +493,9 @@ class SettingsWindow(Adw.ApplicationWindow):
         g = group(T("学習", "Learning"))
         g.add(switch_row(T("選んだ変換を覚える", "Remember chosen conversions"),
                          T("候補から選んで確定したものを、次から先に出します", "Candidates you pick are shown first next time"), "learning"))
-        row = Adw.ActionRow(title=T("覚えたものを消す", "Clear learned conversions"),
-                            subtitle=T("学習した変換をすべて消します（ユーザー辞書は消えません）", "Deletes everything learned (your user dictionary is kept)"))
-        button = Gtk.Button(label=T("消す", "Clear"), valign=Gtk.Align.CENTER)
+        row = Adw.ActionRow(title=T("覚えたものを削除", "Clear learned conversions"),
+                            subtitle=T("学習した変換をすべて削除します（ユーザー辞書は消えません）", "Deletes everything learned (your user dictionary is kept)"))
+        button = Gtk.Button(label=T("削除", "Clear"), valign=Gtk.Align.CENTER)
         button.add_css_class("destructive-action")
         button.connect("clicked", lambda _b: self.confirm_clear_learning())
         row.add_suffix(button)
@@ -515,10 +515,10 @@ class SettingsWindow(Adw.ApplicationWindow):
         return False
 
     def confirm_clear_learning(self):
-        dialog = Adw.AlertDialog(heading=T("覚えたものを消しますか？", "Clear what Kanade has learned?"),
+        dialog = Adw.AlertDialog(heading=T("覚えたものを削除しますか？", "Clear what Kanade has learned?"),
                                  body=T("元に戻せません。ユーザー辞書は残ります", "This cannot be undone. Your user dictionary is kept"))
-        dialog.add_response("cancel", T("やめる", "Cancel"))
-        dialog.add_response("clear", T("消す", "Clear"))
+        dialog.add_response("cancel", T("キャンセル", "Cancel"))
+        dialog.add_response("clear", T("削除", "Clear"))
         dialog.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_close_response("cancel")
 
@@ -530,10 +530,10 @@ class SettingsWindow(Adw.ApplicationWindow):
         dialog.present(self)
 
     def confirm_clear_input_log(self):
-        dialog = Adw.AlertDialog(heading=T("入力の記録を全部消しますか？", "Delete the whole input log?"),
-                                 body=T("この PC に残した記録を全部消します。元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone"))
-        dialog.add_response("cancel", T("やめる", "Cancel"))
-        dialog.add_response("clear", T("消す", "Delete"))
+        dialog = Adw.AlertDialog(heading=T("入力の記録をすべて削除しますか？", "Delete the whole input log?"),
+                                 body=T("この PC に残した記録をすべて削除します。元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone"))
+        dialog.add_response("cancel", T("キャンセル", "Cancel"))
+        dialog.add_response("clear", T("削除", "Delete"))
         dialog.set_response_appearance("clear", Adw.ResponseAppearance.DESTRUCTIVE)
         dialog.set_close_response("cancel")
 
@@ -542,7 +542,7 @@ class SettingsWindow(Adw.ApplicationWindow):
             if not ok and not os.path.exists(SOCKET_PATH):  # エンジンが動いていなければ、ファイルを直接消す
                 for f in input_log_files():
                     os.remove(f)
-                return True, T("消しました", "Deleted")
+                return True, T("削除しました", "Deleted")
             return ok, message
 
         def done(res):
@@ -576,14 +576,14 @@ class SettingsWindow(Adw.ApplicationWindow):
             remove.connect("clicked", lambda _b, k=key: self.set_hold_keys([h for h in holds if h != k]))
             row.add_suffix(remove)
             g.add(row)
-        add = Adw.ButtonRow(title=T("押している間だけ録音するキーを足す…", "Add a hold-to-record key…"), start_icon_name="list-add-symbolic")
+        add = Adw.ButtonRow(title=T("押している間だけ録音するキーを追加…", "Add a hold-to-record key…"), start_icon_name="list-add-symbolic")
         add.connect("activated", lambda _r: self.capture_key(False, lambda k: self.set_hold_keys(holds + [k] if k not in holds else holds)))
         g.add(add)
         toggle = s.get("voice_toggle_key", "")
         row = Adw.ActionRow(title=T("押すたびに聞き続けるモードを始める・終える", "Press to start and stop continuous listening"),
                             subtitle=key_label(toggle) if toggle else T("使わない", "Not used"))
         row.add_prefix(Gtk.Image.new_from_icon_name("media-record-symbolic"))
-        change = Gtk.Button(label=T("変える…", "Change…"), valign=Gtk.Align.CENTER)
+        change = Gtk.Button(label=T("変更…", "Change…"), valign=Gtk.Align.CENTER)
         change.connect("clicked", lambda _b: self.capture_key(True, lambda k: self.save_and_refresh("voice_toggle_key", k)))
         row.add_suffix(change)
         if toggle:
@@ -613,7 +613,7 @@ class SettingsWindow(Adw.ApplicationWindow):
         page.add(g)
 
         self.model_group(page, T("日本語の文を作るモデル", "Model for Japanese"),
-                         T("録音を終えたときに、句読点付きの文を作るモデルです。使うには落としておきます（途中で止めても続きから落とせます）。"
+                         T("録音を終えたときに、句読点付きの文を作るモデルです。使うにはダウンロードしておきます（途中で止めても続きからダウンロードできます）。"
                            "ReazonSpeech は話している途中の文字にも使います",
                            "Writes the sentence with punctuation when recording ends. Download it to use it (a stopped download resumes). "
                            "ReazonSpeech is also used for the text shown while you speak"),
@@ -634,9 +634,9 @@ class SettingsWindow(Adw.ApplicationWindow):
         """次に押したキーの名前を取る。combo なら Ctrl などと組み合わせたキー（Control+Alt+space など）、でなければキー1つ"""
         dialog = Adw.AlertDialog(
             heading=T("キーを押してください", "Press a key"),
-            body=T("Ctrl・Alt などと組み合わせたキーを押します（Esc でやめる）", "Press a key together with Ctrl, Alt or similar (Esc to cancel)") if combo
-            else T("F9・右 Alt など、ふだん使わないキーを押します（Esc でやめる）", "Press a key you do not normally use, such as F9 or Right Alt (Esc to cancel)"))
-        dialog.add_response("cancel", T("やめる", "Cancel"))
+            body=T("Ctrl・Alt などと組み合わせたキーを押します（Esc でキャンセル）", "Press a key together with Ctrl, Alt or similar (Esc to cancel)") if combo
+            else T("F9・右 Alt など、ふだん使わないキーを押します（Esc でキャンセル）", "Press a key you do not normally use, such as F9 or Right Alt (Esc to cancel)"))
+        dialog.add_response("cancel", T("キャンセル", "Cancel"))
         dialog.set_close_response("cancel")
         controller = Gtk.EventControllerKey()
         controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
@@ -680,7 +680,7 @@ class SettingsWindow(Adw.ApplicationWindow):
             if m.id in DOWNLOADS:
                 fraction, cancel = DOWNLOADS[m.id]
                 bar = Gtk.ProgressBar(fraction=fraction[0], valign=Gtk.Align.CENTER, width_request=140, show_text=True)
-                stop = Gtk.Button(icon_name="process-stop-symbolic", valign=Gtk.Align.CENTER, tooltip_text=T("止める", "Stop"))
+                stop = Gtk.Button(icon_name="process-stop-symbolic", valign=Gtk.Align.CENTER, tooltip_text=T("停止", "Stop"))
                 stop.add_css_class("flat")
                 stop.connect("clicked", lambda _b, c=cancel: c.set())
                 row.add_suffix(bar)
@@ -699,12 +699,12 @@ class SettingsWindow(Adw.ApplicationWindow):
                     tag = Gtk.Label(label=T("使用中", "In use"), valign=Gtk.Align.CENTER)
                     tag.add_css_class("dim-label")
                     row.add_suffix(tag)
-                delete = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, tooltip_text=T("消す（ゴミ箱へ）", "Delete (to Trash)"))
+                delete = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, tooltip_text=T("削除（ゴミ箱へ）", "Delete (to Trash)"))
                 delete.add_css_class("flat")
                 delete.connect("clicked", lambda _b, model=m: self.delete_model(model))
                 row.add_suffix(delete)
             else:
-                get = Gtk.Button(label=T("落とす", "Download"), valign=Gtk.Align.CENTER)
+                get = Gtk.Button(label=T("ダウンロード", "Download"), valign=Gtk.Align.CENTER)
                 get.connect("clicked", lambda _b, model=m, k=key: self.download_model(model, k))
                 row.add_suffix(get)
             g.add(row)
@@ -729,9 +729,9 @@ class SettingsWindow(Adw.ApplicationWindow):
             if ok:
                 # 落としたら、それを使う
                 save_setting(key, model.id)
-                self.toast(T(f"{model.name} を落としました", f"Downloaded {model.name}"))
+                self.toast(T(f"{model.name} をダウンロードしました", f"Downloaded {model.name}"))
             elif error:
-                self.toast(T(f"落とせませんでした: {error}", f"Download failed: {error}"))
+                self.toast(T(f"ダウンロードできませんでした: {error}", f"Download failed: {error}"))
             if self.current == "voice":
                 self.show_page("voice")
 
@@ -756,9 +756,9 @@ class SettingsWindow(Adw.ApplicationWindow):
         page = Adw.PreferencesPage()
         g = group(None, description)
         header = Gtk.Box(spacing=6)
-        search = Gtk.SearchEntry(placeholder_text=T("探す", "Search"), hexpand=True)
+        search = Gtk.SearchEntry(placeholder_text=T("検索", "Search"), hexpand=True)
         text_mode = Gtk.ToggleButton(label=T("テキストで編集", "Edit as text"))
-        add = Gtk.Button(label=T("足す", "Add"))
+        add = Gtk.Button(label=T("追加", "Add"))
         add.add_css_class("suggested-action")
         header.append(search)
         header.append(text_mode)
@@ -826,7 +826,7 @@ class SettingsWindow(Adw.ApplicationWindow):
             write_text(path, "\n".join(lines) + "\n")
 
         def edit(entry):
-            dialog = Adw.AlertDialog(heading=T("足す", "Add") if entry is None else T("直す", "Edit"))
+            dialog = Adw.AlertDialog(heading=T("追加", "Add") if entry is None else T("編集", "Edit"))
             box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
             box.add_css_class("boxed-list")
             key_row = Adw.EntryRow(title=key_label_text, text=entry[1] if entry else "")
@@ -834,9 +834,9 @@ class SettingsWindow(Adw.ApplicationWindow):
             box.append(key_row)
             box.append(value_row)
             dialog.set_extra_child(box)
-            dialog.add_response("cancel", T("やめる", "Cancel"))
+            dialog.add_response("cancel", T("キャンセル", "Cancel"))
             if entry is not None:
-                dialog.add_response("delete", T("消す", "Delete"))
+                dialog.add_response("delete", T("削除", "Delete"))
                 dialog.set_response_appearance("delete", Adw.ResponseAppearance.DESTRUCTIVE)
             dialog.add_response("save", T("保存", "Save"))
             dialog.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
@@ -918,8 +918,8 @@ class SettingsWindow(Adw.ApplicationWindow):
         row.add_suffix(Gtk.Image.new_from_icon_name("adw-external-link-symbolic"))
         row.connect("activated", lambda _r: self.open_path(INPUT_LOG_DIR))
         g.add(row)
-        row = Adw.ActionRow(title=T("全部消す", "Delete everything"), subtitle=T("元に戻せません", "This cannot be undone"))
-        button = Gtk.Button(label=T("消す…", "Delete…"), valign=Gtk.Align.CENTER)
+        row = Adw.ActionRow(title=T("すべて削除", "Delete everything"), subtitle=T("元に戻せません", "This cannot be undone"))
+        button = Gtk.Button(label=T("削除…", "Delete…"), valign=Gtk.Align.CENTER)
         button.add_css_class("destructive-action")
         button.connect("clicked", lambda _b: self.confirm_clear_input_log())
         row.add_suffix(button)

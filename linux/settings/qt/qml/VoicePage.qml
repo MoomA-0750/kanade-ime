@@ -40,7 +40,7 @@ PrefPage {
         PrefRow {
             clickable: true
             centered: true
-            title: Pal.t("押している間だけ録音するキーを足す…", "Add a hold-to-record key…")
+            title: Pal.t("押している間だけ録音するキーを追加…", "Add a hold-to-record key…")
             prefix: Icon { name: "add"; color: Pal.fg }
             onClicked: capture.ask(false, k => page.setHolds(page.holds.includes(k) ? page.holds : page.holds.concat([k])))
         }
@@ -49,7 +49,7 @@ PrefPage {
             subtitle: page.toggle ? KeyGrab.label(page.toggle, Store.english) : Pal.t("使わない", "Not used")
             prefix: Icon { name: "record"; color: Pal.fg }
             KButton {
-                text: Pal.t("変える…", "Change…")
+                text: Pal.t("変更…", "Change…")
                 onClicked: capture.ask(true, k => Store.set("voice_toggle_key", k))
             }
             KButton {
@@ -94,7 +94,7 @@ PrefPage {
 
     ModelGroup {
         title: Pal.t("日本語の文を作るモデル", "Model for Japanese")
-        description: Pal.t("録音を終えたときに、句読点付きの文を作るモデルです。使うには落としておきます（途中で止めても続きから落とせます）。"
+        description: Pal.t("録音を終えたときに、句読点付きの文を作るモデルです。使うにはダウンロードしておきます（途中で止めても続きからダウンロードできます）。"
                            + "ReazonSpeech は話している途中の文字にも使います",
                            "Writes the sentence with punctuation when recording ends. Download it to use it (a stopped download resumes). "
                            + "ReazonSpeech is also used for the text shown while you speak")
@@ -116,12 +116,12 @@ PrefPage {
         property var done: null
         function ask(c, callback) { combo = c; done = callback; open() }
         heading: Pal.t("キーを押してください", "Press a key")
-        body: combo ? Pal.t("Ctrl・Alt などと組み合わせたキーを押します（Esc でやめる）", "Press a key together with Ctrl, Alt or similar (Esc to cancel)")
-                    : Pal.t("F9・右 Alt など、ふだん使わないキーを押します（Esc でやめる）", "Press a key you do not normally use, such as F9 or Right Alt (Esc to cancel)")
+        body: combo ? Pal.t("Ctrl・Alt などと組み合わせたキーを押します（Esc でキャンセル）", "Press a key together with Ctrl, Alt or similar (Esc to cancel)")
+                    : Pal.t("F9・右 Alt など、ふだん使わないキーを押します（Esc でキャンセル）", "Press a key you do not normally use, such as F9 or Right Alt (Esc to cancel)")
         closePolicy: Popup.NoAutoClose
         onOpened: KeyGrab.start(combo)
         onClosed: KeyGrab.stop()
-        buttons: [KButton { text: Pal.t("やめる", "Cancel"); onClicked: capture.close() }]
+        buttons: [KButton { text: Pal.t("キャンセル", "Cancel"); onClicked: capture.close() }]
         Connections {
             target: KeyGrab
             function onCaptured(name) {
@@ -175,7 +175,7 @@ PrefPage {
                 IconButton {
                     visible: row.modelData.downloading
                     iconName: "stop"
-                    tip: Pal.t("止める", "Stop")
+                    tip: Pal.t("停止", "Stop")
                     onClicked: Models.stop(row.id_)
                 }
                 // 落としてある
@@ -188,13 +188,13 @@ PrefPage {
                 IconButton {
                     visible: !row.modelData.downloading && row.modelData.ready
                     iconName: "delete"
-                    tip: Pal.t("消す（ゴミ箱へ）", "Delete (to Trash)")
+                    tip: Pal.t("削除（ゴミ箱へ）", "Delete (to Trash)")
                     onClicked: Models.remove(row.id_)
                 }
                 // まだない
                 KButton {
                     visible: !row.modelData.downloading && !row.modelData.ready
-                    text: Pal.t("落とす", "Download")
+                    text: Pal.t("ダウンロード", "Download")
                     onClicked: Models.download(row.id_, group.key)
                 }
             }

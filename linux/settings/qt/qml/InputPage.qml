@@ -14,7 +14,7 @@ PrefPage {
         SwitchRow {
             key: "live_conversion"
             title: Pal.t("ライブ変換", "Live conversion")
-            subtitle: Pal.t("打つたびに変換した結果を出します。切ると Space を押すまでかなのままです",
+            subtitle: Pal.t("打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです",
                             "Shows the converted text as you type. When off, text stays in kana until you press Space")
         }
         ComboRow {
@@ -104,11 +104,11 @@ PrefPage {
             subtitle: Pal.t("候補から選んで確定したものを、次から先に出します", "Candidates you pick are shown first next time")
         }
         PrefRow {
-            title: Pal.t("覚えたものを消す", "Clear learned conversions")
-            subtitle: Pal.t("学習した変換をすべて消します（ユーザー辞書は消えません）", "Deletes everything learned (your user dictionary is kept)")
+            title: Pal.t("覚えたものを削除", "Clear learned conversions")
+            subtitle: Pal.t("学習した変換をすべて削除します（ユーザー辞書は消えません）", "Deletes everything learned (your user dictionary is kept)")
             KButton {
                 kind: "destructive"
-                text: Pal.t("消す", "Clear")
+                text: Pal.t("削除", "Clear")
                 onClicked: confirm.open()
             }
         }
@@ -128,13 +128,13 @@ PrefPage {
     KDialog {
         id: confirm
         parent: Overlay.overlay
-        heading: Pal.t("覚えたものを消しますか？", "Clear what Kanade has learned?")
+        heading: Pal.t("覚えたものを削除しますか？", "Clear what Kanade has learned?")
         body: Pal.t("元に戻せません。ユーザー辞書は残ります", "This cannot be undone. Your user dictionary is kept")
         buttons: [
-            KButton { text: Pal.t("やめる", "Cancel"); onClicked: confirm.close() },
+            KButton { text: Pal.t("キャンセル", "Cancel"); onClicked: confirm.close() },
             KButton {
                 kind: "destructive"
-                text: Pal.t("消す", "Clear")
+                text: Pal.t("削除", "Clear")
                 onClicked: { confirm.close(); Engine.request("clear-learning") }
             }
         ]

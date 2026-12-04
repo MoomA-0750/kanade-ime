@@ -33,7 +33,7 @@ PrefPage {
                 id: search
                 Layout.fillWidth: true
                 enabled: !page.textMode
-                placeholderText: Pal.t("探す", "Search")
+                placeholderText: Pal.t("検索", "Search")
                 Material.containerStyle: Material.Outlined
                 Material.roundedScale: Pal.smallRadius
                 Material.background: Pal.view
@@ -51,7 +51,7 @@ PrefPage {
             KButton {
                 kind: "suggested"
                 enabled: !page.textMode
-                text: Pal.t("足す", "Add")
+                text: Pal.t("追加", "Add")
                 onClicked: editor.edit(null)
             }
         }
@@ -134,7 +134,7 @@ PrefPage {
             Store.writeEntry(page.kind, entry ? entry.line : -1, keyField.text, valueField.text)
             close()
         }
-        heading: entry === null ? Pal.t("足す", "Add") : Pal.t("直す", "Edit")
+        heading: entry === null ? Pal.t("追加", "Add") : Pal.t("編集", "Edit")
         TextField {
             id: keyField
             Layout.fillWidth: true
@@ -150,11 +150,11 @@ PrefPage {
             onAccepted: editor.save()
         }
         buttons: [
-            KButton { text: Pal.t("やめる", "Cancel"); onClicked: editor.close() },
+            KButton { text: Pal.t("キャンセル", "Cancel"); onClicked: editor.close() },
             KButton {
                 visible: editor.entry !== null
                 kind: "destructive"
-                text: Pal.t("消す", "Delete")
+                text: Pal.t("削除", "Delete")
                 onClicked: { Store.writeEntry(page.kind, editor.entry.line, "", "", true); editor.close() }
             },
             KButton { kind: "suggested"; enabled: editor.valid; text: Pal.t("保存", "Save"); onClicked: editor.save() }

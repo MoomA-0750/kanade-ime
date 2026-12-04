@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 設定アプリの全体・試験と記録・書き出しと読み込み・表示言語（日本語。既定の英語は values/strings_app.xml） -->
+<!-- 設定アプリの全体・テストと記録・書き出しと読み込み・表示言語（日本語。既定の英語は values/strings_app.xml） -->
 <resources>
     <!-- 見出し -->
     <string name="app_header_subtitle">AI時代の文字入力</string>
@@ -25,8 +25,8 @@
     <string name="app_category_language_summary">日本語・英語・端末の言語</string>
     <string name="app_category_backup_title">書き出しと読み込み</string>
     <string name="app_category_backup_summary">設定・辞書・スニペットをファイルに保存して、別の端末に移します</string>
-    <string name="app_category_tools_title">試験と記録</string>
-    <string name="app_category_tools_summary">試し打ち・変換の試験・キー記録</string>
+    <string name="app_category_tools_title">テストと記録</string>
+    <string name="app_category_tools_summary">試し打ち・変換のテスト・キー記録</string>
     <string name="app_category_usage_title">使い方</string>
     <string name="app_category_usage_summary">Kanade の使い方</string>
 
@@ -39,7 +39,7 @@
     <string name="app_setup_select_action">入力方法を選ぶ</string>
     <string name="app_setup_overlay_title">「他のアプリの上に重ねて表示」を許可してください</string>
     <string name="app_setup_overlay_why">変換候補と「あ」「A」の表示を、カーソルの近くに出すのに使います。許可しないと、Galaxy で物理キーボードを使っているときに候補が出ないことがあります。</string>
-    <string name="app_setup_allow">許可する</string>
+    <string name="app_setup_allow">許可</string>
     <string name="app_setup_mic_title">マイクを許可してください</string>
     <string name="app_setup_mic_why">音声入力に使います。声は端末の中で文字にし、外へは送りません。</string>
     <string name="app_setup_mic_allow_in_settings">アプリの設定で許可する</string>
@@ -52,20 +52,20 @@
     <string name="app_language_english">English</string>
     <string name="app_language_requires_android13">言語を選べるのは Android 13 以降です。それより前の Android では、端末の言語に合わせます。</string>
 
-    <!-- 試験と記録 -->
+    <!-- テストと記録 -->
     <string name="app_tools_try_typing">試し打ち</string>
     <string name="app_tools_try_typing_hint">ここで入力を試す</string>
-    <string name="app_tools_conversion_test">変換の試験</string>
+    <string name="app_tools_conversion_test">変換のテスト</string>
     <string name="app_tools_conversion_test_description">ひらがなの読みを入れて、辞書と zenz の結果と時間を見ます。評価セット（202 文）で正解率も測れます。</string>
-    <string name="app_tools_failed">失敗: %1$s</string>
+    <string name="app_tools_failed">エラー: %1$s</string>
     <string name="app_tools_reading_example">例: きょうはいいてんきですね</string>
     <string name="app_tools_convert">変換</string>
     <string name="app_tools_run_eval">評価セットで測る</string>
     <string name="app_tools_key_log">キー記録</string>
     <string name="app_tools_key_log_description">IME に届いたキーを記録します。DeX が先に受け取るキーは、ここには出ません。</string>
     <string name="app_tools_key_log_enable">記録する</string>
-    <string name="app_tools_reload">読み直す</string>
-    <string name="app_tools_clear">消す</string>
+    <string name="app_tools_reload">再読み込み</string>
+    <string name="app_tools_clear">クリア</string>
     <string name="app_tools_key_log_empty">（まだありません）</string>
     <string name="app_tools_input_log">入力の記録</string>
     <string name="app_tools_input_log_description">どんな入力・変換・切り替えをしたかを、この端末の中だけに軽く残します（Kanade を良くするため）。パスワードや認証コードの欄は除きます。外へは送りません。</string>
@@ -76,16 +76,16 @@
     <string name="app_tools_input_log_max_value">%1$d MB</string>
     <string name="app_tools_input_log_stats">%1$d 日分のファイル、%2$s</string>
     <string name="app_tools_input_log_recent">最近の行</string>
-    <string name="app_tools_input_log_clear_all">全部消す</string>
-    <string name="app_tools_input_log_clear_title">入力の記録を全部消しますか？</string>
-    <string name="app_tools_input_log_clear_body">この端末に残した記録を全部消します。元には戻せません。</string>
-    <string name="app_tools_input_log_clear_confirm">消す</string>
-    <string name="app_tools_input_log_cancel">やめる</string>
+    <string name="app_tools_input_log_clear_all">すべて削除</string>
+    <string name="app_tools_input_log_clear_title">入力の記録をすべて削除しますか？</string>
+    <string name="app_tools_input_log_clear_body">この端末に残した記録をすべて削除します。この操作は元に戻せません。</string>
+    <string name="app_tools_input_log_clear_confirm">削除</string>
+    <string name="app_tools_input_log_cancel">キャンセル</string>
     <string name="app_usage_not_found">（使い方が見つかりません）</string>
 
-    <!-- 変換の試験の結果 -->
+    <!-- 変換のテストの結果 -->
     <string name="app_bench_dictionary">辞書（%1$s）: %2$s</string>
-    <string name="app_bench_zenz_load_failed">zenz を読み込めなかった</string>
+    <string name="app_bench_zenz_load_failed">zenz を読み込めませんでした</string>
     <string name="app_bench_zenz_generate">zenz 生成（%1$s）: %2$s</string>
     <string name="app_bench_zenz_rerank">zenz 並べ替え 10件（%1$s）: %2$s</string>
     <string name="app_bench_progress">計測中 %1$d/%2$d</string>
@@ -107,15 +107,15 @@
     <string name="app_backup_import_title">読み込む</string>
     <string name="app_backup_import_description">書き出したファイルを読み込みます。今の設定・ユーザー辞書・スニペットは、ファイルの中身に置き換わります。</string>
     <string name="app_backup_import_button">ファイルから読み込む</string>
-    <string name="app_backup_import_confirm_title">設定を読み込みますか</string>
+    <string name="app_backup_import_confirm_title">設定を読み込みますか？</string>
     <string name="app_backup_import_confirm_text">今の設定・ユーザー辞書・スニペットは、ファイルの中身に置き換わります。元に戻すには、先に今の設定を書き出しておいてください。</string>
     <string name="app_backup_imported">読み込みました（設定 %1$d 項目、ファイル %2$d 個）。</string>
     <string name="app_backup_import_failed">読み込めませんでした（%1$s）。</string>
     <string name="app_backup_import_confirm">読み込む</string>
-    <string name="app_backup_cancel">やめる</string>
+    <string name="app_backup_cancel">キャンセル</string>
     <string name="app_backup_error_open_file">ファイルを開けませんでした</string>
     <string name="app_backup_error_not_kanade">Kanade の設定のファイルではありません</string>
-    <string name="app_backup_error_newer_version">新しい Kanade で書き出したファイルです。Kanade を新しくしてから読み込んでください</string>
+    <string name="app_backup_error_newer_version">新しいバージョンの Kanade で書き出したファイルです。Kanade をアップデートしてから読み込んでください</string>
     <string name="app_tools_zenz_threads">推論のスレッド数（zenz）</string>
     <string name="app_bench_eval_zenz_correct">確かめて直す（Zenzai）: %1$s、%2$s</string>
     <string name="app_bench_eval_threads">並べ替え（%1$d スレッド）: %2$s</string>

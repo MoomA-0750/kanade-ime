@@ -43,22 +43,22 @@ PrefPage {
             Icon { name: "open"; color: Pal.fg; opacity: 0.7 }
         }
         PrefRow {
-            title: Pal.t("全部消す", "Delete everything")
+            title: Pal.t("すべて削除", "Delete everything")
             subtitle: Pal.t("元に戻せません", "This cannot be undone")
-            KButton { kind: "destructive"; text: Pal.t("消す…", "Delete…"); onClicked: confirmLog.open() }
+            KButton { kind: "destructive"; text: Pal.t("削除…", "Delete…"); onClicked: confirmLog.open() }
         }
     }
 
     KDialog {
         id: confirmLog
         parent: Overlay.overlay
-        heading: Pal.t("入力の記録を全部消しますか？", "Delete the whole input log?")
-        body: Pal.t("この PC に残した記録を全部消します。元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone")
+        heading: Pal.t("入力の記録をすべて削除しますか？", "Delete the whole input log?")
+        body: Pal.t("この PC に残した記録をすべて削除します。元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone")
         buttons: [
-            KButton { text: Pal.t("やめる", "Cancel"); onClicked: confirmLog.close() },
+            KButton { text: Pal.t("キャンセル", "Cancel"); onClicked: confirmLog.close() },
             KButton {
                 kind: "destructive"
-                text: Pal.t("消す", "Delete")
+                text: Pal.t("削除", "Delete")
                 onClicked: { confirmLog.close(); Engine.request("clear-input-log") }
             }
         ]

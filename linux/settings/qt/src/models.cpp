@@ -205,7 +205,7 @@ void Models::next(const QString &id)
         const QString target = m.target(f.name);
         const QString part = target + ".part";
         if (QFileInfo(part).size() != f.bytes) {
-            finish(id, false, t(f.name + " の大きさが合いません", f.name + " has the wrong size"));
+            finish(id, false, t(f.name + " のサイズが合いません", f.name + " has the wrong size"));
             return;
         }
         QFile::remove(target);
@@ -223,9 +223,9 @@ void Models::finish(const QString &id, bool ok, const QString &error)
     if (ok) {
         // 落としたら、それを使う
         m_store->set(job.key, id);
-        emit message(t(job.model->name + " を落としました", "Downloaded " + job.model->name));
+        emit message(t(job.model->name + " をダウンロードしました", "Downloaded " + job.model->name));
     } else if (!error.isEmpty()) {
-        emit message(t("落とせませんでした: " + error, "Download failed: " + error));
+        emit message(t("ダウンロードできませんでした: " + error, "Download failed: " + error));
     }
     bump();
 }
