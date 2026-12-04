@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-05 未明・画面の日本語の見直しと日英の両対応が済み、各版を appshelf へ）
+# 引き継ぎ（今の状態、2026-12-05 未明・画面の日本語の見直しと日英の両対応が済み、Android・Windows・mac を appshelf へ。push は本人待ち）
 
 ## 2026-12-05 のセッション（本人の依頼。取りまとめ役経由、夜間モード）
 - 依頼: 全プラットフォームの画面の日本語を共通の決まり（~/.codex/AGENTS.md「アプリの画面の日本語」）にそろえる。途中で追加: 同じ決まりの「アプリの日本語・英語の両対応」も入れる
@@ -7,10 +7,12 @@
 - 言語: どの OS も OS の言語（日本語なら日本語、ほかは英語）。アプリの中の切り替えは消した。設定 `ui_language` は形式に残すが使わない（仮決定、朝の確認一覧）
 - 鍵の抜けの検査: Android `StringResourcesTest`＋lint（MissingTranslation などを誤り）、Windows `windows/tools/check-strings.py`＋csproj、mac `mac/check-strings.py`（build-app.sh が走らせる）、Linux `linux/settings/tests/check-i18n.py`、エンジン kanade-strings の `keys_match`・Kotlin `UiStringsTest`
 - 確かめ: Android は claude-lab で単体試験 5 件・lint（baseline のうえで新しい指摘なし）・assembleRelease。Windows は to-fu（表示言語 en-US）で組み立て・英語の表示。mac は ssh mac で型チェック・両アプリの組み立て・en/ja の鍵の数・pkg（Developer ID 署名、公証なし）。Linux は podman の像で組み立て・tst_backend 13・compat.sh。エンジンは golden（engine 374/374・host 294/294・log-json 583 行）・Kotlin・cargo test 211・clippy
-- appshelf: Windows 0.2.3（build 202612050214）、macOS 2026.12.05.0216（公証なし）。Android 0.2.3（build 5、20261205-030313-5）。claude-lab のエミュレーター（Android 36）でアプリの言語 ja/en の設定の画面を撮り、両方の言語で出るのを見た
+- appshelf: Android 0.2.4（build 6、文節で折り返す。0.2.3 build 5 も載っている）、Windows 0.2.3（build 202612050214。レビューの直しの前に組んだが Windows の動きは同じ）、macOS 2026.12.05.0323（レビューの直し込み、Developer ID 署名・公証なし）。Android は claude-lab のエミュレーター（Android 36）でアプリの言語 ja/en の設定の画面を撮って見た
 - 確かめていないこと: 日本語の表示言語の Windows での表示（本人の画面。確認一覧）、本物の fcitx5・GNOME の上、Mac の実際の窓、Linux 版の配布物（cramgent が offline のまま）
 - 注意: claude-lab の job は git で無視される道（.cache・app/build）を VM へ送らず、追跡している道へは受け取らない。手順は命令に直に書き、受け取りは app/build/ の下へ。/tmp の scratchpad は 01:36 に丸ごと消えたことがある（残すものはリポジトリへ）
 - push はしない（夜間モード）。未 push は origin/main..HEAD
+- 画面の点検で見つかった Android の日本語の語の途中の折り返しは、設定の画面の文字の型に LineBreak（Paragraph・wordBreak = Phrase）を付けて直した（69ef55e）。撮った画面は app/build/shots/（git の外）
+- change-reviewer（2464182..HEAD）: 「少し直してから push」。直した: Qt の LinguistTools を任意に・Kotlin のエンジンも KANADE_LANG を見る・Mac/fcitx5 が画面と同じ言語を渡す・build.sh で check-i18n・Windows の検査で差し込みも見る（5043403・cbc5cf7）。残した: 言語の決め方を「一番目の言語」にそろえるか（朝の確認一覧）、mac の check-strings は %@ と %lld の取り違えを見ない、差し込みを順に置き換えるので値に {name} があると二重に置き換わる（今は実害なし）
 
 ## 2026-12-03 のセッション（本人の依頼 2 つ。取りまとめ役経由）
 - 依頼 1（済み）: Android で横画面にすると、折り曲げていなくても「分割する」設定が効かず1つの横長のテンキーになる → 直した（f9a59ca、0.2.1・versionCode 3）。Fold を横にすると折り目が横になり、どちらの分割の判定にも当たらなかった。設定「いつも」（前の「平らでも」）なら広い画面の真ん中で分ける。詳細は decisions.md 末尾「2026-12-03」・SPEC 7-14
