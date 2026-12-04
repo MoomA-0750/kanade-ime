@@ -92,7 +92,7 @@ impl Host {
             st: Mutex::new(HostState::new(engine, env.clone())),
             env,
             on_menu: RwLock::new(Arc::new(|_| {})),
-            on_admin: RwLock::new(Arc::new(|_, _| (false, "できません".to_string()))),
+            on_admin: RwLock::new(Arc::new(|_, _| (false, kanade_strings::t("admin.unavailable", &[])))),
             log_writer: Mutex::new(None),
             voice_listening: Arc::new(AtomicU32::new(0)),
             closed: AtomicBool::new(false),

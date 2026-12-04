@@ -1,0 +1,11 @@
+[package]
+name = "kanade-strings"
+description = "エンジンが画面に出す文言（resources/strings/engine の en.json・ja.json。Kotlin の Ui と同じ資源）と、表示の言語（OS に従う）"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+serde_json.workspace = true

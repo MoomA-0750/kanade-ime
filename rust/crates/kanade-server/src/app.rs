@@ -145,7 +145,6 @@ impl DesktopApp {
             }
         };
         *lock(&self.settings) = s.clone();
-        ui::apply(&s.ui_language);
         let dictionary = kanade_dict::UserDictionary::parse(&self.store.read(&self.store.user_dictionary_file()));
         let snippets = kanade_dict::Snippets::parse(&self.store.read(&self.store.snippets_file()));
         let learning = if !s.learning {
@@ -312,29 +311,27 @@ impl DesktopApp {
             "import-android" => match self.store.import_android(Path::new(argument)) {
                 Ok(r) => {
                     self.apply(false);
-                    (true, if ui::english() {
-                        format!("Imported {} settings and {} dictionary/snippet files", r.settings, r.files)
-                    } else {
-                        format!("設定 {} 件、ユーザー辞書・スニペット {} 件を読み込みました", r.settings, r.files)
-                    })
+                    let settings = ui::t("admin.import_settings", &[("count", &r.settings)]);
+                    let files = ui::t("admin.import_files", &[("count", &r.files)]);
+                    (true, ui::t("admin.import_done", &[("settings", &settings), ("files", &files)]))
                 }
                 Err(e) => (false, e),
             },
             "export-android" => match self.store.export_android(Path::new(argument)) {
-                Ok(()) => (true, format!("{}{argument}", ui::t("書き出しました: ", "Exported: "))),
+                Ok(()) => (true, ui::t("admin.export_done", &[("path", &argument)])),
                 Err(e) => (false, e),
             },
             "clear-learning" => {
                 self.source.clear_learning(5000);
                 self.save();
-                (true, ui::t("覚えたものを消しました", "Cleared the learned conversions").to_string())
+                (true, ui::t("admin.learning_reset", &[]))
             }
             "clear-input-log" => {
                 // 書き手が動いていなくても、ファイルは消す
                 let n = self.host.clear_input_log(&self.store.input_log_dir());
-                (true, if ui::english() { format!("Cleared the input log ({n} days)") } else { format!("入力の記録を消しました（{n} 日分）") })
+                (true, ui::t("admin.input_log_deleted", &[("count", &n)]))
             }
-            _ => (false, format!("{}{command}", ui::t("知らない頼みごとです: ", "Unknown request: "))),
+            _ => (false, ui::t("admin.unknown_command", &[("command", &command)])),
         }
     }
 

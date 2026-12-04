@@ -203,12 +203,9 @@ impl<C: Clone> VoiceSession<C> {
         self.state != State::Off
     }
 
-    fn t(&self, ja: &'static str, en: &'static str) -> &'static str {
-        if self.ui_english {
-            en
-        } else {
-            ja
-        }
+    /// 画面に出す文（resources/strings/engine。言語は `ui_english`）
+    fn t(&self, key: &str) -> String {
+        kanade_strings::text(self.ui_english, key, &[])
     }
 
     // ---- 押し方 ----
@@ -217,8 +214,8 @@ impl<C: Clone> VoiceSession<C> {
     pub fn down<H: VoiceHost<Client = C>>(&mut self, h: &mut H, c: &C, english: bool) -> Vec<ImeCommand> {
         match self.state {
             State::Listen => {
-                let m = self.t("🎤 止めました", "🎤 Stopped");
-                self.stop_listening(h, true, Some(m));
+                let m = self.t("voice.stopped");
+                self.stop_listening(h, true, Some(&m));
                 self.ignore_up = true;
                 return Vec::new();
             }
@@ -274,8 +271,8 @@ impl<C: Clone> VoiceSession<C> {
                 commands
             }
             State::Listen => {
-                let m = self.t("🎤 止めました", "🎤 Stopped");
-                self.stop_listening(h, true, Some(m));
+                let m = self.t("voice.stopped");
+                self.stop_listening(h, true, Some(&m));
                 Vec::new()
             }
             _ => Vec::new(),
@@ -291,8 +288,8 @@ impl<C: Clone> VoiceSession<C> {
                 if h.is_composing() {
                     false
                 } else {
-                    let m = self.t("🎤 取り消しました", "🎤 Canceled");
-                    self.stop_listening(h, false, Some(m));
+                    let m = self.t("voice.canceled");
+                    self.stop_listening(h, false, Some(&m));
                     true
                 }
             }
@@ -400,7 +397,7 @@ impl<C: Clone> VoiceSession<C> {
         self.recording += 1;
         let started = self.service.start(english, self.recording);
         if !started {
-            h.indicate(Some(self.t("マイクを使えません", "Microphone unavailable")), 2000);
+            h.indicate(Some(&self.t("voice.mic_unavailable")), 2000);
             // フロントは押したときに録音中と思っているので、戻す
             h.publish_state("off");
             return (commands, false);
@@ -441,12 +438,12 @@ impl<C: Clone> VoiceSession<C> {
                     self.submit(pcm);
                     if self.state == State::Listen {
                         let m = self.listening_label();
-                        h.indicate(Some(m), 0);
+                        h.indicate(Some(&m), 0);
                     }
                 }
                 SegEvent::Idle => {
-                    let m = self.t("🎤 話さなかったので止めました", "🎤 Stopped (no speech)");
-                    self.stop_listening(h, true, Some(m));
+                    let m = self.t("voice.stopped_no_speech");
+                    self.stop_listening(h, true, Some(&m));
                 }
             }
             if self.state != State::Listen || id != self.recording {
@@ -470,7 +467,7 @@ impl<C: Clone> VoiceSession<C> {
         self.cancel_cue();
         self.state = State::Off;
         h.publish_state("off");
-        h.indicate(Some(self.t("🎤 認識中", "🎤 Recognizing")), 0);
+        h.indicate(Some(&self.t("voice.recognizing")), 0);
         self.holds.insert(self.recording, Hold { english: self.english, target: self.client.clone() });
         self.service.stop(self.recording);
     }
@@ -502,15 +499,15 @@ impl<C: Clone> VoiceSession<C> {
         if rec != self.recording {
             return;
         }
-        let m = self.t("🎤 マイクが使えなくなりました", "🎤 Microphone unavailable");
+        let m = self.t("voice.mic_lost");
         match self.state {
-            State::Listen => self.stop_listening(h, true, Some(m)),
+            State::Listen => self.stop_listening(h, true, Some(&m)),
             State::Pressed | State::Hold => {
                 self.cancel_cue();
                 self.state = State::Off;
                 h.publish_state("off");
                 h.earcon(Kind::DoneEmpty);
-                h.indicate(Some(m), 1500);
+                h.indicate(Some(&m), 1500);
             }
             State::Off => {}
         }
@@ -528,14 +525,14 @@ impl<C: Clone> VoiceSession<C> {
         if quiet {
             h.indicate(None, 0)
         } else {
-            h.indicate(Some(self.t("🎤 取り消しました", "🎤 Canceled")), 1000)
+            h.indicate(Some(&self.t("voice.canceled")), 1000)
         }
     }
 
     // ---- 聞き続けるモード ----
 
-    fn listening_label(&self) -> &'static str {
-        self.t("🎤 聞いています", "🎤 Listening")
+    fn listening_label(&self) -> String {
+        self.t("voice.listening")
     }
 
     fn mic_label(&self) -> &'static str {
@@ -557,7 +554,7 @@ impl<C: Clone> VoiceSession<C> {
         self.partial = None;
         self.got_text = false;
         h.publish_state("listen");
-        h.indicate(Some(self.listening_label()), 0);
+        h.indicate(Some(&self.listening_label()), 0);
     }
 
     /// 聞き続けるモードを終える。`keep` なら話している途中の音声を文字にして入れる。
@@ -656,14 +653,14 @@ impl<C: Clone> VoiceSession<C> {
 
     fn run_command<H: VoiceHost<Client = C>>(&mut self, h: &mut H, c: VoiceCommand) {
         let label = match c {
-            VoiceCommand::Send => self.t("送信", "Send"),
-            VoiceCommand::Next => self.t("次へ", "Next"),
-            VoiceCommand::Stop => self.t("止める", "Stop"),
-            VoiceCommand::Undo => self.t("取り消し", "Undo"),
-            VoiceCommand::Clear => self.t("全部消す", "Clear"),
+            VoiceCommand::Send => self.t("voice.command.send"),
+            VoiceCommand::Next => self.t("voice.command.next"),
+            VoiceCommand::Stop => self.t("voice.command.stop"),
+            VoiceCommand::Undo => self.t("voice.command.undo"),
+            VoiceCommand::Clear => self.t("voice.command.clear"),
         };
         h.log_voice_command(&c.name().to_lowercase());
-        h.indicate(Some(&format!("🎤 {label}")), 1500);
+        h.indicate(Some(&kanade_strings::text(self.ui_english, "voice.command", &[("command", &label)])), 1500);
         h.log(&format!("voice: command {}", c.name()));
         match c {
             VoiceCommand::Send => {
@@ -708,8 +705,8 @@ impl<C: Clone> VoiceSession<C> {
                 }
             }
             VoiceCommand::Stop => {
-                let m = self.t("🎤 止めました", "🎤 Stopped");
-                self.stop_listening(h, true, Some(m));
+                let m = self.t("voice.stopped");
+                self.stop_listening(h, true, Some(&m));
             }
         }
     }

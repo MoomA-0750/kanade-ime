@@ -38,12 +38,11 @@ fn settings_round_trip() {
 }
 
 #[test]
-fn ui_language_follows_display_when_auto() {
-    assert!(!ui::is_english("auto", "ja"));
-    assert!(ui::is_english("auto", "en"));
-    assert!(ui::is_english("auto", "de"));
-    assert!(!ui::is_english("ja", "en"));
-    assert!(ui::is_english("en", "ja"));
+fn display_language_follows_os() {
+    // 表示の言語は OS の表示言語だけで決まる（日本語なら日本語、ほかは英語）。設定の ui_language は読み書きするだけ
+    assert!(!ui::is_english_for("ja"));
+    assert!(ui::is_english_for("en"));
+    assert!(ui::is_english_for("de"));
 }
 
 const BACKUP: &str = r#"

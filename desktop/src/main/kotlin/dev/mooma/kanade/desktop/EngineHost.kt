@@ -89,7 +89,7 @@ class EngineHost(
     @Volatile var onMenu: (String) -> Unit = {}
 
     /** 設定の画面からの頼みごと（"import-android"・"export-android"・"clear-learning"）。成功したかと、出す文を返す */
-    @Volatile var onAdmin: (String, String) -> Pair<Boolean, String> = { _, _ -> false to Ui.t("できません", "Not available") }
+    @Volatile var onAdmin: (String, String) -> Pair<Boolean, String> = { _, _ -> false to Ui.t("admin.unavailable") }
 
     /** エンジンのロックの中で動かす（設定の読み直しなど、キーの処理と重ならないように） */
     fun <T> locked(block: () -> T): T = synchronized(lock, block)

@@ -48,7 +48,6 @@ class DesktopApp(
         known = store.version()
         val s = store.loadSettings()
         settings = s
-        Ui.english = Ui.isEnglish(s.uiLanguage)
         val dictionary = UserDictionary.parse(store.read(store.userDictionaryFile))
         val snippets = Snippets.parse(store.read(store.snippetsFile))
         host.locked {
@@ -168,11 +167,11 @@ class DesktopApp(
         "import-android" -> {
             val r = store.importAndroid(File(argument))
             apply(first = false)
-            true to Ui.t("設定 ${r.settings} 件、ユーザー辞書・スニペット ${r.files} 件を読み込みました", "Imported ${r.settings} settings and ${r.files} dictionary/snippet files")
+            true to Ui.t("admin.import_done", "settings" to Ui.t("admin.import_settings", "count" to r.settings), "files" to Ui.t("admin.import_files", "count" to r.files))
         }
         "export-android" -> {
             store.exportAndroid(File(argument))
-            true to Ui.t("書き出しました: $argument", "Exported: $argument")
+            true to Ui.t("admin.export_done", "path" to argument)
         }
         "clear-learning" -> {
             host.locked {
@@ -182,14 +181,14 @@ class DesktopApp(
                 }
             }
             save()
-            true to Ui.t("覚えたものを消しました", "Cleared the learned conversions")
+            true to Ui.t("admin.learning_reset")
         }
         "clear-input-log" -> {
             // 書き手が動いていなくても、ファイルは消す
             val n = logWriter?.clearAll() ?: InputLogWriter(store.inputLogDir, startThread = false).clearAll()
-            true to Ui.t("入力の記録を消しました（$n 日分）", "Cleared the input log ($n days)")
+            true to Ui.t("admin.input_log_deleted", "count" to n)
         }
-        else -> false to Ui.t("知らない頼みごとです: $command", "Unknown request: $command")
+        else -> false to Ui.t("admin.unknown_command", "command" to command)
     }
 
     /** メモ帳で開く（保存するとエンジンが読み直す） */

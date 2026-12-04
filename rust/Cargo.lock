@@ -475,6 +475,7 @@ dependencies = [
  "kanade-engine",
  "kanade-lm",
  "kanade-log",
+ "kanade-strings",
  "kanade-text",
  "kanade-voice",
 ]
@@ -518,6 +519,7 @@ dependencies = [
  "kanade-log",
  "kanade-modelcheck",
  "kanade-settings",
+ "kanade-strings",
  "kanade-text",
  "kanade-voice",
  "libc",
@@ -532,7 +534,15 @@ dependencies = [
  "kanade-dict",
  "kanade-engine",
  "kanade-host",
+ "kanade-strings",
  "kanade-text",
+ "serde_json",
+]
+
+[[package]]
+name = "kanade-strings"
+version = "0.1.0"
+dependencies = [
  "serde_json",
 ]
 
@@ -564,6 +574,7 @@ version = "0.1.0"
 dependencies = [
  "kanade-dict",
  "kanade-engine",
+ "kanade-strings",
  "kanade-text",
  "serde_json",
 ]

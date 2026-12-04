@@ -356,7 +356,7 @@ fn open_timing_0_900_1100_and_never() {
         if ok {
             r.line(&["voice", "toggle", "ja"]);
         } else {
-            assert!(r.front.has("indicator", "マイクを使えません"));
+            assert!(r.front.has("indicator", &kanade_strings::text(false, "voice.mic_unavailable", &[])));
         }
         // Off なら必ず閉じている（遅れて開いたものも録音のスレッドが閉じる）
         assert!(r.settle(Duration::from_secs(3)), "{ms}ms: マイクが残った {}", r.mic.open_now.load(Ordering::SeqCst));

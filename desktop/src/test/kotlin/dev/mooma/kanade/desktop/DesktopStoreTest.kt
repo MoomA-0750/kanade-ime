@@ -22,12 +22,11 @@ class DesktopStoreTest {
     }
 
     @Test
-    fun uiLanguageFollowsWindowsWhenAuto() {
-        assertFalse(Ui.isEnglish("auto", "ja"))
-        assertTrue(Ui.isEnglish("auto", "en"))
-        assertTrue(Ui.isEnglish("auto", "de"))
-        assertFalse(Ui.isEnglish("ja", "en"))
-        assertTrue(Ui.isEnglish("en", "ja"))
+    fun displayLanguageFollowsOs() {
+        // 表示の言語は OS の表示言語だけで決まる。設定の ui_language は読み書きするだけ
+        assertFalse(Ui.isEnglishFor("ja"))
+        assertTrue(Ui.isEnglishFor("en"))
+        assertTrue(Ui.isEnglishFor("de"))
     }
 
     @Test

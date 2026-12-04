@@ -207,9 +207,9 @@ class DesktopStore(val dir: File = defaultDir()) {
      * 今のユーザー辞書・スニペットは .bak に残してから置き換える
      */
     fun importAndroid(json: File): ImportResult {
-        val root = runCatching { JSONObject(json.readText()) }.getOrElse { error(Ui.t("Kanade の設定のファイルではありません", "This is not a Kanade settings file")) }
-        if (root.optString("format") != "kanade-settings") error(Ui.t("Kanade の設定のファイルではありません", "This is not a Kanade settings file"))
-        if (root.optInt("version") > 1) error(Ui.t("新しい Kanade で書き出したファイルです", "This file was exported by a newer Kanade"))
+        val root = runCatching { JSONObject(json.readText()) }.getOrElse { error(Ui.t("settings_file.not_kanade")) }
+        if (root.optString("format") != "kanade-settings") error(Ui.t("settings_file.not_kanade"))
+        if (root.optInt("version") > 1) error(Ui.t("settings_file.newer_version"))
         val prefs = root.optJSONObject("prefs") ?: JSONObject()
         fun value(key: String): Any? = prefs.optJSONObject(key)?.opt("value")
         val now = loadSettings()

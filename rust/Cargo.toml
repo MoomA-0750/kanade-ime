@@ -1,7 +1,7 @@
 # Kanade の Rust のコア（docs/REWRITE-PLAN.md 4.1）。Gradle とは別に組む。フェーズ 1: 辞書・ローマ字・ラティス
 [workspace]
 resolver = "2"
-members = ["crates/kanade-text", "crates/kanade-dict", "crates/kanade-convert", "crates/kanade-engine", "crates/kanade-lm", "crates/kanade-host", "crates/kanade-log", "crates/kanade-settings", "crates/kanade-server", "crates/kanade-tool", "crates/kanade-asr", "crates/kanade-voice", "crates/kanade-audio", "crates/kanade-modelcheck"]
+members = ["crates/kanade-text", "crates/kanade-dict", "crates/kanade-convert", "crates/kanade-engine", "crates/kanade-lm", "crates/kanade-host", "crates/kanade-log", "crates/kanade-settings", "crates/kanade-server", "crates/kanade-tool", "crates/kanade-asr", "crates/kanade-voice", "crates/kanade-audio", "crates/kanade-modelcheck", "crates/kanade-strings"]
 
 [workspace.package]
 version = "0.1.0"
@@ -24,6 +24,7 @@ kanade-asr = { path = "crates/kanade-asr" }
 kanade-voice = { path = "crates/kanade-voice" }
 kanade-audio = { path = "crates/kanade-audio" }
 kanade-modelcheck = { path = "crates/kanade-modelcheck" }
+kanade-strings = { path = "crates/kanade-strings" }
 memmap2 = "0.9"
 indexmap = "2"
 serde_json = "1"

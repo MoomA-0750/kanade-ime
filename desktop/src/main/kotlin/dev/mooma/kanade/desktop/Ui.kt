@@ -1,19 +1,41 @@
 package dev.mooma.kanade.desktop
 
+import org.json.JSONObject
 import java.util.Locale
 
 /**
- * 画面に出す文字の言語（設定の ui_language: auto・ja・en）。auto は Windows の表示言語が日本語なら日本語、ほかは英語。
- * 設定の画面（windows/settings の Strings.cs）と DLL（LangBarButton.cpp）も同じ決め方をする
+ * 画面に出す文言（resources/strings/engine の en.json・ja.json。Rust の kanade-strings と同じ資源）と表示の言語。
+ * 表示の言語は OS の表示言語に従う（日本語なら日本語、ほかは英語）。設定の ui_language は互換のため読み書きするが、表示には使わない。
+ * 値は文か、数で形を変える {"one": …, "other": …}（差し込みの count で選ぶ）。差し込みは名前付き（{path} など）
  */
 object Ui {
-    @Volatile var english: Boolean = isEnglish("auto")
+    @Volatile var english: Boolean = isEnglishFor(Locale.getDefault(Locale.Category.DISPLAY).language)
 
-    fun isEnglish(setting: String, displayLanguage: String = Locale.getDefault(Locale.Category.DISPLAY).language): Boolean = when (setting) {
-        "ja" -> false
-        "en" -> true
-        else -> displayLanguage != "ja"
+    fun isEnglishFor(displayLanguage: String): Boolean = displayLanguage != "ja"
+
+    val en: JSONObject by lazy { load("en") }
+    val ja: JSONObject by lazy { load("ja") }
+
+    private fun load(lang: String): JSONObject {
+        val stream = Ui::class.java.getResourceAsStream("/strings/engine/$lang.json") ?: error("strings/engine/$lang.json が無い")
+        return stream.use { JSONObject(it.readBytes().toString(Charsets.UTF_8)) }
     }
 
-    fun t(ja: String, en: String) = if (english) en else ja
+    /** 今の表示の言語の文 */
+    fun t(key: String, vararg args: Pair<String, Any>): String = text(english, key, *args)
+
+    /** 指定の言語の文。鍵が無ければ鍵そのもの（試験 UiStringsTest で抜けを見る） */
+    fun text(english: Boolean, key: String, vararg args: Pair<String, Any>): String {
+        val table = if (english) en else ja
+        val template = when (val v = table.opt(key)) {
+            is String -> v
+            is JSONObject -> {
+                val n = args.firstOrNull { it.first == "count" }?.second?.toString()?.toLongOrNull()
+                val form = if (english && n == 1L) "one" else "other"
+                v.optString(form, null) ?: v.optString("other", key)
+            }
+            else -> key
+        }
+        return args.fold(template) { s, (name, value) -> s.replace("{$name}", value.toString()) }
+    }
 }

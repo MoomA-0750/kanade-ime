@@ -18,6 +18,9 @@ kotlin {
     }
 }
 
+// エンジンが画面に出す文言（Rust の kanade-strings と同じ資源。クラスパスの /strings/engine/{en,ja}.json）
+sourceSets["main"].resources.srcDir("../resources")
+
 dependencies {
     implementation(project(":core"))
     implementation(project(":zenz"))

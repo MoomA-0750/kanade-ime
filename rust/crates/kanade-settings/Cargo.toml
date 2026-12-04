@@ -12,4 +12,5 @@ kanade-text.workspace = true
 kanade-dict.workspace = true
 kanade-engine.workspace = true
 kanade-host.workspace = true
+kanade-strings.workspace = true
 serde_json.workspace = true

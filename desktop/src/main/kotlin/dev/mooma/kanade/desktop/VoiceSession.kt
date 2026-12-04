@@ -72,7 +72,7 @@ internal class VoiceSession(
     fun down(c: Client, english: Boolean): List<ImeCommand> {
         when (state) {
             State.LISTEN -> {
-                stopListening(keep = true, message = Ui.t("🎤 止めました", "🎤 Stopped"))
+                stopListening(keep = true, message = Ui.t("voice.stopped"))
                 ignoreUp = true
                 return emptyList()
             }
@@ -120,7 +120,7 @@ internal class VoiceSession(
                 commands
             }
             State.LISTEN -> {
-                stopListening(keep = true, message = Ui.t("🎤 止めました", "🎤 Stopped"))
+                stopListening(keep = true, message = Ui.t("voice.stopped"))
                 emptyList()
             }
             else -> emptyList()
@@ -134,7 +134,7 @@ internal class VoiceSession(
     fun cancel(quiet: Boolean = false): Boolean = when (state) {
         State.OFF -> false
         State.LISTEN -> if (engine.isComposing) false else {
-            stopListening(keep = false, message = Ui.t("🎤 取り消しました", "🎤 Canceled"))
+            stopListening(keep = false, message = Ui.t("voice.canceled"))
             true
         }
         State.PRESSED, State.HOLD -> {
@@ -206,7 +206,7 @@ internal class VoiceSession(
             onAudio = { chunk -> if (listening == id) synchronized(lock) { onAudio(id, chunk) } },
         )
         if (!started) {
-            host.indicate(Ui.t("マイクを使えません", "Microphone unavailable"), 2000)
+            host.indicate(Ui.t("voice.mic_unavailable"), 2000)
             // フロントは押したときに録音中と思っているので、戻す
             host.publishVoiceState("off")
             return commands to false
@@ -246,7 +246,7 @@ internal class VoiceSession(
                     if (state == State.LISTEN) host.indicate(listening())
                 }
                 ContinuousSegmenter.Event.Idle -> {
-                    stopListening(keep = true, message = Ui.t("🎤 話さなかったので止めました", "🎤 Stopped (no speech)"))
+                    stopListening(keep = true, message = Ui.t("voice.stopped_no_speech"))
                 }
             }
             if (state != State.LISTEN || id != recording) return
@@ -261,7 +261,7 @@ internal class VoiceSession(
         host.publishVoiceState("off")
         val english = english
         val target = client
-        host.indicate(Ui.t("🎤 認識中", "🎤 Recognizing"))
+        host.indicate(Ui.t("voice.recognizing"))
         voice.stop { text ->
             synchronized(lock) {
                 host.indicate(null)
@@ -285,12 +285,12 @@ internal class VoiceSession(
         host.publishVoiceState("off")
         voice.cancel()
         if (!quiet) host.voiceEarcon(VoiceEarcon.Kind.DONE_EMPTY)
-        if (quiet) host.indicate(null) else host.indicate(Ui.t("🎤 取り消しました", "🎤 Canceled"), 1000)
+        if (quiet) host.indicate(null) else host.indicate(Ui.t("voice.canceled"), 1000)
     }
 
     // ---- 聞き続けるモード ----
 
-    private fun listening() = Ui.t("🎤 聞いています", "🎤 Listening")
+    private fun listening() = Ui.t("voice.listening")
 
     private fun micLabel() = if (english) "🎤 EN" else "🎤"
 
@@ -386,14 +386,14 @@ internal class VoiceSession(
 
     private fun runCommand(c: VoiceCommand) {
         val label = when (c) {
-            VoiceCommand.SEND -> Ui.t("送信", "Send")
-            VoiceCommand.NEXT -> Ui.t("次へ", "Next")
-            VoiceCommand.STOP -> Ui.t("止める", "Stop")
-            VoiceCommand.UNDO -> Ui.t("取り消し", "Undo")
-            VoiceCommand.CLEAR -> Ui.t("全部消す", "Clear")
+            VoiceCommand.SEND -> Ui.t("voice.command.send")
+            VoiceCommand.NEXT -> Ui.t("voice.command.next")
+            VoiceCommand.STOP -> Ui.t("voice.command.stop")
+            VoiceCommand.UNDO -> Ui.t("voice.command.undo")
+            VoiceCommand.CLEAR -> Ui.t("voice.command.clear")
         }
         engine.logVoiceCommand(c.name.lowercase())
-        host.indicate("🎤 $label", 1500)
+        host.indicate(Ui.t("voice.command", "command" to label), 1500)
         host.log("voice: command $c")
         when (c) {
             VoiceCommand.SEND -> {
@@ -423,7 +423,7 @@ internal class VoiceSession(
                     action("undo", text)
                 }
             }
-            VoiceCommand.STOP -> stopListening(keep = true, message = Ui.t("🎤 止めました", "🎤 Stopped"))
+            VoiceCommand.STOP -> stopListening(keep = true, message = Ui.t("voice.stopped"))
         }
     }
 

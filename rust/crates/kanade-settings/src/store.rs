@@ -52,7 +52,7 @@ pub fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {
 }
 
 fn not_kanade() -> String {
-    ui::t("Kanade の設定のファイルではありません", "This is not a Kanade settings file").to_string()
+    ui::t("settings_file.not_kanade", &[])
 }
 
 /// org.json の `optInt`（数・数の文字列を整数に。だめなら 0）
@@ -156,7 +156,7 @@ impl Store {
             return Err(not_kanade());
         }
         if opt_int(root.get("version")) > 1 {
-            return Err(ui::t("新しい Kanade で書き出したファイルです", "This file was exported by a newer Kanade").to_string());
+            return Err(ui::t("settings_file.newer_version", &[]));
         }
         let empty = Map::new();
         let prefs = root.get("prefs").and_then(Value::as_object).unwrap_or(&empty);

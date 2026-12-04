@@ -263,8 +263,10 @@ fn voice_settings_reach_voice_host_and_earcons() {
     assert!(!c.spoken_punctuation);
     assert_eq!(c.final_model.id, s.voice_final);
     assert!(!flag.load(Ordering::SeqCst));
-    // 表示の言語は全体の状態で、並んで走る他の試験も触るので値は見ない
     assert_eq!(e.host.voice_settings().map(|v| (v.0, v.1)), Some((false, 0)));
+    // 表示の言語は OS に従い、設定の ui_language（ここでは en）は使わない
+    assert_eq!(e.host.voice_settings().map(|v| v.2), Some(kanade_settings::ui::english()));
+    assert_eq!(kanade_settings::ui::english(), kanade_settings::ui::is_english_for(&kanade_settings::ui::display_language()));
 
     // 戻す
     let s2 = kanade_settings::DesktopSettings::default();
