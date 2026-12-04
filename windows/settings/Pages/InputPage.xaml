@@ -10,7 +10,7 @@
 
             <TextBlock Text="{local:L Ja='変換', En='Conversion'}" Style="{StaticResource SectionHeader}" />
             <tk:SettingsCard Header="{local:L Ja='ライブ変換', En='Live conversion'}"
-                             Description="{local:L Ja='打つたびに変換した結果を出します。切ると Space を押すまでかなのままです', En='Shows the converted text as you type. When off, text stays in kana until you press Space'}">
+                             Description="{local:L Ja='打つたびに変換した結果を出します。オフにすると Space を押すまでかなのままです', En='Shows the converted text as you type. When off, text stays in kana until you press Space'}">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8D2;" /></tk:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="Live" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
             </tk:SettingsCard>
@@ -105,10 +105,10 @@
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE81C;" /></tk:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="Learning" Toggled="OnChanged" OnContent="{local:L Ja='オン', En='On'}" OffContent="{local:L Ja='オフ', En='Off'}" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='覚えたものを消す', En='Clear learned conversions'}"
-                             Description="{local:L Ja='学習した変換をすべて消します（ユーザー辞書は消えません）', En='Deletes everything learned (your user dictionary is kept)'}">
+            <tk:SettingsCard Header="{local:L Ja='学習をリセット', En='Clear learned conversions'}"
+                             Description="{local:L Ja='学習した変換をすべて削除します（ユーザー辞書は削除されません）', En='Deletes everything learned (your user dictionary is kept)'}">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE74D;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='消す', En='Clear'}" Click="OnClearLearning" />
+                <Button Content="{local:L Ja='削除', En='Clear'}" Click="OnClearLearning" />
             </tk:SettingsCard>
 
             <TextBlock Text="{local:L Ja='入力の記録', En='Input log'}" Style="{StaticResource SectionHeader}" />
@@ -121,10 +121,10 @@
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></tk:SettingsCard.HeaderIcon>
                 <Button Content="{local:L Ja='開く', En='Open'}" Click="OnOpenInputLog" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='入力の記録を全部消す', En='Delete the whole input log'}"
-                             Description="{local:L Ja='元に戻せません', En='This cannot be undone'}">
+            <tk:SettingsCard Header="{local:L Ja='入力の記録をすべて削除', En='Delete the whole input log'}"
+                             Description="{local:L Ja='この操作は元に戻せません', En='This cannot be undone'}">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE74D;" /></tk:SettingsCard.HeaderIcon>
-                <Button Content="{local:L Ja='消す…', En='Delete…'}" Click="OnClearInputLog" />
+                <Button Content="{local:L Ja='削除…', En='Delete…'}" Click="OnClearInputLog" />
             </tk:SettingsCard>
 
             <TextBlock Text="{local:L Ja='表示', En='Display'}" Style="{StaticResource SectionHeader}" />

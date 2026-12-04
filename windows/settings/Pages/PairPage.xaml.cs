@@ -63,11 +63,11 @@ public sealed partial class PairPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = entry == null ? Lang.T("足す", "Add") : Lang.T("直す", "Edit"),
+            Title = entry == null ? Lang.T("追加", "Add") : Lang.T("編集", "Edit"),
             Content = new StackPanel { Spacing = 12, MinWidth = 360, Children = { key, value } },
             PrimaryButtonText = Lang.T("保存", "Save"),
-            SecondaryButtonText = entry != null ? Lang.T("消す", "Delete") : "",
-            CloseButtonText = Lang.T("やめる", "Cancel"),
+            SecondaryButtonText = entry != null ? Lang.T("削除", "Delete") : "",
+            CloseButtonText = Lang.T("キャンセル", "Cancel"),
             DefaultButton = ContentDialogButton.Primary,
         };
         void Validate() => dialog.IsPrimaryButtonEnabled =

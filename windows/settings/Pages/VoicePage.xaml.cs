@@ -60,7 +60,7 @@ public sealed partial class VoicePage : Page
                 var downloading = Downloads.ContainsKey(model.Id);
                 progress.Visibility = downloading ? Visibility.Visible : Visibility.Collapsed;
                 use.IsEnabled = model.IsReady && !downloading;
-                action.Content = downloading ? Lang.T("止める", "Stop") : model.IsReady ? Lang.T("消す", "Delete") : Lang.T("落とす", "Download");
+                action.Content = downloading ? Lang.T("キャンセル", "Stop") : model.IsReady ? Lang.T("削除", "Delete") : Lang.T("ダウンロード", "Download");
             }
             action.Click += async (_, _) =>
             {
@@ -73,7 +73,7 @@ public sealed partial class VoicePage : Page
                 {
                     if (store.VoiceFinal == model.Id)
                     {
-                        await Show(Lang.T("使っているモデルは消せません", "This model is in use"), Lang.T("ほかのモデルを「使う」にしてから消してください。", "Choose Use on another model first, then delete this one."));
+                        await Show(Lang.T("使用中のモデルは削除できません", "This model is in use"), Lang.T("ほかのモデルを「使う」にしてから削除してください。", "Choose Use on another model first, then delete this one."));
                         return;
                     }
                     model.Delete();
@@ -92,7 +92,7 @@ public sealed partial class VoicePage : Page
                 }
                 catch (Exception ex)
                 {
-                    await Show(Lang.T("落とせませんでした", "Download failed"), ex.Message);
+                    await Show(Lang.T("ダウンロードできませんでした", "Download failed"), ex.Message);
                 }
                 finally
                 {

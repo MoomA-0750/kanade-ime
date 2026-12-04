@@ -206,7 +206,7 @@ void LangBarButton::AddItems(const std::function<void(UINT, bool, bool, const wc
     add(kMenuUserDictionary, false, false, en ? L"User dictionary…" : L"ユーザー辞書…");
     add(kMenuSnippets, false, false, en ? L"Snippets…" : L"スニペット…");
     add(0, true, false, nullptr);
-    add(kMenuLog, false, false, en ? L"Log" : L"記録");
+    add(kMenuLog, false, false, en ? L"Log" : L"ログ");
 }
 
 void LangBarButton::ShowMenu(POINT pt, const RECT* area) {

@@ -18,11 +18,11 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <AutoSuggestBox x:Name="Search" PlaceholderText="{local:L Ja='探す', En='Search'}" QueryIcon="Find" TextChanged="OnSearch" Width="320" HorizontalAlignment="Left" />
+            <AutoSuggestBox x:Name="Search" PlaceholderText="{local:L Ja='検索', En='Search'}" QueryIcon="Find" TextChanged="OnSearch" Width="320" HorizontalAlignment="Left" />
             <Button Grid.Column="1" Style="{StaticResource AccentButtonStyle}" Click="OnAdd">
                 <StackPanel Orientation="Horizontal" Spacing="{StaticResource KasaneSpace2}">
                     <FontIcon Glyph="&#xE710;" FontSize="14" />
-                    <TextBlock Text="{local:L Ja='足す', En='Add'}" />
+                    <TextBlock Text="{local:L Ja='追加', En='Add'}" />
                 </StackPanel>
             </Button>
             <ToggleButton x:Name="TextMode" Grid.Column="2" Content="{local:L Ja='テキストで編集', En='Edit as text'}" Click="OnTextMode" />

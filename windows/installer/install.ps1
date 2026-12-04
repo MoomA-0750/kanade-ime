@@ -12,7 +12,7 @@ $tip = "0411:$clsid{92A70E2C-B06A-4AD4-B6CB-7B6DF9CED95E}"
 $en = (Get-UICulture).TwoLetterISOLanguageName -ne 'ja'
 function T($ja, $english) { if ($en) { $english } else { $ja } }
 
-Write-Host (T "Kanade を $dest に入れます" "Installing Kanade to $dest")
+Write-Host (T "Kanade を $dest にインストールします" "Installing Kanade to $dest")
 
 # 動いているエンジンを止める（ネイティブの DLL を置き換えられるように）
 # Windows PowerShell 5 の Get-Process は CommandLine を持たないので、CIM でコマンドラインを見る
@@ -82,4 +82,4 @@ if ($ja.InputMethodTips -notcontains $tip) {
     Set-WinUserLanguageList $list -Force
 }
 
-Write-Host (T '入れました。Win+Space で「Kanade」を選ぶと使えます（エンジンは最初のキーで立ち上がります）' 'Installed. Choose Kanade with Win+Space (the engine starts with the first key)')
+Write-Host (T 'インストールしました。Win+Space で「Kanade」を選ぶと使えます（エンジンは最初のキー入力で起動します）' 'Installed. Choose Kanade with Win+Space (the engine starts with the first key)')

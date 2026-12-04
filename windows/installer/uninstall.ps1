@@ -32,11 +32,11 @@ Remove-Item -Recurse 'HKCU:\Software\Kanade' -ErrorAction SilentlyContinue
 # 使っているアプリが DLL を読み込んだままだと消せない。消せなかったものは再起動のあとに消す
 Remove-Item -Recurse -Force $dest -ErrorAction SilentlyContinue
 if (Test-Path $dest) {
-    Write-Host (T "一部のファイルは使用中で消せませんでした。サインインし直したあとに $dest を消してください" "Some files are in use. Sign out and back in, then delete $dest")
+    Write-Host (T "一部のファイルは使用中のため削除できませんでした。サインインし直したあとに $dest を削除してください" "Some files are in use. Sign out and back in, then delete $dest")
 }
 if ($Purge) {
     Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'Kanade') -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'Kanade') -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force (Join-Path $env:USERPROFILE '.kanade') -ErrorAction SilentlyContinue
 }
-Write-Host (T '外しました' 'Uninstalled')
+Write-Host (T 'アンインストールしました' 'Uninstalled')

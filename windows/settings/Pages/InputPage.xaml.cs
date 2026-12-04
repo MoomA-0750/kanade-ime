@@ -66,10 +66,10 @@ public sealed partial class InputPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = Lang.T("覚えたものを消しますか？", "Clear what Kanade has learned?"),
-            Content = Lang.T("元に戻せません。ユーザー辞書は残ります", "This cannot be undone. Your user dictionary is kept"),
-            PrimaryButtonText = Lang.T("消す", "Clear"),
-            CloseButtonText = Lang.T("やめる", "Cancel"),
+            Title = Lang.T("学習をリセットしますか？", "Clear what Kanade has learned?"),
+            Content = Lang.T("学習した変換をすべて削除します。この操作は元に戻せません。ユーザー辞書は削除されません", "This cannot be undone. Your user dictionary is kept"),
+            PrimaryButtonText = Lang.T("削除", "Clear"),
+            CloseButtonText = Lang.T("キャンセル", "Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -92,10 +92,10 @@ public sealed partial class InputPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = Lang.T("入力の記録を全部消しますか？", "Delete the whole input log?"),
-            Content = Lang.T("この PC に残した記録を全部消します。元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone"),
-            PrimaryButtonText = Lang.T("消す", "Delete"),
-            CloseButtonText = Lang.T("やめる", "Cancel"),
+            Title = Lang.T("入力の記録をすべて削除しますか？", "Delete the whole input log?"),
+            Content = Lang.T("この PC に残した記録をすべて削除します。この操作は元に戻せません", "All recorded lines on this PC will be deleted. This cannot be undone"),
+            PrimaryButtonText = Lang.T("削除", "Delete"),
+            CloseButtonText = Lang.T("キャンセル", "Cancel"),
             DefaultButton = ContentDialogButton.Close,
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
@@ -104,7 +104,7 @@ public sealed partial class InputPage : Page
         if (!ok && Directory.Exists(InputLogDir))
         {
             foreach (var f in Directory.GetFiles(InputLogDir, "*.jsonl")) File.Delete(f);
-            (ok, message) = (true, Lang.T("消しました", "Deleted"));
+            (ok, message) = (true, Lang.T("削除しました", "Deleted"));
         }
         Message.Severity = ok ? InfoBarSeverity.Success : InfoBarSeverity.Error;
         Message.Message = message;

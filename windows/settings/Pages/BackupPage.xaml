@@ -25,7 +25,7 @@
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;" /></tk:SettingsCard.HeaderIcon>
                 <Button Content="{local:L Ja='開く', En='Open'}" Click="OnOpenFolder" />
             </tk:SettingsCard>
-            <tk:SettingsCard Header="{local:L Ja='記録を開く', En='Open the log'}">
+            <tk:SettingsCard Header="{local:L Ja='ログを開く', En='Open the log'}">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE9F9;" /></tk:SettingsCard.HeaderIcon>
                 <Button Content="{local:L Ja='開く', En='Open'}" Click="OnOpenLog" />
             </tk:SettingsCard>
