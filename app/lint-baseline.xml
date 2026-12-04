@@ -1,0 +1,1556 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 8.13.0" type="baseline" client="gradle" dependencies="false" name="AGP (8.13.0)" variant="all" version="8.13.0">
+
+    <issue
+        id="MissingSuperCall"
+        message="Overriding method should call `super.onEvaluateInputViewShown`"
+        errorLine1="    override fun onEvaluateInputViewShown(): Boolean = if (!::settings.isInitialized) false else when (settings.softKeyboard) {"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeInputMethodService.kt"
+            line="219"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        editor.commit()"
+        errorLine2="               ~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/SettingsBackup.kt"
+            line="103"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="ApplySharedPref"
+        message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
+        errorLine1="        editor.commit()"
+        errorLine2="               ~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/SettingsBackup.kt"
+            line="103"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 30 (current min is 29): `android.view.HapticFeedbackConstants#CONFIRM`"
+        errorLine1="                            performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="192"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 31 (current min is 30): `android.os.VibrationEffect.Composition#PRIMITIVE_THUD`"
+        errorLine1="            VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD).compose()"
+        errorLine2="                                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/Haptics.kt"
+            line="27"
+            column="61"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 36 (current min is 29): `android.view.KeyEvent#KEYCODE_F13`"
+        errorLine1="        KeyEvent.KEYCODE_F4, KeyEvent.KEYCODE_F5, KeyEvent.KEYCODE_F13, KeyEvent.KEYCODE_SCROLL_LOCK,"
+        errorLine2="                                                  ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/VoiceScreen.kt"
+            line="440"
+            column="51"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="        val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="66"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="        val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                                             ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="66"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="    private fun clampWidth(w: Int) = w.coerceIn(dp(MIN_WIDTH_DP), maxOf(dp(MIN_WIDTH_DP), wm.currentWindowMetrics.bounds.width()))"
+        errorLine2="                                                                                             ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="96"
+            column="94"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="    private fun clampWidth(w: Int) = w.coerceIn(dp(MIN_WIDTH_DP), maxOf(dp(MIN_WIDTH_DP), wm.currentWindowMetrics.bounds.width()))"
+        errorLine2="                                                                                                                  ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="96"
+            column="115"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="    private fun clampHeight(h: Int) = h.coerceIn(dp(MIN_HEIGHT_DP), maxOf(dp(MIN_HEIGHT_DP), wm.currentWindowMetrics.bounds.height()))"
+        errorLine2="                                                                                                ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="97"
+            column="97"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="    private fun clampHeight(h: Int) = h.coerceIn(dp(MIN_HEIGHT_DP), maxOf(dp(MIN_HEIGHT_DP), wm.currentWindowMetrics.bounds.height()))"
+        errorLine2="                                                                                                                     ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="97"
+            column="118"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="                    val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="161"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="                    val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                                                         ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="161"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="        val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/CursorAnchor.kt"
+            line="44"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="        val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                                             ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/CursorAnchor.kt"
+            line="44"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#getInsets`"
+        errorLine1="            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())"
+        errorLine2="                              ~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/FloatingFrame.kt"
+            line="77"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets.Type#displayCutout`"
+        errorLine1="            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())"
+        errorLine2="                                                                                                                      ~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/FloatingFrame.kt"
+            line="77"
+            column="119"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets.Type#systemBars`"
+        errorLine1="            val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())"
+        errorLine2="                                                                       ~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/FloatingFrame.kt"
+            line="77"
+            column="72"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets.Type#navigationBars`"
+        errorLine1="        val nav = WindowInsets.Type.navigationBars()"
+        errorLine2="                                    ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="20"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#getInsets`"
+        errorLine1="            insets.getInsets(nav or WindowInsets.Type.tappableElement()).bottom,"
+        errorLine2="                   ~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="22"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets.Type#tappableElement`"
+        errorLine1="            insets.getInsets(nav or WindowInsets.Type.tappableElement()).bottom,"
+        errorLine2="                                                      ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="22"
+            column="55"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#getInsetsIgnoringVisibility`"
+        errorLine1="            insets.getInsetsIgnoringVisibility(nav).bottom,"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="23"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets.Type#navigationBars`"
+        errorLine1="        val nav = WindowInsets.Type.navigationBars()"
+        errorLine2="                                    ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="38"
+            column="37"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#getInsetsIgnoringVisibility`"
+        errorLine1="        return &quot;nav=${insets.getInsets(nav).bottom} navAll=${insets.getInsetsIgnoringVisibility(nav).bottom}&quot; +"
+        errorLine2="                                                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="39"
+            column="69"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#getInsets`"
+        errorLine1="        return &quot;nav=${insets.getInsets(nav).bottom} navAll=${insets.getInsetsIgnoringVisibility(nav).bottom}&quot; +"
+        errorLine2="                             ~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="39"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#getInsets`"
+        errorLine1="            &quot; navVisible=${insets.isVisible(nav)} tap=${insets.getInsets(WindowInsets.Type.tappableElement()).bottom}&quot;"
+        errorLine2="                                                               ~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="40"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets#isVisible`"
+        errorLine1="            &quot; navVisible=${insets.isVisible(nav)} tap=${insets.getInsets(WindowInsets.Type.tappableElement()).bottom}&quot;"
+        errorLine2="                                  ~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="40"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowInsets.Type#tappableElement`"
+        errorLine1="            &quot; navVisible=${insets.isVisible(nav)} tap=${insets.getInsets(WindowInsets.Type.tappableElement()).bottom}&quot;"
+        errorLine2="                                                                                           ~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/NavBarInsets.kt"
+            line="40"
+            column="92"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="            View.MeasureSpec.makeMeasureSpec(wm.currentWindowMetrics.bounds.height(), View.MeasureSpec.AT_MOST),"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/OverlayBar.kt"
+            line="42"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="            View.MeasureSpec.makeMeasureSpec(wm.currentWindowMetrics.bounds.height(), View.MeasureSpec.AT_MOST),"
+        errorLine2="                                                                     ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/OverlayBar.kt"
+            line="42"
+            column="70"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowManager#getCurrentWindowMetrics`"
+        errorLine1="        val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                        ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/OverlayBar.kt"
+            line="65"
+            column="25"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 30 (current min is 29): `android.view.WindowMetrics#getBounds`"
+        errorLine1="        val screen = wm.currentWindowMetrics.bounds"
+        errorLine2="                                             ~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/OverlayBar.kt"
+            line="65"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="OldTargetApi"
+        message="Not targeting the latest versions of Android; compatibility modes apply. Consider testing and updating this version. Consult the `android.os.Build.VERSION_CODES` javadoc for details."
+        errorLine1="        targetSdk = 36"
+        errorLine2="        ~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="60"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `localeConfig` is only used in API level 33 and higher (current min is 29)"
+        errorLine1="        android:localeConfig=&quot;@xml/locales_config&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="24"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="RedundantLabel"
+        message="Redundant label can be removed"
+        errorLine1="            android:label=&quot;@string/app_name&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="53"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose:compose-bom than 2026.06.01 is available: 2026.12.00"
+        errorLine1="    implementation(platform(&quot;androidx.compose:compose-bom:2026.06.01&quot;))"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="148"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="GradleDependency"
+        message="A newer version of androidx.compose.material3:material3 than 1.5.0-alpha18 is available: 1.5.0"
+        errorLine1="    implementation(&quot;androidx.compose.material3:material3:1.5.0-alpha18&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="149"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="            .fold({ context.getString(R.string.app_backup_exported) }, { context.getString(R.string.app_backup_export_failed, it.message) })"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/BackupScreen.kt"
+            line="43"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="            .fold({ context.getString(R.string.app_backup_exported) }, { context.getString(R.string.app_backup_export_failed, it.message) })"
+        errorLine2="                                                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/BackupScreen.kt"
+            line="43"
+            column="74"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                            BackupUi.message = context.getString(R.string.app_backup_imported, context.resources.getQuantityString(R.plurals.app_backup_settings_count, it.prefs, it.prefs), context.resources.getQuantityString(R.plurals.app_backup_files_count, it.files, it.files))"
+        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/BackupScreen.kt"
+            line="79"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                        .onFailure { BackupUi.message = context.getString(R.string.app_backup_import_failed, it.message) }"
+        errorLine2="                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/BackupScreen.kt"
+            line="83"
+            column="57"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                val r = runCatching { work { msg -> main.execute { result = msg } } }.getOrElse { context.getString(R.string.app_tools_failed, it.toString()) }"
+        errorLine2="                                                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/ToolsScreens.kt"
+            line="64"
+            column="99"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="        SliderRow(stringResource(R.string.app_tools_input_log_max), maxMb, 10..1000, 10, { maxMb = it }) { context.getString(R.string.app_tools_input_log_max_value, it) }"
+        errorLine2="                                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/ToolsScreens.kt"
+            line="116"
+            column="108"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                            result.onSuccess { onDone(it) }.onFailure { error = context.getString(R.string.voice_import_failed, &quot;${it.message}&quot;) }"
+        errorLine2="                                                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/VoiceScreen.kt"
+            line="370"
+            column="81"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                lines = listOf(context.getString(R.string.voice_bench_no_models))"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/VoiceScreen.kt"
+            line="391"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                        lines = lines + context.getString(R.string.voice_bench_result, m.name, ms, text ?: context.getString(R.string.voice_bench_not_recognized))"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/VoiceScreen.kt"
+            line="408"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="LocalContextGetResourceValueCall"
+        message="Querying resource values using LocalContext.current"
+        errorLine1="                        lines = lines + context.getString(R.string.voice_bench_result, m.name, ms, text ?: context.getString(R.string.voice_bench_not_recognized))"
+        errorLine2="                                                                                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/VoiceScreen.kt"
+            line="408"
+            column="108"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                            BackupUi.message = context.getString(R.string.app_backup_imported, context.resources.getQuantityString(R.plurals.app_backup_settings_count, it.prefs, it.prefs), context.resources.getQuantityString(R.plurals.app_backup_files_count, it.files, it.files))"
+        errorLine2="                                                                                               ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/BackupScreen.kt"
+            line="79"
+            column="96"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="                            BackupUi.message = context.getString(R.string.app_backup_imported, context.resources.getQuantityString(R.plurals.app_backup_settings_count, it.prefs, it.prefs), context.resources.getQuantityString(R.plurals.app_backup_files_count, it.files, it.files))"
+        errorLine2="                                                                                                                                                                                             ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/BackupScreen.kt"
+            line="79"
+            column="190"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="        SliderRow(stringResource(R.string.app_tools_input_log_days), days, 7..365, 1, { days = it }) { context.resources.getQuantityString(R.plurals.app_tools_input_log_days_value, it, it) }"
+        errorLine2="                                                                                                       ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/ToolsScreens.kt"
+            line="114"
+            column="104"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="            stringResource(R.string.app_tools_input_log_stats, context.resources.getQuantityString(R.plurals.app_tools_input_log_days_value, stats.first, stats.first), android.text.format.Formatter.formatShortFileSize(context, stats.second)),"
+        errorLine2="                                                               ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/ToolsScreens.kt"
+            line="121"
+            column="64"/>
+    </issue>
+
+    <issue
+        id="LocalContextResourcesRead"
+        message="Reading Resources using LocalContext.current.resources"
+        errorLine1="            lines = listOf(context.resources.getQuantityString(R.plurals.voice_bench_threads, threads, threads))"
+        errorLine2="                           ~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/VoiceScreen.kt"
+            line="395"
+            column="28"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;per&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;input_repeat_per_second&quot;>%1$d per second&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_input.xml"
+            line="126"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="PluralsCandidate"
+        message="Formatting %d followed by words (&quot;used&quot;): This should probably be a plural rather than a string"
+        errorLine1="    &lt;string name=&quot;input_zenz_profile_summary&quot;>Tells zenz about you so it can choose fitting words (up to 25 characters, %1$d used). Leave empty to not use it.&lt;/string>"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/res/values/strings_input.xml"
+            line="143"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="ChromeOsAbiSupport"
+        message="Missing x86_64 ABI support for ChromeOS"
+        errorLine1="            abiFilters += kanadeAbis"
+        errorLine2="                          ~~~~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="65"
+            column="27"/>
+    </issue>
+
+    <issue
+        id="DataExtractionRules"
+        message="The attribute `android:allowBackup` is deprecated from Android 12 and higher and may be removed in future versions. Consider adding the attribute `android:dataExtractionRules` specifying an `@xml` resource which configures cloud backups and device transfers on Android 12 and higher."
+        errorLine1="        android:allowBackup=&quot;false&quot;"
+        errorLine2="                             ~~~~~">
+        <location
+            file="src/main/AndroidManifest.xml"
+            line="27"
+            column="30"/>
+    </issue>
+
+    <issue
+        id="DrawAllocation"
+        message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)"
+        errorLine1="            canvas.drawRoundRect(RectF(width / 2f - bw / 2, cy - bh / 2, width / 2f + bw / 2, cy + bh / 2), bh / 2, bh / 2, ink.apply { style = Paint.Style.FILL })"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardOverlay.kt"
+            line="130"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="DrawAllocation"
+        message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)"
+        errorLine1="        val loc = IntArray(2)"
+        errorLine2="                  ~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/FloatingFrame.kt"
+            line="132"
+            column="19"/>
+    </issue>
+
+    <issue
+        id="DrawAllocation"
+        message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)"
+        errorLine1="            canvas.drawRoundRect(RectF(width / 2f - bw / 2, cy - bh / 2, width / 2f + bw / 2, cy + bh / 2), bh / 2, bh / 2, bar)"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/FloatingFrame.kt"
+            line="274"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_check` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_check.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_crop` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_crop.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_delete` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_delete.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_image` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_image.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_keyboard_keys` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_keyboard_keys.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_more_vert` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_more_vert.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.drawable.sym_push_pin` appears to be unused"
+        errorLine1="&lt;vector xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
+        errorLine2="^">
+        <location
+            file="src/main/res/drawable/sym_push_pin.xml"
+            line="3"
+            column="1"/>
+    </issue>
+
+    <issue
+        id="ViewConstructor"
+        message="Custom view `CandidateBar` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
+        errorLine1="class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) : LinearLayout(context) {"
+        errorLine2="      ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/CandidateBar.kt"
+            line="20"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="ViewConstructor"
+        message="Custom view `SoftKeyboardView` is missing constructor used by tools: `(Context)` or `(Context,AttributeSet)` or `(Context,AttributeSet,int)`"
+        errorLine1="class SoftKeyboardView("
+        errorLine2="      ~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/SoftKeyboardView.kt"
+            line="23"
+            column="7"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="    fun imageUri(item: Item): Uri? = item.image?.let { Uri.parse(&quot;content://${ClipboardImageProvider.authority(context)}/$it&quot;) }"
+        errorLine2="                                                       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardHistory.kt"
+            line="130"
+            column="56"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension property `View.isVisible` instead?"
+        errorLine1="        val shownMessage = if (message.visibility == VISIBLE) message.measuredHeight else 0"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardPanelView.kt"
+            line="132"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        prefs.edit().putString(KEY_RECENT, list.joinToString(&quot;\n&quot;)).apply()"
+        errorLine2="        ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/EmojiPanelView.kt"
+            line="335"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `ViewGroup.isEmpty` instead?"
+        errorLine1="                setPadding(dp(14), dp(if (list.childCount == 0) 4 else 10), dp(14), dp(2))"
+        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeInputMethodService.kt"
+            line="576"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putStringSet(KEY_TRIGGERS, value.map { it.name }.toSet()).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="24"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_FULL_WIDTH, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="28"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_KEYLOG, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="33"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_INPUT_LOG, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="38"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_INPUT_LOG_DAYS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="42"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_INPUT_LOG_MAX_MB, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="46"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_INPUT_LOG_LIMITED, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="51"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_LIVE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="55"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_PREDICTION, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="60"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_ZENZ_MODE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="69"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_ZENZ_PROFILE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="74"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_ZENZ_THREADS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="79"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_PREVIEW_PACKAGES, value.joinToString(&quot;,&quot;)).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="85"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_VOICE_MODEL, value.name).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="90"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_VOICE_KEY, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="95"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_VOICE_FINAL, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="108"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_VOICE_STREAMING, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="113"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_VOICE_THREADS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="117"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_LEARNING, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="122"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putLong(KEY_LEARNING_RESET, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="127"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_SOFT_KEYBOARD, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="132"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_SOFT_KEYBOARD_HEIGHT, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="137"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_SOFT_KEYBOARD_BOTTOM, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="142"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_REPEAT_DELAY, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="147"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_REPEAT_INTERVAL, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="152"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="    fun setFoldSplit(layout: String, value: FoldSplit) = prefs.edit().putString(KEY_FOLD_SPLIT + &quot;_&quot; + layout, value.name).apply()"
+        errorLine2="                                                         ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="161"
+            column="58"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_VOICE_SOUNDS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="166"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_SPOKEN_PUNCT, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="171"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_VOICE_AUTO_PUNCT, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="176"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_VOICE_FILLERS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="181"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_VOICE_COMMANDS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="186"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_VOICE_USER_DICT, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="191"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_CONTINUOUS_IDLE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="196"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_SOFT_KEYBOARD_LAYOUT, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="208"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_GLIDE_ZENZ, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="213"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putStringSet(KEY_ENABLED_LAYOUTS, value.filter { it in LAYOUTS }.toSet().ifEmpty { setOf(&quot;GLIDE&quot;) }).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="218"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_FLOAT, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="223"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putFloat(KEY_FLOAT_X, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="228"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putFloat(KEY_FLOAT_Y, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="231"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putFloat(KEY_FLOAT_WIDTH, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="234"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_FLICK_TOGGLE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="239"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_CLIPBOARD_HISTORY, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="244"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_CLIPBOARD_EXPIRY, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="249"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_CLIPBOARD_SHORTCUT, value?.encode() ?: &quot;&quot;).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="258"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_CLIP_OVERLAY_X, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="266"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_CLIP_OVERLAY_Y, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="269"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_CLIP_OVERLAY_W, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="272"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_CLIP_OVERLAY_H, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="275"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_START_MODE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="280"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_LAST_MODE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="284"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_PUNCTUATION, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="289"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putInt(KEY_SWIPE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="294"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        if (valid.isNotEmpty()) prefs.edit().putStringSet(KEY_LAYOUT_MODES + layout, valid).apply()"
+        errorLine2="                                ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="303"
+            column="33"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_TAP_CORRECTION, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="309"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_PAIR_BRACKETS, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="314"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_EMOJI_SHORTCODES, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="319"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putString(KEY_EMOJI_PREFIX, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="324"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="        set(value) = prefs.edit().putBoolean(KEY_EMOJI_TWICE, value).apply()"
+        errorLine2="                     ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/KanadeSettings.kt"
+            line="329"
+            column="22"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `SharedPreferences.edit` instead?"
+        errorLine1="            prefs.edit().putBoolean(kind.prefKey, it).apply()"
+        errorLine2="            ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/PairEditorScreen.kt"
+            line="114"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX function `createBitmap` instead?"
+        errorLine1="    val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)"
+        errorLine2="                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/PreviewAppsSection.kt"
+            line="51"
+            column="18"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="            ) { context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse(&quot;package:${context.packageName}&quot;))) }"
+        errorLine2="                                                                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/SettingsApp.kt"
+            line="216"
+            column="89"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `String.toUri` instead?"
+        errorLine1="                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse(&quot;package:${context.packageName}&quot;)))"
+        errorLine2="                                                                                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/settings/SettingsApp.kt"
+            line="226"
+            column="96"/>
+    </issue>
+
+    <issue
+        id="UseKtx"
+        message="Use the KTX extension function `Canvas.withScale` instead?"
+        errorLine1="            canvas.save()"
+        errorLine2="            ~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/SoftKeyboardView.kt"
+            line="647"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="KtxExtensionAvailable"
+        message="Add suffix `-ktx` to enable the Kotlin extensions for this library"
+        errorLine1="    implementation(&quot;androidx.dynamicanimation:dynamicanimation:1.1.0&quot;)"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="build.gradle.kts"
+            line="155"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        footer.text = &quot;${selected + 1}/${candidates.size}&quot;"
+        errorLine2="                      ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/CandidateBar.kt"
+            line="100"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="        footer.text = &quot;${selected + 1}/${candidates.size}&quot;"
+        errorLine2="                         ~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/CandidateBar.kt"
+            line="100"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="Do not concatenate text displayed with `setText`. Use resource string with placeholders."
+        errorLine1="            text = &quot;${cards.size + 1}&quot;"
+        errorLine2="                      ~~~~~~~~~~~~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/ClipboardPanelView.kt"
+            line="241"
+            column="23"/>
+    </issue>
+
+    <issue
+        id="SetTextI18n"
+        message="String literal in `setText` can not be translated. Use Android resources instead."
+        errorLine1="            text = &quot;ABC&quot;"
+        errorLine2="                    ~~~">
+        <location
+            file="src/main/kotlin/dev/mooma/kanade/EmojiPanelView.kt"
+            line="342"
+            column="21"/>
+    </issue>
+
+</issues>

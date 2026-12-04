@@ -392,7 +392,7 @@ private fun SampleBench(threads: Int, tick: Int) {
                 return@Button
             }
             running = true
-            lines = listOf(context.getString(R.string.voice_bench_threads, threads))
+            lines = listOf(context.resources.getQuantityString(R.plurals.voice_bench_threads, threads, threads))
             val main = context.mainExecutor
             val pcm = readSampleWav(context)
             fun run(i: Int) {

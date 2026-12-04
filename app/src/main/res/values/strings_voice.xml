@@ -26,7 +26,6 @@
     <string name="voice_bench_section_description">Runs an 8.8-second Japanese sample (synthesized speech) through every downloaded model to compare time and results.</string>
     <string name="voice_bench_button">Run test</string>
     <string name="voice_bench_no_models">No models have been downloaded.</string>
-    <string name="voice_bench_threads">%1$d threads (the first run includes loading time)</string>
     <string name="voice_bench_result">%1$s: %2$dms\n%3$s</string>
     <string name="voice_bench_not_recognized">(Could not recognize speech)</string>
 
@@ -52,7 +51,7 @@
     <!-- Download -->
     <string name="voice_download_result">%1$s: %2$s</string>
     <string name="voice_download_done">Downloaded</string>
-    <string name="voice_download_cancelled">Stopped (the partial download is kept, and the next download will resume from there)</string>
+    <string name="voice_download_cancelled">Canceled (the partial download is kept, and the next download will resume from there)</string>
     <string name="voice_download_failed">Couldn\'t download: %1$s (the next download will resume from where it stopped)</string>
     <string name="voice_download_size_mismatch">The file size doesn\'t match (%1$d / %2$d)</string>
     <string name="voice_download_rename_failed">Couldn\'t rename the file</string>
@@ -126,4 +125,8 @@
     <string name="voice_idle_1m">1 min</string>
     <string name="voice_idle_2m">2 min</string>
     <string name="voice_idle_never">Never</string>
+    <plurals name="voice_bench_threads">
+        <item quantity="one">%1$d thread (the first run includes loading time)</item>
+        <item quantity="other">%1$d threads (the first run includes loading time)</item>
+    </plurals>
 </resources>

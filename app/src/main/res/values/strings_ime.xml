@@ -20,7 +20,6 @@
     <string name="ime_clipboard_empty">Copied text and images appear here. Tap to paste; long-press to pin, edit, crop, or delete.</string>
     <string name="ime_clipboard_section_pinned">Pinned</string>
     <string name="ime_clipboard_section_recent">Recent</string>
-    <string name="ime_clipboard_sensitive_hint">(%1$d characters. Tap to paste)</string>
     <string name="ime_clipboard_unpin">Unpin</string>
     <string name="ime_clipboard_pin">Pin</string>
     <string name="ime_clipboard_crop">Crop</string>
@@ -58,11 +57,15 @@
     <string name="ime_flick_segment">Seg</string>
     <string name="ime_flick_segment_shrink">−</string>
     <string name="ime_flick_segment_extend">+</string>
-    <string name="ime_voice_cancelled">🎤 Discarded</string>
+    <string name="ime_voice_cancelled">🎤 Canceled</string>
     <string name="ime_voice_command">🎤 %1$s</string>
     <string name="ime_voice_command_send">Send</string>
     <string name="ime_voice_command_next">Next field</string>
     <string name="ime_voice_command_stop">Stop listening</string>
     <string name="ime_voice_command_undo">Undo</string>
     <string name="ime_voice_command_clear">Clear all</string>
+    <plurals name="ime_clipboard_sensitive_hint">
+        <item quantity="one">(%1$d character. Tap to paste)</item>
+        <item quantity="other">(%1$d characters. Tap to paste)</item>
+    </plurals>
 </resources>

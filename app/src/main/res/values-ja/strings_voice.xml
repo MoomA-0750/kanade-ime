@@ -26,7 +26,6 @@
     <string name="voice_bench_section_description">8.8 秒の日本語（音声合成）を、ダウンロード済みのモデルすべてにかけて、時間と結果を見ます。</string>
     <string name="voice_bench_button">測る</string>
     <string name="voice_bench_no_models">ダウンロード済みのモデルがありません。</string>
-    <string name="voice_bench_threads">%1$d スレッド（初回は読み込みの時間を含みます）</string>
     <string name="voice_bench_result">%1$s: %2$dms\n%3$s</string>
     <string name="voice_bench_not_recognized">（認識できませんでした）</string>
 
@@ -126,4 +125,7 @@
     <string name="voice_idle_1m">1分</string>
     <string name="voice_idle_2m">2分</string>
     <string name="voice_idle_never">終えない</string>
+    <plurals name="voice_bench_threads">
+        <item quantity="other">%1$d スレッド（初回は読み込みの時間を含みます）</item>
+    </plurals>
 </resources>

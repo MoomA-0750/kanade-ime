@@ -84,13 +84,13 @@ object ConversionBench {
         val configured = KanadeSettings(context).zenzThreads
         zenz.setThreads(configured)
         return buildString {
-            appendLine(context.getString(R.string.app_bench_eval_header, cases.size, configured))
+            appendLine(context.getString(R.string.app_bench_eval_header, context.resources.getQuantityString(R.plurals.app_bench_cases, cases.size, cases.size), context.resources.getQuantityString(R.plurals.app_bench_threads, configured, configured)))
             appendLine(context.getString(R.string.app_bench_eval_dictionary_only, pct(hits[0]), stat(times[0])))
             appendLine(context.getString(R.string.app_bench_eval_zenz_generate, stat(times[1])))
             appendLine(context.getString(R.string.app_bench_eval_zenz_rerank, pct(hits[1]), stat(times[2])))
             appendLine(context.getString(R.string.app_bench_eval_rerank_and_generate, pct(hits[2]), stat(times[3])))
             appendLine(context.getString(R.string.app_bench_eval_zenz_correct, pct(hits[3]), stat(times[4])))
-            for ((n, l) in threadTimes.entries.map { it.key to it.value }) appendLine(context.getString(R.string.app_bench_eval_threads, n, stat(l)))
+            for ((n, l) in threadTimes.entries.map { it.key to it.value }) appendLine(context.resources.getQuantityString(R.plurals.app_bench_eval_threads, n, n, stat(l)))
         }.also { android.util.Log.i("KanadeBench", it) }
     }
 

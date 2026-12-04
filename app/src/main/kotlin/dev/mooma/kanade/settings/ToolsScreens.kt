@@ -1,8 +1,5 @@
 package dev.mooma.kanade.settings
 
-import android.app.LocaleManager
-import android.os.Build
-import android.os.LocaleList
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,14 +111,14 @@ fun ColumnScope.ToolsScreen() {
         var on by rememberPref({ settings.inputLog }, { settings.inputLog = it })
         SwitchRow(stringResource(R.string.app_tools_input_log_enable), on, { on = it })
         var days by rememberPref({ settings.inputLogDays }, { settings.inputLogDays = it })
-        SliderRow(stringResource(R.string.app_tools_input_log_days), days, 7..365, 1, { days = it }) { context.getString(R.string.app_tools_input_log_days_value, it) }
+        SliderRow(stringResource(R.string.app_tools_input_log_days), days, 7..365, 1, { days = it }) { context.resources.getQuantityString(R.plurals.app_tools_input_log_days_value, it, it) }
         var maxMb by rememberPref({ settings.inputLogMaxMb }, { settings.inputLogMaxMb = it })
         SliderRow(stringResource(R.string.app_tools_input_log_max), maxMb, 10..1000, 10, { maxMb = it }) { context.getString(R.string.app_tools_input_log_max_value, it) }
         var version by remember { mutableIntStateOf(0) }
         val stats = remember(version) { reader.stats() }
         val recent = remember(version) { reader.tail(50).joinToString("\n") }
         Text(
-            stringResource(R.string.app_tools_input_log_stats, stats.first, android.text.format.Formatter.formatShortFileSize(context, stats.second)),
+            stringResource(R.string.app_tools_input_log_stats, context.resources.getQuantityString(R.plurals.app_tools_input_log_days_value, stats.first, stats.first), android.text.format.Formatter.formatShortFileSize(context, stats.second)),
             style = MaterialTheme.typography.bodyMedium,
         )
         var confirm by remember { mutableStateOf(false) }
@@ -192,48 +189,6 @@ fun ColumnScope.UsageScreen() {
                     }
                 }
             }
-        }
-    }
-}
-
-/** 表示言語の選択肢。端末に合わせる（空）・日本語・英語 */
-private enum class AppLanguage(val tags: String) { SYSTEM(""), JAPANESE("ja"), ENGLISH("en") }
-
-/**
- * 表示言語。Android 13 以降はアプリごとの言語（LocaleManager）を切り替える。
- * 端末の設定の「アプリの言語」と同じもので、変えると画面は自動で作り直される
- */
-@Composable
-fun ColumnScope.LanguageScreen() {
-    val context = LocalContext.current
-    Section(stringResource(R.string.app_language_title), stringResource(R.string.app_language_description)) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val manager = context.getSystemService(LocaleManager::class.java)
-            val current = remember {
-                val locales = manager.applicationLocales
-                when {
-                    locales.isEmpty() -> AppLanguage.SYSTEM
-                    locales[0].language == "ja" -> AppLanguage.JAPANESE
-                    locales[0].language == "en" -> AppLanguage.ENGLISH
-                    else -> AppLanguage.SYSTEM
-                }
-            }
-            ConnectedChoices(
-                listOf(
-                    AppLanguage.SYSTEM to stringResource(R.string.app_language_system),
-                    AppLanguage.JAPANESE to stringResource(R.string.app_language_japanese),
-                    AppLanguage.ENGLISH to stringResource(R.string.app_language_english),
-                ),
-                current,
-                { choice ->
-                    if (choice != current) {
-                        manager.applicationLocales =
-                            if (choice == AppLanguage.SYSTEM) LocaleList.getEmptyLocaleList() else LocaleList.forLanguageTags(choice.tags)
-                    }
-                },
-            )
-        } else {
-            Note(stringResource(R.string.app_language_requires_android13))
         }
     }
 }

@@ -28,7 +28,7 @@
     <string name="input_prediction_summary">Shows words that complete what you are typing (きーぼ → キーボード) in the candidate window. Tap one, or choose with Tab and press Enter.</string>
     <string name="input_learning_title">Learn</string>
     <string name="input_learning_summary">Candidates you picked before appear higher next time.</string>
-    <string name="input_clear_learning">Clear learning</string>
+    <string name="input_clear_learning">Reset learning</string>
     <string name="input_clear_learning_message">Deletes all learned candidates. Your user dictionary is kept.</string>
     <string name="input_clear">Clear</string>
     <string name="input_cancel">Cancel</string>

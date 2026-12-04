@@ -76,7 +76,7 @@ fun ColumnScope.BackupScreen() {
                     pending = null
                     runCatching { SettingsBackup.import(context, uri) }
                         .onSuccess {
-                            BackupUi.message = context.getString(R.string.app_backup_imported, it.prefs, it.files)
+                            BackupUi.message = context.getString(R.string.app_backup_imported, context.resources.getQuantityString(R.plurals.app_backup_settings_count, it.prefs, it.prefs), context.resources.getQuantityString(R.plurals.app_backup_files_count, it.files, it.files))
                             // 画面に出している値を読み直す
                             (context as? Activity)?.recreate()
                         }

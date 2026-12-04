@@ -217,7 +217,7 @@ class ClipboardPanelView(
         } else {
             TextView(context).apply {
                 // 機密のコピーは中身を出さない
-                text = if (item.id == SENSITIVE_ID) "••••••••\n" + context.getString(R.string.ime_clipboard_sensitive_hint, item.text?.length ?: 0) else item.text
+                text = if (item.id == SENSITIVE_ID) "••••••••\n" + (item.text?.length ?: 0).let { n -> context.resources.getQuantityString(R.plurals.ime_clipboard_sensitive_hint, n, n) } else item.text
                 setTextColor(palette.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 maxLines = if (item.source != null) 3 else 4

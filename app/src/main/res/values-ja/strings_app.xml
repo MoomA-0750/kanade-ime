@@ -21,8 +21,6 @@
     <string name="app_category_dictionary_summary">読みと語を登録して、変換で優先します</string>
     <string name="app_category_snippets_title">スニペット</string>
     <string name="app_category_snippets_summary">打った瞬間に置き換える文字列</string>
-    <string name="app_category_language_title">表示言語</string>
-    <string name="app_category_language_summary">日本語・英語・端末の言語</string>
     <string name="app_category_backup_title">書き出しと読み込み</string>
     <string name="app_category_backup_summary">設定・辞書・スニペットをファイルに保存して、別の端末に移します</string>
     <string name="app_category_tools_title">テストと記録</string>
@@ -45,12 +43,6 @@
     <string name="app_setup_mic_allow_in_settings">アプリの設定で許可する</string>
 
     <!-- 表示言語 -->
-    <string name="app_language_title">表示言語</string>
-    <string name="app_language_description">Kanade の画面に出す言語を選びます。</string>
-    <string name="app_language_system">端末に合わせる</string>
-    <string name="app_language_japanese">日本語</string>
-    <string name="app_language_english">English</string>
-    <string name="app_language_requires_android13">言語を選べるのは Android 13 以降です。それより前の Android では、端末の言語に合わせます。</string>
 
     <!-- テストと記録 -->
     <string name="app_tools_try_typing">試し打ち</string>
@@ -71,10 +63,9 @@
     <string name="app_tools_input_log_description">どんな入力・変換・切り替えをしたかを、この端末の中だけに軽く残します（Kanade を良くするため）。パスワードや認証コードの欄は除きます。外へは送りません。</string>
     <string name="app_tools_input_log_enable">入力を記録する</string>
     <string name="app_tools_input_log_days">残す期間</string>
-    <string name="app_tools_input_log_days_value">%1$d 日</string>
     <string name="app_tools_input_log_max">大きさの上限</string>
     <string name="app_tools_input_log_max_value">%1$d MB</string>
-    <string name="app_tools_input_log_stats">%1$d 日分のファイル、%2$s</string>
+    <string name="app_tools_input_log_stats">%1$s分のファイル、%2$s</string>
     <string name="app_tools_input_log_recent">最近の行</string>
     <string name="app_tools_input_log_clear_all">すべて削除</string>
     <string name="app_tools_input_log_clear_title">入力の記録をすべて削除しますか？</string>
@@ -91,7 +82,7 @@
     <string name="app_bench_progress">計測中 %1$d/%2$d</string>
     <string name="app_bench_percent">%1$d/%2$d（%3$s%%）</string>
     <string name="app_bench_stat">中央値 %1$sms・95%% %2$sms</string>
-    <string name="app_bench_eval_header">評価セット %1$d件、zenz xsmall、スレッド %2$d</string>
+    <string name="app_bench_eval_header">評価セット %1$s、zenz xsmall、%2$s</string>
     <string name="app_bench_eval_dictionary_only">辞書だけ: %1$s、%2$s</string>
     <string name="app_bench_eval_zenz_generate">zenz 生成: %1$s</string>
     <string name="app_bench_eval_zenz_rerank">zenz 並べ替え: %1$s、%2$s</string>
@@ -109,7 +100,7 @@
     <string name="app_backup_import_button">ファイルから読み込む</string>
     <string name="app_backup_import_confirm_title">設定を読み込みますか？</string>
     <string name="app_backup_import_confirm_text">今の設定・ユーザー辞書・スニペットは、ファイルの中身に置き換わります。元に戻すには、先に今の設定を書き出しておいてください。</string>
-    <string name="app_backup_imported">読み込みました（設定 %1$d 項目、ファイル %2$d 個）。</string>
+    <string name="app_backup_imported">読み込みました（設定 %1$s、ファイル %2$s）。</string>
     <string name="app_backup_import_failed">読み込めませんでした（%1$s）。</string>
     <string name="app_backup_import_confirm">読み込む</string>
     <string name="app_backup_cancel">キャンセル</string>
@@ -118,7 +109,24 @@
     <string name="app_backup_error_newer_version">新しいバージョンの Kanade で書き出したファイルです。Kanade をアップデートしてから読み込んでください</string>
     <string name="app_tools_zenz_threads">推論のスレッド数（zenz）</string>
     <string name="app_bench_eval_zenz_correct">確かめて直す（Zenzai）: %1$s、%2$s</string>
-    <string name="app_bench_eval_threads">並べ替え（%1$d スレッド）: %2$s</string>
     <string name="app_category_spoken_symbols_title">話して入れる記号</string>
     <string name="app_category_spoken_symbols_summary">音声入力で「くてん」→「。」のように記号にする言葉</string>
+    <plurals name="app_tools_input_log_days_value">
+        <item quantity="other">%1$d 日</item>
+    </plurals>
+    <plurals name="app_backup_settings_count">
+        <item quantity="other">%1$d 項目</item>
+    </plurals>
+    <plurals name="app_backup_files_count">
+        <item quantity="other">%1$d 個</item>
+    </plurals>
+    <plurals name="app_bench_eval_threads">
+        <item quantity="other">並べ替え（%1$d スレッド）: %2$s</item>
+    </plurals>
+    <plurals name="app_bench_cases">
+        <item quantity="other">%1$d件</item>
+    </plurals>
+    <plurals name="app_bench_threads">
+        <item quantity="other">スレッド %1$d</item>
+    </plurals>
 </resources>

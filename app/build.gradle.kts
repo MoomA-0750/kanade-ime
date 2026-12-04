@@ -58,8 +58,8 @@ android {
         applicationId = "dev.mooma.kanade"
         minSdk = 29
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.2.2"
+        versionCode = 5
+        versionName = "0.2.3"
         ndk {
             // 既定は実機（Fold 7）の arm64 だけ。to-fu のエミュレータで試すときは -Pkanade.abis=arm64-v8a,x86_64
             abiFilters += kanadeAbis
@@ -85,6 +85,12 @@ android {
     packaging {
         // ネイティブ（特に sherpa-onnx の 24MB）を APK の中で圧縮する。入れるときに展開されるので、APK の受け渡しが軽くなる
         jniLibs.useLegacyPackaging = true
+    }
+
+    lint {
+        // 画面の文言の訳の抜け・差し込みの食い違いは誤りにする（SPEC 1-3）。前からある指摘は baseline に入れ、新しいものだけを見る
+        error += setOf("MissingTranslation", "ExtraTranslation", "MissingQuantity", "StringFormatInvalid", "StringFormatCount", "StringFormatMatches")
+        baseline = file("lint-baseline.xml")
     }
 
     androidResources {

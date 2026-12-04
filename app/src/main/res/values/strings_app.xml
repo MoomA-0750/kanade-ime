@@ -21,8 +21,6 @@
     <string name="app_category_dictionary_summary">Register readings and words to rank them first in conversion</string>
     <string name="app_category_snippets_title">Snippets</string>
     <string name="app_category_snippets_summary">Text replaced the moment you type it</string>
-    <string name="app_category_language_title">Display language</string>
-    <string name="app_category_language_summary">Japanese, English, or the system language</string>
     <string name="app_category_backup_title">Export and import</string>
     <string name="app_category_backup_summary">Save settings, dictionary, and snippets to a file to move them to another device</string>
     <string name="app_category_tools_title">Tests and logs</string>
@@ -45,19 +43,13 @@
     <string name="app_setup_mic_allow_in_settings">Allow in app settings</string>
 
     <!-- Display language -->
-    <string name="app_language_title">Display language</string>
-    <string name="app_language_description">Choose the language Kanade\'s screens use.</string>
-    <string name="app_language_system">Follow system</string>
-    <string name="app_language_japanese">日本語</string>
-    <string name="app_language_english">English</string>
-    <string name="app_language_requires_android13">You can choose a language on Android 13 and later. On earlier versions, Kanade follows the system language.</string>
 
     <!-- Tests and logs -->
     <string name="app_tools_try_typing">Try typing</string>
     <string name="app_tools_try_typing_hint">Try typing here</string>
     <string name="app_tools_conversion_test">Conversion test</string>
     <string name="app_tools_conversion_test_description">Enter a reading in hiragana to see the dictionary and zenz results and how long they take. You can also measure accuracy on the evaluation set (202 sentences).</string>
-    <string name="app_tools_failed">Failed: %1$s</string>
+    <string name="app_tools_failed">Error: %1$s</string>
     <string name="app_tools_reading_example">e.g. きょうはいいてんきですね</string>
     <string name="app_tools_convert">Convert</string>
     <string name="app_tools_run_eval">Measure with evaluation set</string>
@@ -71,10 +63,9 @@
     <string name="app_tools_input_log_description">Keeps a light record on this device of what you typed, converted and switched, to improve Kanade later. Password and one-time-code fields are skipped. Nothing leaves the device.</string>
     <string name="app_tools_input_log_enable">Record input</string>
     <string name="app_tools_input_log_days">Keep for</string>
-    <string name="app_tools_input_log_days_value">%1$d days</string>
     <string name="app_tools_input_log_max">Size limit</string>
     <string name="app_tools_input_log_max_value">%1$d MB</string>
-    <string name="app_tools_input_log_stats">%1$d days of files, %2$s</string>
+    <string name="app_tools_input_log_stats">Files for %1$s, %2$s</string>
     <string name="app_tools_input_log_recent">Recent lines</string>
     <string name="app_tools_input_log_clear_all">Delete everything</string>
     <string name="app_tools_input_log_clear_title">Delete the whole input log?</string>
@@ -91,7 +82,7 @@
     <string name="app_bench_progress">Measuring %1$d/%2$d</string>
     <string name="app_bench_percent">%1$d/%2$d (%3$s%%)</string>
     <string name="app_bench_stat">median %1$sms, 95th percentile %2$sms</string>
-    <string name="app_bench_eval_header">Evaluation set: %1$d cases, zenz xsmall, %2$d threads</string>
+    <string name="app_bench_eval_header">Evaluation set: %1$s, zenz xsmall, %2$s</string>
     <string name="app_bench_eval_dictionary_only">Dictionary only: %1$s, %2$s</string>
     <string name="app_bench_eval_zenz_generate">zenz generation: %1$s</string>
     <string name="app_bench_eval_zenz_rerank">zenz reranking: %1$s, %2$s</string>
@@ -109,7 +100,7 @@
     <string name="app_backup_import_button">Import from file</string>
     <string name="app_backup_import_confirm_title">Import settings?</string>
     <string name="app_backup_import_confirm_text">Your current settings, user dictionary, and snippets will be replaced with the file\'s contents. To be able to go back, export your current settings first.</string>
-    <string name="app_backup_imported">Imported (%1$d settings, %2$d files).</string>
+    <string name="app_backup_imported">Imported %1$s and %2$s.</string>
     <string name="app_backup_import_failed">Couldn\'t import (%1$s).</string>
     <string name="app_backup_import_confirm">Import</string>
     <string name="app_backup_cancel">Cancel</string>
@@ -118,7 +109,30 @@
     <string name="app_backup_error_newer_version">This file was exported by a newer version of Kanade. Update Kanade, then import it</string>
     <string name="app_tools_zenz_threads">Inference threads (zenz)</string>
     <string name="app_bench_eval_zenz_correct">Check and fix (Zenzai): %1$s, %2$s</string>
-    <string name="app_bench_eval_threads">Rerank with %1$d threads: %2$s</string>
     <string name="app_category_spoken_symbols_title">Spoken symbols</string>
     <string name="app_category_spoken_symbols_summary">Words that become symbols in voice input, like くてん → 。</string>
+    <plurals name="app_tools_input_log_days_value">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
+    <plurals name="app_backup_settings_count">
+        <item quantity="one">%1$d setting</item>
+        <item quantity="other">%1$d settings</item>
+    </plurals>
+    <plurals name="app_backup_files_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+    <plurals name="app_bench_eval_threads">
+        <item quantity="one">Rerank with %1$d thread: %2$s</item>
+        <item quantity="other">Rerank with %1$d threads: %2$s</item>
+    </plurals>
+    <plurals name="app_bench_cases">
+        <item quantity="one">%1$d sentence</item>
+        <item quantity="other">%1$d sentences</item>
+    </plurals>
+    <plurals name="app_bench_threads">
+        <item quantity="one">%1$d thread</item>
+        <item quantity="other">%1$d threads</item>
+    </plurals>
 </resources>
