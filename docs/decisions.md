@@ -1193,3 +1193,24 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - 戻し方: Kotlin の `liveLongEnough`・Rust の `long_enough` の条件を外し、golden を録り直す
 
 - 2026-12-03 本人の決定: Fold 7 実機で 0.2.2 を試して問題なし。横画面の分割は「いつも」を選んだときだけでよい（仮決定を確定。既定の「折ったときだけ」は分けない）。
+
+## 2026-12-05 画面の日本語の見直しと日英の両対応（Android）
+- 本人の共通ルール（画面の日本語・日英の両対応）に合わせた。決めた当てはめ方は docs/ui-wording/RULES.md、前後は docs/ui-wording/
+- アプリの中の「表示言語」を外した: ルールが「アプリの中に独自の言語の切り替えは作らない。OS の仕組みに任せる」と決めているため。Android 13 以降は「アプリの言語」で同じことができる。12 以前は端末の言語だけになる（前も 12 以前は選べなかった）
+- 「消す」のボタンを用途で分けた: 表示を空にするだけのもの（キー記録）は「クリア」、保存したものを消すものは「削除」、学習は「リセット」
+- 録音の取り消しは「捨てました」→「キャンセルしました」（Android の標準の言い方。英語も Canceled）
+
+## 2026-12-05 エンジンの文言と表示言語（PC の版のエンジン。Kotlin の desktop・Rust）
+- 表示言語は OS に従い、設定の `ui_language` は互換のため残すが使わない: 本人の共通ルールが「アプリの中に独自の言語の切り替えは作らない。OS の仕組みに任せる」と決めており、Windows・Linux・macOS の設定の画面からも言語の選択を外したため（10-7・11-4・12-4）。エンジンだけが `ui_language` を見ると、画面は日本語・エンジンの表示は英語のような食い違いが起こりうる。キーは前の版の設定ファイル・書き出したファイル（9-3、Android との行き来）を壊さないよう読み書き・書き出し/読み込みに残し、値もそのまま通す（kanade-settings の見本 `testdata/settings` は変えない）。フロントが値を書いてもエンジンは表示に使わない
+- 文言は `resources/strings/engine/en.json`・`ja.json` の一組（英語が基準、キーは英語の意味の名前、差し込みは名前付き、数の入る英語は one/other）。Kotlin と Rust の二つの写しを持つと片方だけ直す食い違いが起こるため、同じファイルを Kotlin はクラスパス（`desktop` の resources に `../resources` を足す）、Rust は新しい crate `kanade-strings` の `include_str!` で読む。gettext・Fluent などの仕組みは、文が 20 余りで両方の言語から同じ形で読める必要があるので入れなかった
+- Rust の OS の言語: `KANADE_LANG`（GUI から起こした Mac のエンジンには LANG が無いことがあるので、入力方式が渡す）→ `LC_ALL`・`LC_MESSAGES`・`LANG` → Windows は `GetUserDefaultUILanguage`（主言語が 0x11 なら日本語）、ほかは英語。Windows で環境変数を先に見るのは、試験で言語を固定できるようにするため
+- 文言の直し（docs/ui-wording/RULES.md に合わせ、Android の ime_voice_* にそろえた）: 止めました→停止しました、取り消しました（録音）→キャンセルしました、声のコマンドの名前 止める→停止・全部消す→すべて削除・次へ→次の欄へ、覚えたものを消しました→学習をリセットしました、知らない頼みごとです→不明なコマンドです、ほか。前後の一覧は docs/ui-wording/engine.md
+- 戻し方: `Ui`（Kotlin）と `kanade_settings::ui` に `ui_language` を見る判定を戻し、`DesktopApp.apply`・`app.rs` の `apply` から呼ぶ。文言は JSON を直して golden（host-voice.jsonl）を録り直す
+
+## 2026-12-05 日英の両対応（Windows・macOS・Linux）
+- Windows の DLL は LoadStringW を使わない: DLL を読み込んだアプリのスレッドの言語で選ばれ、アプリごとに言語がばらつくため。GetUserDefaultUILanguage を見て FindResourceExW で読む
+- 既定（基準）の言語は英語（Windows の DefaultLanguage は en-US、Mac の CFBundleDevelopmentRegion は en、Qt・gettext は英語の原文）。日本語以外の OS で英語に戻すため
+- WinUI の ToggleSwitch の「オン」「オフ」は書かず、OS の既定に任せる
+- macOS は Xcode のプロジェクトが無いので、build-app.sh で `xcrun xcstringstool compile` して en.lproj・ja.lproj を作る。GUI から起こしたエンジンに LANG が無いことがあるので、入力ソースが Locale.preferredLanguages の先頭を KANADE_LANG で渡す
+- Linux の fcitx5 の入力モードの表示は、前は言語に関係なく「ひらがな」「Direct」だった。英語「Hiragana」「English」、日本語「ひらがな」「英字」にした
+- 設定ファイル（settings.properties）に書くコメントは画面ではないので日本語のまま（試験が同じ文を照らしている）
