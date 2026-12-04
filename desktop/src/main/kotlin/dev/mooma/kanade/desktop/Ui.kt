@@ -9,7 +9,14 @@ import java.util.Locale
  * 値は文か、数で形を変える {"one": …, "other": …}（差し込みの count で選ぶ）。差し込みは名前付き（{path} など）
  */
 object Ui {
-    @Volatile var english: Boolean = isEnglishFor(Locale.getDefault(Locale.Category.DISPLAY).language)
+    @Volatile var english: Boolean = isEnglishFor(displayLanguage())
+
+    /**
+     * 表示言語の言語コード。Rust の kanade_strings::display_language と同じく、まず環境変数 KANADE_LANG（Mac の入力ソースが
+     * 画面と同じ言語を入れて渡す）を見て、無ければ JVM の表示ロケール（Windows は OS の表示言語、Linux は LANG など）
+     */
+    fun displayLanguage(env: (String) -> String? = System::getenv, jvm: String = Locale.getDefault(Locale.Category.DISPLAY).language): String =
+        env("KANADE_LANG")?.takeIf { it.isNotBlank() }?.takeWhile { it.isLetter() }?.lowercase() ?: jvm
 
     fun isEnglishFor(displayLanguage: String): Boolean = displayLanguage != "ja"
 

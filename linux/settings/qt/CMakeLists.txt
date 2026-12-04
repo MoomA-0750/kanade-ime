@@ -5,7 +5,7 @@ project(kanade-settings-qt LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 LinguistTools)
+find_package(Qt6 6.5 REQUIRED COMPONENTS Gui Network Qml Quick QuickControls2 OPTIONAL_COMPONENTS LinguistTools)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(XKB REQUIRED IMPORTED_TARGET xkbcommon)
 qt_standard_project_setup(REQUIRES 6.5)
@@ -16,11 +16,16 @@ target_link_libraries(kanade_backend PUBLIC Qt6::Gui Qt6::Network PkgConfig::XKB
 target_include_directories(kanade_backend PUBLIC src)
 # 画面の文言は英語の原文（QML は qsTr、C++ は tr）。日本語の訳を .qm にして :/i18n に埋める（i18n.cpp が OS の言語で入れる）。
 # 訳を足したら i18n/kanade-settings_ja.ts を直し、linux/settings/tests/check-i18n.py で抜けを確かめる
-qt_add_translations(kanade_backend
-  TS_FILES i18n/kanade-settings_ja.ts
-  RESOURCE_PREFIX /i18n
-  LRELEASE_OPTIONS -nounfinished
-)
+# lrelease（Arch は qt6-tools、Fedora は qt6-linguist、Debian・Ubuntu は qt6-l10n-tools）が無ければ訳なし（英語だけ）で組み、警告を出す
+if(Qt6LinguistTools_FOUND)
+  qt_add_translations(kanade_backend
+    TS_FILES i18n/kanade-settings_ja.ts
+    RESOURCE_PREFIX /i18n
+    LRELEASE_OPTIONS -nounfinished
+  )
+else()
+  message(WARNING "Qt6 LinguistTools（lrelease）が無いので、設定の画面の QML 版は日本語の訳なし（英語だけ）で組む")
+endif()
 
 qt_add_executable(kanade-settings-qt src/main.cpp)
 set(QML Main Pal Kasane Icon KButton IconButton PrefPage PrefGroup PrefRow SwitchRow ComboRow KDialog

@@ -46,6 +46,8 @@ cmake -S linux/fcitx5 -B "$CACHE/build-fcitx5" -DCMAKE_BUILD_TYPE=Release -DCMAK
 cmake --build "$CACHE/build-fcitx5" -j"$JOBS" 2>&1 | grep -E "error|Built target" || true
 test -f "$CACHE/build-fcitx5/kanade.so"
 
+python3 linux/settings/tests/check-i18n.py
+
 QT_BUILT=0
 if cmake -S linux/settings/qt -B "$CACHE/build-settings-qt" -DCMAKE_BUILD_TYPE=Release -DKANADE_TESTS=OFF >/dev/null 2>&1; then
   echo "設定の画面の QML 版をビルドする"

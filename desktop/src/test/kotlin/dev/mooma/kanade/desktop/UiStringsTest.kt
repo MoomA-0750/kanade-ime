@@ -37,4 +37,13 @@ class UiStringsTest {
         assertEquals("Exported to /a b", Ui.text(true, "admin.export_done", "path" to "/a b"))
         assertEquals("🎤 聞いています", Ui.text(false, "voice.listening"))
     }
+
+    @Test
+    fun displayLanguageFollowsKanadeLangThenTheJvm() {
+        // Mac の入力ソース・fcitx5 のアドオンは画面と同じ言語を KANADE_LANG で渡す
+        kotlin.test.assertEquals("ja", Ui.displayLanguage(env = { if (it == "KANADE_LANG") "ja" else null }, jvm = "en"))
+        kotlin.test.assertEquals("en", Ui.displayLanguage(env = { if (it == "KANADE_LANG") "en_US.UTF-8" else null }, jvm = "ja"))
+        kotlin.test.assertEquals("ja", Ui.displayLanguage(env = { null }, jvm = "ja"))
+        kotlin.test.assertEquals("fr", Ui.displayLanguage(env = { if (it == "KANADE_LANG") " " else null }, jvm = "fr"))
+    }
 }

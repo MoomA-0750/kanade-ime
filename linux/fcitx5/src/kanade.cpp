@@ -71,7 +71,8 @@ static void registerTranslations() {
     std::string dir = KANADE_LOCALEDIR;
     if (dladdr(reinterpret_cast<void *>(&registerTranslations), &info) && info.dli_fname) {
         const auto local = std::filesystem::path(info.dli_fname).parent_path() / "locale";
-        if (std::filesystem::is_directory(local)) dir = local.string();
+        std::error_code ec;
+        if (std::filesystem::is_directory(local, ec)) dir = local.string();
     }
     fcitx::registerDomain(FCITX_GETTEXT_DOMAIN, dir.c_str());
 }
@@ -387,6 +388,8 @@ private:
                 dup2(null, 0);
                 dup2(null, 1);
                 dup2(null, 2);
+                // エンジンの表示の言語を、このアドオンのメニューと同じ決め方（LANGUAGE も見る）にそろえる
+                setenv("KANADE_LANG", uiJapanese() ? "ja" : "en", 1);
                 execl(path.c_str(), path.c_str(), "serve", static_cast<char *>(nullptr));
                 _exit(127);
             }

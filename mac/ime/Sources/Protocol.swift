@@ -56,7 +56,8 @@ enum Paths {
 /** OS の表示言語の言語コード（ja・en など）。画面の文言は Localizable.xcstrings から OS の言語で引き、エンジンには KANADE_LANG で渡す */
 enum L {
     static var language: String {
-        Locale(identifier: Locale.preferredLanguages.first ?? "en").language.languageCode?.identifier ?? "en"
+        // 画面の文言と同じ決め方（入っている en・ja のうち、好みの言語の並びで先に来る方）にそろえる
+        Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0).language.languageCode?.identifier ?? "en" } ?? "en"
     }
 }
 
