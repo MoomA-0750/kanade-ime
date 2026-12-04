@@ -10,7 +10,9 @@
 - appshelf: Android 0.2.4（build 6、文節で折り返す。0.2.3 build 5 も載っている）、Windows 0.2.3（build 202612050214。レビューの直しの前に組んだが Windows の動きは同じ）、macOS 2026.12.05.0323（レビューの直し込み、Developer ID 署名・公証なし）。Android は claude-lab のエミュレーター（Android 36）でアプリの言語 ja/en の設定の画面を撮って見た
 - 確かめていないこと: 日本語の表示言語の Windows での表示（本人の画面。確認一覧）、本物の fcitx5・GNOME の上、Mac の実際の窓、Linux 版の配布物（cramgent が offline のまま）
 - 注意: claude-lab の job は git で無視される道（.cache・app/build）を VM へ送らず、追跡している道へは受け取らない。手順は命令に直に書き、受け取りは app/build/ の下へ。/tmp の scratchpad は 01:36 に丸ごと消えたことがある（残すものはリポジトリへ）
-- push はしない（夜間モード）。未 push は origin/main..HEAD
+- push はしない（本人の指示で夜間モードの間は止める）。未 push は origin/main..HEAD（2026-12-05 06:16 で 32 commit）。Vault の Kanade のノートの 2 commit（77c3666・4b9033f）も同じ理由で未 push
+- 次のセッションが最初にやること: (1) 朝の確認一覧（phase-board の check）の本人の返事を見る。push の了承が出たら kanade-ime と Vault を push、mac の公証の了承が出たら `KANADE_NOTARY_PROFILE=kanade scripts/mac.sh build mac` → appshelf。(2) cramgent が tailscale に戻ったら Linux 版を `scripts/linux.sh build cramgent` → `fetch` → appshelf（lrelease・msgfmt が要る。docs/LINUX-USAGE.md）。(3) 言語の決め方の返事が (b) なら Linux の i18n.cpp・kanade-settings-gtk.py・fcitx5 の uiJapanese を並びを順に見る形へ
+- 裏で動かしている作業は無い。作業用のスクリプト・ログは .cache/ui/（git の外。lab-retry.sh は claude-lab のロック・枠の空き待ちで入り直す）
 - 画面の点検で見つかった Android の日本語の語の途中の折り返しは、設定の画面の文字の型に LineBreak（Paragraph・wordBreak = Phrase）を付けて直した（69ef55e）。撮った画面は app/build/shots/（git の外）
 - change-reviewer（2464182..HEAD）: 「少し直してから push」。直した: Qt の LinguistTools を任意に・Kotlin のエンジンも KANADE_LANG を見る・Mac/fcitx5 が画面と同じ言語を渡す・build.sh で check-i18n・Windows の検査で差し込みも見る（5043403・cbc5cf7）。残した: 言語の決め方を「一番目の言語」にそろえるか（朝の確認一覧）、mac の check-strings は %@ と %lld の取り違えを見ない、差し込みを順に置き換えるので値に {name} があると二重に置き換わる（今は実害なし）
 
