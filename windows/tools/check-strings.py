@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Windows 版の画面の文字の鍵の抜けを確かめる（英語と日本語）。scripts/win.sh の settings・tsf・package が組み立ての前に走らせる。
 
-- 設定の画面: Strings/en-US と ja-JP の Resources.resw の鍵が同じ。XAML の x:Uid とコードの Res.Get/Format の鍵が resw にある
+- 設定の画面: Strings/en-US と ja-JP の Resources.resw の鍵と差し込み（{0} など）が同じ。XAML の x:Uid とコードの Res.Get/Format の鍵が resw にある
 - TSF の DLL: kanade_tsf.rc の英語と日本語の STRINGTABLE に、src/resource.h の IDS_ がすべてある
 - インストーラー: en-US と ja-JP の Installer.psd1 の鍵が同じ。install.ps1・uninstall.ps1 の $S.<鍵> が psd1 にある
 抜けがあれば理由を出して 1 で終わる
@@ -27,6 +27,14 @@ settings = ROOT / "settings"
 resw = {lang: {d.get("name") for d in ET.parse(settings / "Strings" / lang / "Resources.resw").getroot().iter("data")}
         for lang in ("en-US", "ja-JP")}
 check_same("Resources.resw", "en-US", resw["en-US"], "ja-JP", resw["ja-JP"])
+# 差し込み（{0} など）が en-US と ja-JP で同じか
+PH = re.compile(r"\{\d+\}")
+resw_text = {lang: {d.get("name"): (d.findtext("value") or "") for d in ET.parse(settings / "Strings" / lang / "Resources.resw").getroot().iter("data")}
+             for lang in ("en-US", "ja-JP")}
+for key, en_text in resw_text["en-US"].items():
+    ja_text = resw_text["ja-JP"].get(key)
+    if ja_text is not None and sorted(set(PH.findall(en_text))) != sorted(set(PH.findall(ja_text))):
+        errors.append(f"Resources.resw: {key} の差し込みが違う（en-US {sorted(set(PH.findall(en_text)))}・ja-JP {sorted(set(PH.findall(ja_text)))}）")
 uids = {k.split(".")[0] for k in resw["en-US"] if "." in k}
 for xaml in sorted(settings.rglob("*.xaml")):
     if "bin" in xaml.parts or "obj" in xaml.parts:
@@ -72,6 +80,12 @@ installer = ROOT / "installer"
 psd1 = {lang: set(re.findall(r"^\s*(\w+)\s*=", (installer / lang / "Installer.psd1").read_text(encoding="utf-8-sig"), re.M))
         for lang in ("en-US", "ja-JP")}
 check_same("Installer.psd1", "en-US", psd1["en-US"], "ja-JP", psd1["ja-JP"])
+psd1_text = {lang: dict(re.findall(r"^\s*(\w+)\s*=\s*(.*)$", (installer / lang / "Installer.psd1").read_text(encoding="utf-8-sig"), re.M))
+             for lang in ("en-US", "ja-JP")}
+for key, en_text in psd1_text["en-US"].items():
+    ja_text = psd1_text["ja-JP"].get(key)
+    if ja_text is not None and sorted(set(PH.findall(en_text))) != sorted(set(PH.findall(ja_text))):
+        errors.append(f"Installer.psd1: {key} の差し込みが違う")
 for ps1 in ("install.ps1", "uninstall.ps1"):
     for key in re.findall(r"\$S\.(\w+)", (installer / ps1).read_text(encoding="utf-8-sig")):
         if key not in psd1["en-US"]:
