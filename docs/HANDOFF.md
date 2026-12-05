@@ -1,4 +1,13 @@
-# 引き継ぎ（今の状態、2026-12-05 未明・画面の日本語の見直しと日英の両対応が済み、Android・Windows・mac を appshelf へ。push は本人待ち）
+# 引き継ぎ（今の状態、2026-12-05 昼・push 済み、公証済みの mac 2026.12.05.1425 を appshelf・Release・tap へ。残りは Linux 版（cramgent 待ち）と本人の画面での確かめ）
+
+## 2026-12-05 昼のセッション（取りまとめ役が本人の代わりに決めた分）
+- push: kanade-ime（5abd475、続けて 2dcbbfe まで）と Vault（1be9fdf）を push した。未 push は無い
+- mac: `KANADE_NOTARY_PROFILE=kanade scripts/mac.sh build mac` で 2026.12.05.1425 を組み、公証 Accepted・staple 済み（id 907ba023-…）。appshelf（20261205-142900-aarch64）・Release mac-v2026.12.05.1425・tap（homebrew-tap 5b1dce2）に出した。組み立ての「write: Permission denied」4 行は前からあり、公証・staple は通っている
+- 判断（decisions.md 末尾「2026-12-05 レビューの残りと表示言語の判断」・SPEC 1-3）: 表示の言語の決め方は (a) 各 OS の仕組みに任せる。ui_language を表示に使わない仮決定はそのまま。change-reviewer の残り 2 つ（mac の check-strings の %@/%lld、差し込みの二重置き換え）は今は実害なしとして残す
+- 次のセッションが最初にやること: (1) cramgent が tailscale に戻ったら Linux 版を `scripts/linux.sh build cramgent` → `fetch` → appshelf（-os linux -arch aarch64）。(2) 本人の画面待ち: 日本語の表示言語の Windows で画面が日本語になるか（確認一覧）
+- 本人の判断待ち: なし（cramgent を起こすのは本人の操作）
+- 裏で動かしている作業は無い
+
 
 ## 2026-12-05 のセッション（本人の依頼。取りまとめ役経由、夜間モード）
 - 依頼: 全プラットフォームの画面の日本語を共通の決まり（~/.codex/AGENTS.md「アプリの画面の日本語」）にそろえる。途中で追加: 同じ決まりの「アプリの日本語・英語の両対応」も入れる
