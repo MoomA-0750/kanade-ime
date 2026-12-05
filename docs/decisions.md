@@ -1214,3 +1214,8 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - macOS は Xcode のプロジェクトが無いので、build-app.sh で `xcrun xcstringstool compile` して en.lproj・ja.lproj を作る。GUI から起こしたエンジンに LANG が無いことがあるので、入力ソースが Locale.preferredLanguages の先頭を KANADE_LANG で渡す
 - Linux の fcitx5 の入力モードの表示は、前は言語に関係なく「ひらがな」「Direct」だった。英語「Hiragana」「English」、日本語「ひらがな」「英字」にした
 - 設定ファイル（settings.properties）に書くコメントは画面ではないので日本語のまま（試験が同じ文を照らしている）
+
+## 2026-12-05 レビューの残りと表示言語の判断（取りまとめ役が本人の代わりに推す案で決めた）
+- 表示の言語の決め方は (a) 各 OS の仕組みに任せる、に決めた（(b) Linux も並びを順に見る、はとらない）。理由: 共通の決まり（~/.codex/AGENTS.md）は「アプリごとの言語は OS の仕組みに任せる」で、Linux の一番先だけを見る動きは gettext・Qt の標準の動き。差が出るのは一番先が日本語でも英語でもない並びのときだけ。戻すなら linux の i18n.cpp・kanade-settings-gtk.py・fcitx5 の uiJapanese を並びを順に見る形へ。SPEC 1-3
+- 設定 `ui_language` を表示に使わない仮決定はそのまま（形式には残す）。共通の決まりの「アプリの中に独自の言語の切り替えは作らない」どおり
+- change-reviewer の残り 2 つはそのまま残す: mac の check-strings が %@ と %lld の取り違えを見ないこと（Swift の型チェックと en/ja を同じ鍵から作る形で実害が出にくい）、差し込みを順に置き換えるので値に {name} があると二重に置き換わること（今の文言の値に波括弧が入る所は無い）。文言を足すときに当たったら直す
