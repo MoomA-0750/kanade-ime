@@ -1,4 +1,11 @@
-# 引き継ぎ（今の状態、2026-12-05 昼・push 済み、公証済みの mac 2026.12.05.1425 を appshelf・Release・tap へ。残りは Linux 版（cramgent 待ち）と本人の画面での確かめ）
+# 引き継ぎ（今の状態、2026-12-06 夜・Linux 版を cramgent で組み appshelf へ。残りは本人の画面での確かめ）
+
+## 2026-12-06 夜のセッション
+- cramgent（cramshell-agentic）が tailscale に戻り ssh もつながった。`scripts/linux.sh build cramgent`（lrelease・msgfmt あり。QML 版・GTK 版・fcitx5 の訳の鍵の検査 ok）→ `fetch` → `appshelf publish -app kanade -os linux -arch aarch64 -version 2026.12.06.2347 -quiet dist/Kanade-linux-aarch64.tar.gz`（id 20261206-234722-aarch64）。配布物は 89MB
+- 確かめていないこと: cramgent での install と fcitx5 での実際の表示（日本語・英語）。`scripts/linux.sh install cramgent --voice --add-im` は cramgent の今の設定を変えるので本人の了承待ち
+- push はしない（温めるだけ）
+- 次: (1) 本人の画面待ち: 日本語の Windows の表示・cramgent への install。裏で動かす作業は無い
+
 
 ## 2026-12-05 昼のセッション（取りまとめ役が本人の代わりに決めた分）
 - push: kanade-ime（5abd475、続けて 2dcbbfe まで）と Vault（1be9fdf）を push した。未 push は無い
