@@ -355,7 +355,8 @@ bool TextService::ProcessKey(ITfContext* context, const std::vector<std::string>
     DWORD timeout = kTimeoutMs;
     const bool space = fields[1] == std::to_string(VK_SPACE) && fields[3] == "0" && japanese_;
     const bool convert = fields[1] == std::to_string(VK_CONVERT) || fields[1] == std::to_string(VK_KANA);
-    if (down && fields[4] == "0" && !composition_ && context && (space || convert) && fieldSent_.rfind("secret", 0) != 0) {
+    if (down && fields[4] == "0" && !composition_ && context && (space || convert) &&
+        !fieldSent_.empty() && fieldSent_.rfind("secret", 0) != 0) {  // 欄の種類が分かるまでは送らない
         std::wstring selected = SelectedText(context);
         if (!selected.empty()) {
             sending.push_back(ToUtf8(selected));

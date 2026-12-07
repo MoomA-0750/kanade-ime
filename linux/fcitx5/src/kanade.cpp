@@ -508,10 +508,22 @@ private:
             timeouts_ = 0;
             bool mine = id == waiting_;
             bool late = late_.erase(id) > 0;
+            if (mine && id == dropId_) dropFirstCommit(commands);
             if (id == 0 || mine || late) {
                 if (auto *ic = current_.get()) apply(ic, commands);
             }
             if (mine) answered_ = f[2] == "1";
+        }
+    }
+
+    // アプリが自分で確定した入力中の文字の分（commitall の返事の最初の確定）だけを、入力中の文字を消すだけにする。
+    // 同じ返事で続く、待たせていた音声の文などは書く
+    static void dropFirstCommit(std::vector<Fields> &commands) {
+        for (auto &c : commands) {
+            if (c[0] == "commit") {
+                c = {"compose", ""};
+                return;
+            }
         }
     }
 
@@ -524,7 +536,7 @@ private:
                 setPreedit(ic, c);
             } else if (type == "commit" && c.size() >= 2) {
                 setPreedit(ic, {"compose", ""});
-                if (!dropCommit_) ic->commitString(c[1]);
+                ic->commitString(c[1]);
             } else if (type == "mode" && c.size() >= 2) {
                 bool on = c[1] == "1";
                 if (on != japanese_) {
@@ -713,7 +725,7 @@ private:
         size_t length = fcitx::utf8::length(text);
         size_t from = std::min<size_t>(std::min(st.cursor(), st.anchor()), length);
         size_t to = std::min<size_t>(std::max(st.cursor(), st.anchor()), length);
-        if (from == to || to - from > CONTEXT) return {};
+        if (from == to || to - from > MAX_RECONVERT) return {};
         size_t fromByte = fcitx::utf8::ncharByteLength(text.begin(), from);
         size_t toByte = fcitx::utf8::ncharByteLength(text.begin(), to);
         std::string selected = text.substr(fromByte, toByte - fromByte);
@@ -741,18 +753,18 @@ private:
     // エンジンの入力中を終わらせるだけで、書かない（二重になる）
     void endComposition(fcitx::InputContext *ic, bool leftByApp) {
         auto flags = ic->capabilityFlags();
-        dropCommit_ = leftByApp && flags.test(fcitx::CapabilityFlag::ClientUnfocusCommit) && flags.test(fcitx::CapabilityFlag::Preedit);
-        commitAll(ic);
-        dropCommit_ = false;
+        commitAll(ic, leftByApp && flags.test(fcitx::CapabilityFlag::ClientUnfocusCommit) && flags.test(fcitx::CapabilityFlag::Preedit));
     }
 
-    void commitAll(fcitx::InputContext *ic) {
+    void commitAll(fcitx::InputContext *ic, bool committedByApp = false) {
         if (!composing_ || !connected()) return;
         auto ref = ic->watch();
         current_ = ref;
         int id = nextId_++;
         send({"commitall", std::to_string(id)});
+        if (committedByApp) dropId_ = id;
         waitFor(id);
+        dropId_ = -1;
         composing_ = false;
     }
 
@@ -775,6 +787,8 @@ private:
 
     static constexpr int PAGE = 9;
     static constexpr size_t CONTEXT = 64;
+    // 再変換できる長さ（エンジンの MAX_CONTEXT と同じ）
+    static constexpr size_t MAX_RECONVERT = 40;
 
     fcitx::Instance *instance_;
     int fd_ = -1;
@@ -790,7 +804,7 @@ private:
     int timeouts_ = 0;
     std::optional<bool> answered_;
     bool composing_ = false;
-    bool dropCommit_ = false;
+    int dropId_ = -1;
     bool japanese_ = true;
     bool wantJapanese_ = false;
     std::string lastField_;

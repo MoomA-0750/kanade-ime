@@ -63,6 +63,8 @@ if [ "${KANADE_RECONV:-0}" = 1 ]; then
   echo "== 選んだ文字の再変換（GTK3 の入力欄）"
   sleep 3   # 逆引きの辞書を裏で読む
   GTK_IM_MODULE=fcitx python3 "$T/reconv_gtk.py" 2>"$OUT/gtk.err"; r3=$?
+  echo "== 同じく Qt の入力欄"
+  QT_IM_MODULE=fcitx QT_QPA_PLATFORM=xcb python3 "$T/reconv_qt.py" 2>"$OUT/qt.err" || r3=1
   pkill -TERM -f kanade-engine/lib 2>/dev/null; pkill -TERM -f /tmp/engine/lib 2>/dev/null
   kill $FPID 2>/dev/null; wait $FPID 2>/dev/null
   find /tmp/home -name 'engine.log' -exec cp {} "$OUT/" \; 2>/dev/null
