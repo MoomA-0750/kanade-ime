@@ -26,7 +26,8 @@ import kotlin.math.min
 /**
  * クリップボードのパネル。上のタブで「すべて」（ピン留めしたものと最近コピーしたもの）と各グループを切り替える。
  * 押すと貼り付け、長押しでメニュー（ピン留め・外す、文字なら編集、画像なら切り抜き、グループ、削除）。切り抜きはパネルの中で行い、新しい項目として足す。
- * 文字の編集・追加とグループの名前は、キーボードで打てるよう別の画面（[ClipboardEditActivity]・[ClipboardGroupsActivity]）で行う。カードの下にはコピー元のアプリの名前を出す
+ * 新しいグループの名前は、キーボードの上の欄（[GroupNameView]）で入れる。
+ * 文字の編集・追加と、グループの名前の変更・並べ替え・削除は別の画面（[ClipboardEditActivity]・[ClipboardGroupsActivity]）で行う。カードの下にはコピー元のアプリの名前を出す
  */
 @SuppressLint("ViewConstructor")
 class ClipboardPanelView(
@@ -39,8 +40,10 @@ class ClipboardPanelView(
     private val onEdit: (ClipboardHistory.Item) -> Unit = {},
     /** 手で追加する（引数は入れるグループ） */
     private val onCompose: (String?) -> Unit = {},
-    /** グループの画面を開く（引数は、作ったグループに入れる項目） */
-    private val onManageGroups: (String?) -> Unit = {},
+    /** グループの画面（名前の変更・並べ替え・削除）を開く */
+    private val onManageGroups: () -> Unit = {},
+    /** 新しいグループの名前を入れる欄を出す（引数は、作ったグループに入れる項目） */
+    private val onNewGroup: (String?) -> Unit = {},
 ) : FrameLayout(context) {
     private fun appLabel(packageName: String): String? = history.appLabel(packageName)
 
@@ -137,6 +140,39 @@ class ClipboardPanelView(
         updateSelection()
     }
 
+    /** グループを作る。[itemId] があれば入れる。なければ、作ったグループのタブを出す */
+    fun createGroup(name: String, itemId: String?) {
+        val group = history.createGroup(name)
+        if (itemId != null) history.assignGroup(itemId, group.id) else groupId = group.id
+        refresh()
+    }
+
+    private var popup: View? = null
+
+    /** 欄を一覧の上に重ねて出す（物理キーボードの重ねる窓で使う）。外を触ると [onDismiss] */
+    fun showPopup(content: View, onDismiss: () -> Unit) {
+        hidePopup()
+        val shade = FrameLayout(context).apply {
+            setBackgroundColor(0x66000000)
+            isClickable = true
+            setOnClickListener { onDismiss() }
+        }
+        content.visibility = VISIBLE
+        content.background = GradientDrawable().apply {
+            cornerRadius = dp(28).toFloat()
+            setColor(palette.background)
+        }
+        shade.addView(content, LayoutParams(dp(360).coerceAtMost((contentWidth ?: resources.displayMetrics.widthPixels) - dp(16)), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        addView(shade, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        popup = shade
+    }
+
+    fun hidePopup() {
+        (popup as? FrameLayout)?.removeAllViews()
+        popup?.let { removeView(it) }
+        popup = null
+    }
+
     /** 隣のタブへ（物理キーボードの Ctrl+Tab） */
     fun switchGroup(delta: Int) {
         groupId = ClipboardGroups.nextTab(groups, groupId, delta)
@@ -179,10 +215,10 @@ class ClipboardPanelView(
         for (g in groups) {
             val on = g.id == groupId
             val view = chip(g.name, on) { groupId = g.id; refresh() }
-            view.setOnLongClickListener { onManageGroups(null); true }
+            view.setOnLongClickListener { onManageGroups(); true }
             if (on) current = view
         }
-        chip(context.getString(R.string.ime_clipboard_new_group_tab), false) { onManageGroups(null) }
+        chip(context.getString(R.string.ime_clipboard_new_group_tab), false) { onNewGroup(null) }
         // 選んでいるタブが見える位置へ
         current?.let { v -> tabScroll.post { tabScroll.requestChildRectangleOnScreen(tabs, android.graphics.Rect(v.left, 0, v.right, v.height), true) } }
     }
@@ -362,7 +398,7 @@ class ClipboardPanelView(
         val current = ClipboardGroups.groupOf(groups, item.id)?.id
         sheet(buildList {
             for (g in groups) add((if (g.id == current) "✓ " + g.name else g.name) to { history.assignGroup(item.id, g.id); refresh() })
-            add(context.getString(R.string.ime_clipboard_new_group) to { onManageGroups(item.id) })
+            add(context.getString(R.string.ime_clipboard_new_group) to { onNewGroup(item.id) })
         })
     }
 

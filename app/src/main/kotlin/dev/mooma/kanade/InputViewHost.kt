@@ -13,6 +13,7 @@ import android.widget.LinearLayout
  * - キーボード: キーボードだけ
  * - 絵文字・クリップボード: パネルだけ（キーボードと同じ高さ）
  * - 絵文字の検索: パネル（検索の欄と結果の1行）＋キーボード
+ * - グループの名前: 名前の欄（[GroupNameView]）＋キーボード
  */
 @SuppressLint("ViewConstructor")
 class InputViewHost(
@@ -21,8 +22,9 @@ class InputViewHost(
     private val flick: FlickKeyboardView,
     val emoji: EmojiPanelView,
     val clipboard: View,
+    private val groupName: View,
 ) : LinearLayout(context) {
-    enum class Mode { KEYBOARD, EMOJI, EMOJI_SEARCH, CLIPBOARD }
+    enum class Mode { KEYBOARD, EMOJI, EMOJI_SEARCH, CLIPBOARD, GROUP_NAME }
 
     var mode = Mode.KEYBOARD
         private set
@@ -49,6 +51,7 @@ class InputViewHost(
         panels.setBackgroundColor(KeyboardPalette.of(context).background)
         panels.addView(emoji, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         panels.addView(clipboard, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        panels.addView(groupName, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         keyboards.addView(qwerty)
         keyboards.addView(flick)
         addView(panels, LayoutParams(LayoutParams.MATCH_PARENT, 0))
@@ -65,6 +68,7 @@ class InputViewHost(
         mode = next
         qwerty.visibility = if (flickLayout) GONE else VISIBLE
         flick.visibility = if (flickLayout) VISIBLE else GONE
+        groupName.visibility = if (next == Mode.GROUP_NAME) VISIBLE else GONE
         when (next) {
             Mode.KEYBOARD -> {
                 panels.visibility = GONE
@@ -78,8 +82,8 @@ class InputViewHost(
                 panels.layoutParams = panels.layoutParams.apply { height = lastKeyboardHeight.takeIf { it > 0 } ?: LayoutParams.WRAP_CONTENT }
                 keyboards.visibility = GONE
             }
-            Mode.EMOJI_SEARCH -> {
-                emoji.visibility = VISIBLE
+            Mode.EMOJI_SEARCH, Mode.GROUP_NAME -> {
+                emoji.visibility = if (next == Mode.EMOJI_SEARCH) VISIBLE else GONE
                 clipboard.visibility = GONE
                 panels.visibility = VISIBLE
                 panels.setPadding(0, 0, 0, 0)

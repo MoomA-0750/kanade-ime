@@ -83,8 +83,9 @@
     <string name="ime_clipboard_group_none">None</string>
     <string name="ime_clipboard_groups_title">Clipboard groups</string>
     <string name="ime_clipboard_groups_empty">No groups yet.</string>
-    <string name="ime_clipboard_group_name">New group name</string>
+    <string name="ime_clipboard_group_name">Group name</string>
     <string name="ime_clipboard_create">Create</string>
+    <string name="ime_clipboard_new_group_title">New group</string>
     <string name="ime_clipboard_close">Close</string>
     <string name="ime_clipboard_group_up">Move up</string>
     <string name="ime_clipboard_group_down">Move down</string>

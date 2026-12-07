@@ -43,16 +43,14 @@ import dev.mooma.kanade.settings.KanadeTheme
 import kasane.KasaneSpace
 
 /**
- * クリップボードのグループを作る・名前を変える・並べ替える・削除する画面。
- * パネルの「＋グループ」から開いたときは作るだけでよく、長押しの「新しいグループ」から開いたとき（[intent] に項目の id）は、
- * 作ったグループにその項目を入れて閉じる
+ * クリップボードのグループの名前を変える・並べ替える・削除する画面（パネルのグループのタブの長押しで開く。ここからも作れる）。
+ * パネルからの作成は、画面を移らずキーボードの上の欄で行う（[GroupNameView]）
  */
 class ClipboardGroupsActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3ExpressiveApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val itemId = intent.getStringExtra(EXTRA_ITEM)
         val history = ClipboardHistory(this)
         setContent {
             KanadeTheme {
@@ -96,14 +94,9 @@ class ClipboardGroupsActivity : ComponentActivity() {
                             )
                             Button(
                                 onClick = {
-                                    val group = history.createGroup(name.trim())
+                                    history.createGroup(name.trim())
                                     name = ""
-                                    if (itemId != null) {
-                                        history.assignGroup(itemId, group.id)
-                                        finish()
-                                    } else {
-                                        reload()
-                                    }
+                                    reload()
                                 },
                                 shapes = ButtonDefaults.shapes(),
                                 enabled = name.isNotBlank(),
@@ -160,10 +153,7 @@ class ClipboardGroupsActivity : ComponentActivity() {
     }
 
     companion object {
-        private const val EXTRA_ITEM = "item"
-
-        fun intent(context: Context, itemId: String?): Intent = Intent(context, ClipboardGroupsActivity::class.java)
-            .putExtra(EXTRA_ITEM, itemId)
+        fun intent(context: Context): Intent = Intent(context, ClipboardGroupsActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     }
 }

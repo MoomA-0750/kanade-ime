@@ -240,7 +240,7 @@ A history of text and images you've copied. Tap an item to paste it; long-press 
 - The bottom-left corner of each card shows the app it was copied from. Android doesn't tell keyboards where a copy came from, so this is the app the keyboard was connected to when you copied. If you copy in an app where you never opened the keyboard, it may show the previous app instead
 - "Edit" opens an editing screen where you can type normally. "Save" updates the item and returns you to the app you were in
 - Up to the 30 newest unpinned items are kept. Items older than "Keep items for" in settings (no limit, 1 hour, 1 day, 1 week, or 30 days) are deleted automatically. Pinned items are kept
-- Use "+ Group" at the top to make groups for things you use often. Long-press an item and choose "Add to group" (this also pins it). An item can be in one group. Long-press a tab to rename, reorder, or delete groups; items in a deleted group stay pinned
+- Use "+ Group" at the top to make groups for things you use often. Long-press an item and choose "Add to group" (this also pins it). An item can be in one group. You type the name in a field above the keyboard without leaving the app (Enter or "Create" creates the group; Esc or "Cancel" dismisses it). Long-press a tab to rename, reorder, or delete groups; items in a deleted group stay pinned
 - Tap + at the top to write and add text yourself (it goes into the open group). "Add photo" adds a photo from your device
 - From another app, share text or images and choose "Add to Kanade clipboard"
 - On a physical keyboard, Ctrl+Tab and Ctrl+Shift+Tab switch groups

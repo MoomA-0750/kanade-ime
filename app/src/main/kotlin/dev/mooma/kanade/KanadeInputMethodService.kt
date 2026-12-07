@@ -267,7 +267,7 @@ class KanadeInputMethodService : InputMethodService() {
         flickView = flick
         keyboard.hinge = hinge
         flick.hinge = hinge
-        val h = InputViewHost(this, keyboard, flick, panel, createClipboardView())
+        val h = InputViewHost(this, keyboard, flick, panel, createClipboardView(), createGroupNameView(this))
         host = h
         h.flickLayout = settings.softKeyboardLayout == "FLICK"
         keyboard.glideLayout = settings.softKeyboardLayout == "GLIDE"
@@ -314,24 +314,21 @@ class KanadeInputMethodService : InputMethodService() {
         override fun text(s: String) = withSource(if (settings.softKeyboardLayout == "FLICK") "flick" else "soft") {
             for (c in s) {
                 if (handle(KeyInput.Text(c))) continue
-                // 直接入力（英字・数字）では IME が使わないので、そのまま入れる（絵文字の検索中は検索へ）
-                if (emojiSearching) emojiPanel?.typeSearch(c) else currentInputConnection?.commitText(c.toString(), 1)
+                // 直接入力（英字・数字）では IME が使わないので、そのまま入れる（画面の中の欄に入れている間はそこへ）
+                inline?.type(c) ?: currentInputConnection?.commitText(c.toString(), 1)
             }
         }
 
         override fun replaceLast(s: String) {
             // 入力中なら読みの中で置き換える（消してから打つと、入力中の文字が一瞬空になってアプリとずれる）
             if (engine.isComposing && handle(KeyInput.ReplaceLast(s))) return
-            when {
-                emojiSearching -> emojiPanel?.backspaceSearch()
-                else -> currentInputConnection?.deleteSurroundingTextInCodePoints(1, 0)
-            }
+            inline?.backspace() ?: currentInputConnection?.deleteSurroundingTextInCodePoints(1, 0)
             text(s)
         }
 
         override fun lastChar(): Char? = when {
             engine.isComposing -> engine.lastTypedChar
-            emojiSearching -> null
+            inline != null -> null
             else -> currentInputConnection?.getTextBeforeCursor(1, 0)?.lastOrNull()
         }
 
@@ -383,6 +380,7 @@ class KanadeInputMethodService : InputMethodService() {
             onEdit = ::editClip,
             onCompose = ::composeClip,
             onManageGroups = ::manageClipGroups,
+            onNewGroup = ::startGroupName,
         )
             .also { clipboardPanel = it }
 
@@ -464,10 +462,11 @@ class KanadeInputMethodService : InputMethodService() {
                     closeClipOverlay()
                     composeClip(group)
                 },
-                onManageGroups = { item ->
+                onManageGroups = {
                     closeClipOverlay()
-                    manageClipGroups(item)
+                    manageClipGroups()
                 },
+                onNewGroup = ::startOverlayGroupName,
             )
             ClipboardOverlay(ctx, anchor, panel, settings).also { clipOverlay = it }
         }
@@ -476,6 +475,7 @@ class KanadeInputMethodService : InputMethodService() {
     }
 
     private fun closeClipOverlay() {
+        if (naming?.overlay == true) endGroupName()
         clipOverlay?.hide()
     }
 
@@ -524,12 +524,102 @@ class KanadeInputMethodService : InputMethodService() {
         startActivity(ClipboardEditActivity.newIntent(this, groupId))
     }
 
-    private fun manageClipGroups(itemId: String?) {
+    private fun manageClipGroups() {
         hideEmojiPanel()
-        startActivity(ClipboardGroupsActivity.intent(this, itemId))
+        startActivity(ClipboardGroupsActivity.intent(this))
+    }
+
+    /** 新しいグループの名前を入れている間の状態。[overlay] は物理キーボードの重ねる窓に出しているか */
+    private class Naming(val view: GroupNameView, val panel: ClipboardPanelView, val itemId: String?, val overlay: Boolean)
+
+    private var naming: Naming? = null
+
+    /** 画面キーボードの入れ物の中の名前の欄 */
+    private var softGroupName: GroupNameView? = null
+
+    private fun createGroupNameView(context: android.content.Context): GroupNameView =
+        GroupNameView(context, onCreate = ::submitGroupName, onCancel = ::endGroupName, onCandidate = ::onCandidateTapped)
+            .also { if (context === this) softGroupName = it }
+
+    /** 画面キーボードのとき: パネルをたたんで、名前の欄とキーボードを出す */
+    private fun startGroupName(itemId: String?) {
+        val view = softGroupName ?: return
+        val panel = clipboardPanel ?: return
+        beginGroupName(Naming(view, panel, itemId, overlay = false))
+        host?.show(InputViewHost.Mode.GROUP_NAME)
+    }
+
+    /** 物理キーボードのとき: 重ねる窓のパネルの上に名前の欄を出す。キーは IME に届いたままなので、欄へ回す */
+    private fun startOverlayGroupName(itemId: String?) {
+        val o = clipOverlay ?: return
+        val view = createGroupNameView(window?.window?.context ?: this)
+        beginGroupName(Naming(view, o.panel, itemId, overlay = true))
+        o.panel.showPopup(view, ::endGroupName)
+        o.ensureHeight(GROUP_NAME_HEIGHT_DP)
+    }
+
+    private fun beginGroupName(next: Naming) {
+        endGroupName()
+        // 録音した文はアプリに入るので、名前を入れる前に止める
+        if (VoiceInput.isRecording || continuous) cancelVoice()
+        apply(engine.commitAll())
+        engine.reset()
+        hideBar()
+        // 直前の音声・グライドの語は、名前を打つ間の Backspace や候補の対象にしない（アプリの文字を消さない）
+        lastVoice = null
+        lastGlide = null
+        next.view.start(getString(R.string.ime_clipboard_new_group_title), engine.japanese)
+        naming = next
+    }
+
+    private fun submitGroupName() {
+        val n = naming ?: return
+        // 入力中の文字があれば、名前に確定してから作る
+        apply(engine.commitAll())
+        val name = n.view.name.trim()
+        if (name.isEmpty()) return
+        endGroupName()
+        n.panel.createGroup(name, n.itemId)
+    }
+
+    /** 名前の欄を閉じて、一覧に戻る（入力中の文字はアプリに入れずに捨てる） */
+    private fun endGroupName() {
+        val n = naming ?: return
+        engine.reset()
+        naming = null
+        if (n.overlay) n.panel.hidePopup()
+        else if (host?.mode == InputViewHost.Mode.GROUP_NAME) host?.show(InputViewHost.Mode.CLIPBOARD)
+    }
+
+    /**
+     * 名前を入れている間のキー（物理・画面の両方）。ふだんのかな漢字の処理を通し、使わなかったキーは欄へ回す。
+     * アプリへは渡さない（戻る・音量などの本体のキーと Meta の組み合わせは別）
+     */
+    private fun groupNameKey(event: KeyEvent): Boolean {
+        val keyCode = event.keyCode
+        if (keyCode == KeyEvent.KEYCODE_BACK) {
+            endGroupName()
+            consumedDown += keyCode
+            return true
+        }
+        if (event.isSystem || event.isMetaPressed) return false
+        if (keyCode == settings.voiceKey || isClipboardShortcut(event)) {
+            consumedDown += keyCode
+            return true
+        }
+        val input = mapper.onKeyDown(event)
+        if (input == null) {
+            val consume = keyCode == KeyEvent.KEYCODE_ALT_RIGHT && mapper.consumesRightAlt()
+            if (consume) consumedDown += keyCode
+            return consume
+        }
+        if (!handle(input)) inlineFallback(event)
+        consumedDown += keyCode
+        return true
     }
 
     private fun showClipboard() {
+        endGroupName()
         apply(engine.commitAll())
         clipboardPanel?.showMessage(if (settings.clipboardHistory) null else getString(R.string.ime_clipboard_history_off))
         clipboardPanel?.refresh()
@@ -836,8 +926,8 @@ class KanadeInputMethodService : InputMethodService() {
             lastGlide = GlideResult(words, word, true, "")
             glideLearning.record(word)
             saveGlideLearning()
-        } else if (emojiSearching) {
-            for (c in word) emojiPanel?.typeSearch(c)
+        } else if (inline != null) {
+            for (c in word) inline?.type(c)
             lastGlide = null
             return
         } else {
@@ -909,23 +999,35 @@ class KanadeInputMethodService : InputMethodService() {
     /** 絵文字を検索しているか（このあいだ、IME の変換の結果はアプリではなく検索の欄へ回す） */
     private val emojiSearching: Boolean get() = host?.mode == InputViewHost.Mode.EMOJI_SEARCH
 
-    /** 検索中の IME の出力を、検索の欄に回す（変換・候補はふつうの入力と同じに効く） */
-    private fun applyToSearch(commands: List<ImeCommand>) {
-        val panel = emojiPanel ?: return
+    private val emojiSearchInput = object : InlineInput {
+        override fun type(c: Char) { emojiPanel?.typeSearch(c) }
+        override fun backspace() { emojiPanel?.backspaceSearch() }
+        override fun setComposing(text: String) { emojiPanel?.setSearchComposing(text) }
+        override fun commit(text: String) { emojiPanel?.commitSearch(text) }
+        override fun showCandidates(list: List<String>, selected: Int) { emojiPanel?.showSearchCandidates(list, selected) }
+        override fun hideCandidates() { emojiPanel?.hideSearchCandidates() }
+    }
+
+    /** IME の画面の中の入力欄を出していれば、それ（このあいだ、IME の出力はアプリへ入れない） */
+    private val inline: InlineInput? get() = naming?.view ?: emojiSearchInput.takeIf { emojiSearching }
+
+    /** IME の出力を、画面の中の欄に回す（変換・候補はふつうの入力と同じに効く） */
+    private fun applyToInline(target: InlineInput, commands: List<ImeCommand>) {
         for (command in commands) {
             when (command) {
-                is ImeCommand.SetComposing -> panel.setSearchComposing(command.text)
-                is ImeCommand.Commit -> panel.commitSearch(command.text)
-                // 絵文字の検索の欄では、予測の候補は出さない（検索の候補の行は変換の候補だけ）
-                is ImeCommand.ShowCandidates -> if (!command.prediction) panel.showSearchCandidates(command.candidates, command.selected)
-                ImeCommand.HideCandidates -> panel.hideSearchCandidates()
+                is ImeCommand.SetComposing -> target.setComposing(command.text)
+                is ImeCommand.Commit -> target.commit(command.text)
+                // 画面の中の欄では、予測の候補は出さない（候補の行は変換の候補だけ）
+                is ImeCommand.ShowCandidates -> if (!command.prediction) target.showCandidates(command.candidates, command.selected)
+                ImeCommand.HideCandidates -> target.hideCandidates()
                 is ImeCommand.RequestRerank -> requestRerank(command)
                 is ImeCommand.RequestPredictionRank -> requestPredictionRank(command)
                 is ImeCommand.ModeChanged -> {
                     settings.lastJapanese = command.japanese
                     updateStatusIcon()
+                    naming?.view?.setJapanese(command.japanese)
                 }
-                is ImeCommand.ReplaceBeforeCursor -> panel.commitSearch(command.typed.toString())
+                is ImeCommand.ReplaceBeforeCursor -> target.commit(command.typed.toString())
             }
         }
     }
@@ -940,6 +1042,7 @@ class KanadeInputMethodService : InputMethodService() {
     /** 絵文字パネルを開く（ツールバー＋キーボードと同じ高さ） */
     private fun showEmojiPanel() {
         val panel = emojiPanel ?: return
+        endGroupName()
         // 入力中の文字があれば、アプリに確定してから開く
         apply(engine.commitAll())
         panel.japanese = engine.japanese
@@ -948,22 +1051,24 @@ class KanadeInputMethodService : InputMethodService() {
 
     /** パネルを閉じてキーボードに戻る */
     private fun hideEmojiPanel() {
+        if (naming?.overlay == false) endGroupName()
         emojiPanel?.let { if (it.searching) it.endSearch() }
         host?.show(InputViewHost.Mode.KEYBOARD)
     }
 
     /**
-     * 絵文字の検索中に、IME が使わなかったキー（直接入力の文字・入力中でないときの Backspace など）を検索の言葉へ回す
+     * 画面の中の欄に入れているとき、IME が使わなかったキー（直接入力の文字・入力中でないときの Backspace など）を欄へ回す
      */
-    private fun searchFallback(e: KeyEvent) {
-        val panel = emojiPanel ?: return
+    private fun inlineFallback(e: KeyEvent) {
+        val target = inline ?: return
         if (e.action != KeyEvent.ACTION_DOWN || KeyEvent.isModifierKey(e.keyCode)) return
         when (e.keyCode) {
-            KeyEvent.KEYCODE_DEL -> panel.backspaceSearch()
-            KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_ENTER -> panel.endSearch()
+            KeyEvent.KEYCODE_DEL -> target.backspace()
+            KeyEvent.KEYCODE_ESCAPE -> if (naming != null) endGroupName() else emojiPanel?.endSearch()
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> if (naming != null) submitGroupName() else emojiPanel?.endSearch()
             else -> {
                 val c = e.unicodeChar
-                if (c > 0 && !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed) panel.typeSearch(c.toChar())
+                if (c > 0 && !e.isCtrlPressed && !e.isAltPressed && !e.isMetaPressed) target.type(c.toChar())
             }
         }
     }
@@ -1014,7 +1119,7 @@ class KanadeInputMethodService : InputMethodService() {
 
     /** 画面キーボードの 🎤（押している間だけ録音。物理キーボードの録音キーと同じ） */
     private fun softVoice(down: Boolean) {
-        if (secureField) return
+        if (secureField || naming != null) return
         voiceKey(down)
     }
 
@@ -1050,8 +1155,8 @@ class KanadeInputMethodService : InputMethodService() {
         val ic = currentInputConnection
         fun send(e: KeyEvent) {
             val handled = if (e.action == KeyEvent.ACTION_DOWN) handleKeyDown(e) else handleKeyUp(e)
-            // 絵文字の検索中は、IME が使わなかったキーもアプリへは送らず検索に回す
-            if (!handled) if (emojiSearching) searchFallback(e) else ic?.sendKeyEvent(e)
+            // 画面の中の欄に入れている間は、IME が使わなかったキーもアプリへは送らず欄に回す
+            if (!handled) if (inline != null) inlineFallback(e) else ic?.sendKeyEvent(e)
         }
         // 押した修飾を順に押し、キーを押して離し、修飾を逆順に離す
         val held = SOFT_MODIFIERS.filter { (_, bits) -> meta and bits != 0 }
@@ -1194,6 +1299,7 @@ class KanadeInputMethodService : InputMethodService() {
 
     override fun onFinishInput() {
         log("finish-input")
+        endGroupName()
         closeClipOverlay()
         inputGeneration++
         saveLearning()
@@ -1234,7 +1340,7 @@ class KanadeInputMethodService : InputMethodService() {
         log("selection old=$oldSelStart,$oldSelEnd new=$newSelStart,$newSelEnd composing=$candidatesStart,$candidatesEnd")
         // 自分が確定した直後の通知は、確定より前の状態を報告していることがあるので見ない（遅れて届くと次の入力を捨ててしまう）
         val justCommitted = android.os.SystemClock.uptimeMillis() - lastCommitAt < STALE_SELECTION_MS
-        if (!previewInBar && !justCommitted && engine.isComposing && candidatesStart == -1 && candidatesEnd == -1) {
+        if (!previewInBar && inline == null && !justCommitted && engine.isComposing && candidatesStart == -1 && candidatesEnd == -1) {
             engine.reset()
             hideBar()
         }
@@ -1249,6 +1355,8 @@ class KanadeInputMethodService : InputMethodService() {
     /** キーを IME で使ったら true（物理キーボードと画面キーボードで共通） */
     private fun handleKeyDown(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
+        // 名前の欄に入れている間は、秘密の欄の上でもアプリへ渡さない
+        if (naming != null) return groupNameKey(event).also { log(event, "group name") }
         if (secureField) return false
         if (clipOverlayShown && clipOverlayKey(event)) {
             consumedDown += keyCode
@@ -1318,7 +1426,7 @@ class KanadeInputMethodService : InputMethodService() {
         val space = code == KeyEvent.KEYCODE_SPACE && !event.isShiftPressed && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
         val redo = code == KeyEvent.KEYCODE_R && event.isCtrlPressed && event.isShiftPressed && !event.isAltPressed && !event.isMetaPressed
         if (!space && !redo && code != KeyEvent.KEYCODE_HENKAN) return false
-        if (!hasSelection || engine.isComposing || previewInBar || emojiSearching || event.repeatCount > 0) return false
+        if (!hasSelection || engine.isComposing || previewInBar || inline != null || event.repeatCount > 0) return false
         if (!engine.japanese && space) return false
         val selected = currentInputConnection?.getSelectedText(0)?.toString() ?: return false
         if (redo && !hasJapaneseText(selected)) return false
@@ -1361,7 +1469,7 @@ class KanadeInputMethodService : InputMethodService() {
     }
 
     private fun showReconvertChip() {
-        if (!hasSelection || engine.isComposing || secureField || previewInBar || emojiSearching) return
+        if (!hasSelection || engine.isComposing || secureField || previewInBar || inline != null) return
         if (!isInputViewShown || !OverlayBar.permitted(this) || clipOverlayShown) return
         val selected = currentInputConnection?.getSelectedText(0)?.toString() ?: return
         // 英字だけの選択には出さない
@@ -1374,7 +1482,11 @@ class KanadeInputMethodService : InputMethodService() {
 
     private fun handleKeyUp(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
-        if (secureField) return false
+        if (naming != null || secureField) {
+            // 押したときに IME が使ったキーは、離すのもアプリへ渡さない（右 Alt の単押しの切り替えも通す）
+            if (naming != null) mapper.onKeyUp(event)?.let { handle(it) }
+            return consumedDown.remove(keyCode)
+        }
         if (keyCode == settings.voiceKey) {
             voiceKey(false)
             log(event, "voice")
@@ -1406,8 +1518,8 @@ class KanadeInputMethodService : InputMethodService() {
         }
         if (input is KeyInput.Text && engine.japanese && !engine.isComposing) {
             // 入力の始まりに、カーソルの前後の文を言語モデルの文脈として取る（端末アプリなど帯に出すアプリでは取らない）
-            engine.leftContext = if (previewInBar || emojiSearching) "" else currentInputConnection?.getTextBeforeCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
-            engine.rightContext = if (previewInBar || emojiSearching) "" else currentInputConnection?.getTextAfterCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
+            engine.leftContext = if (previewInBar || inline != null) "" else currentInputConnection?.getTextBeforeCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
+            engine.rightContext = if (previewInBar || inline != null) "" else currentInputConnection?.getTextAfterCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
         }
         // フリックの打ち間違いを直す候補は、画面のテンキーで打っているときだけ（物理キーボードやグライドでは起きない間違いのため）
         candidateSource?.typoCorrection = isInputViewShown && host?.flickLayout == true
@@ -1420,8 +1532,8 @@ class KanadeInputMethodService : InputMethodService() {
         if (commands.isEmpty()) return
         // テンキーの Tab のキーを、変換中は文節を直すキーにする
         flickView?.converting = engine.isConverting
-        if (emojiSearching) {
-            applyToSearch(commands)
+        inline?.let {
+            applyToInline(it, commands)
             return
         }
         val ic = currentInputConnection
@@ -2215,6 +2327,7 @@ class KanadeInputMethodService : InputMethodService() {
         val keepComposing = hidingBarWhileComposing && !finishingInput && engine.isComposing
         hidingBarWhileComposing = false
         log("finish-input-view finishing=$finishingInput keep=$keepComposing")
+        if (naming?.overlay == false) endGroupName()
         // 既定の動き（未確定文字列を確定する）は、帯を閉じただけのときはしない
         if (!keepComposing) super.onFinishInputView(finishingInput)
     }
@@ -2258,6 +2371,9 @@ class KanadeInputMethodService : InputMethodService() {
             KeyEvent.KEYCODE_META_LEFT to (KeyEvent.META_META_ON or KeyEvent.META_META_LEFT_ON),
             KeyEvent.KEYCODE_SHIFT_LEFT to (KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON),
         )
+
+        /** 名前の欄を重ねる窓に出すのに要る高さ */
+        private const val GROUP_NAME_HEIGHT_DP = 168
 
         /** 自分が確定してから、選択範囲の通知を古いものとして扱う時間 */
         const val STALE_SELECTION_MS = 300L

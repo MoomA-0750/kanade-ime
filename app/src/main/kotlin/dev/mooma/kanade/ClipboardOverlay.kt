@@ -86,6 +86,16 @@ class ClipboardOverlay(
         }
     }
 
+    /** パネルの高さが [heightDp] に足りなければ広げる（名前の欄を重ねるとき。次に開くときは元の大きさ） */
+    fun ensureHeight(heightDp: Int) {
+        val needed = clampHeight(dp(heightDp + HANDLE_DP))
+        if (!added || params.height >= needed) return
+        val screen = wm.currentWindowMetrics.bounds
+        params.height = needed
+        params.y = params.y.coerceIn(0, maxOf(0, screen.height() - needed))
+        wm.updateViewLayout(frame, params)
+    }
+
     fun hide() {
         if (added) {
             wm.removeViewImmediate(frame)

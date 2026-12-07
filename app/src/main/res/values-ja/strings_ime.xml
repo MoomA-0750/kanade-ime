@@ -81,8 +81,9 @@
     <string name="ime_clipboard_group_none">なし</string>
     <string name="ime_clipboard_groups_title">クリップボードのグループ</string>
     <string name="ime_clipboard_groups_empty">グループはまだありません。</string>
-    <string name="ime_clipboard_group_name">新しいグループの名前</string>
+    <string name="ime_clipboard_group_name">グループの名前</string>
     <string name="ime_clipboard_create">作成</string>
+    <string name="ime_clipboard_new_group_title">新しいグループ</string>
     <string name="ime_clipboard_close">閉じる</string>
     <string name="ime_clipboard_group_up">上へ移動</string>
     <string name="ime_clipboard_group_down">下へ移動</string>
