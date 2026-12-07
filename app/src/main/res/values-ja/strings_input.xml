@@ -87,6 +87,11 @@
     <string name="input_gesture_arrows">・Space を左右に払うと矢印です。Tab のキーは上下左右に払うと矢印、四隅に払うと Home・End・PgUp・PgDn です。Backspace を右に払うと Delete です。</string>
     <string name="input_gesture_mic">・マイクのキーは、押している間だけ録音します。短く押すと聞き続けます。</string>
 
+    <!-- クリップボードを開くキーを渡すアプリ -->
+    <string name="input_pass_apps_title">開くキーをそのまま渡すアプリ</string>
+    <string name="input_pass_apps_description">ここにあるアプリ（ゲームのストリーミングやリモートデスクトップなど）では、クリップボードを開くキーを押しても Kanade は開かず、キーをそのままアプリに送ります。インストールされているアプリだけを表示します。</string>
+    <string name="input_pass_apps_remove_message">このアプリでは、キーを押すと Kanade のクリップボードが開くようになります。</string>
+
     <!-- 入力中の文字を帯に出すアプリ -->
     <string name="input_preview_apps_title">入力中の文字を帯に出すアプリ</string>
     <string name="input_preview_apps_description">入力中の文字をうまく出せないアプリ（Termux などの端末アプリ）では、入力中の文字を帯に出します。</string>

@@ -87,6 +87,11 @@
     <string name="input_gesture_arrows">• Swipe Space left or right for arrow keys. Swipe the Tab key in a direction for arrow keys, or toward a corner for Home, End, PgUp, and PgDn. Swipe Backspace right for Delete.</string>
     <string name="input_gesture_mic">• The mic key records only while held. A short press keeps listening.</string>
 
+    <!-- クリップボードを開くキーを渡すアプリ -->
+    <string name="input_pass_apps_title">Apps that receive the clipboard shortcut</string>
+    <string name="input_pass_apps_description">In these apps, such as game streaming and remote desktop apps, the physical keyboard shortcut for the clipboard is sent to the app instead of opening Kanade\'s clipboard. Only installed apps are listed.</string>
+    <string name="input_pass_apps_remove_message">The shortcut will open Kanade\'s clipboard in this app.</string>
+
     <!-- 入力中の文字を帯に出すアプリ -->
     <string name="input_preview_apps_title">Apps that show typing in the bar</string>
     <string name="input_preview_apps_description">In apps that can\'t display text being typed (terminal apps such as Termux), the text being typed is shown in the bar instead.</string>

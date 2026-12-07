@@ -62,6 +62,9 @@ private fun appInfo(context: Context, packageName: String): AppInfo {
     }.getOrElse { AppInfo(packageName, packageName, null) }
 }
 
+private fun isInstalled(context: Context, packageName: String): Boolean =
+    runCatching { context.packageManager.getApplicationInfo(packageName, 0) }.isSuccess
+
 /** ホーム画面に出るアプリの一覧（名前の順） */
 private fun launchableApps(context: Context): List<AppInfo> {
     val pm = context.packageManager
@@ -74,24 +77,56 @@ private fun launchableApps(context: Context): List<AppInfo> {
         .sortedBy { it.label.lowercase() }
 }
 
-/**
- * 入力中の文字を帯に出すアプリ（端末アプリなど）。ユーザー辞書と同じく一覧で見せ、追加は端末のアプリの一覧から選ぶ（パッケージ名を直接入れることもできる）
- */
+/** 入力中の文字を帯に出すアプリ（端末アプリなど） */
 @Composable
 fun ColumnScope.PreviewAppsSection() {
-    val context = LocalContext.current
     val settings = rememberSettings()
-    var packages by remember { mutableStateOf(settings.previewInBarPackages.toList()) }
-    val apps = remember(packages) { packages.map { appInfo(context, it) }.sortedBy { it.label.lowercase() } }
+    AppListSection(
+        R.string.input_preview_apps_title, R.string.input_preview_apps_description, R.string.input_preview_apps_remove_message,
+        initial = { settings.previewInBarPackages },
+        onChange = { settings.previewInBarPackages = it },
+    )
+}
+
+/** クリップボードを開くキーを取らずに渡すアプリ（リモート操作のアプリ） */
+@Composable
+fun ColumnScope.ShortcutPassAppsSection() {
+    val settings = rememberSettings()
+    AppListSection(
+        R.string.input_pass_apps_title, R.string.input_pass_apps_description, R.string.input_pass_apps_remove_message,
+        initial = { settings.shortcutPassPackages },
+        onChange = { settings.shortcutPassPackages = it },
+        // 初期の一覧には入れていないアプリもたくさん入っているので、端末にあるものだけを見せる
+        installedOnly = true,
+    )
+}
+
+/**
+ * アプリを選んで足し引きする節。ユーザー辞書と同じく一覧で見せ、追加は端末のアプリの一覧から選ぶ（パッケージ名を直接入れることもできる）
+ */
+@Composable
+private fun ColumnScope.AppListSection(
+    title: Int,
+    description: Int,
+    removeMessage: Int,
+    initial: () -> Set<String>,
+    onChange: (Set<String>) -> Unit,
+    installedOnly: Boolean = false,
+) {
+    val context = LocalContext.current
+    var packages by remember { mutableStateOf(initial().toList()) }
+    val apps = remember(packages) {
+        packages.filter { !installedOnly || isInstalled(context, it) }.map { appInfo(context, it) }.sortedBy { it.label.lowercase() }
+    }
     var adding by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<AppInfo?>(null) }
 
     fun save(next: List<String>) {
         packages = next.distinct()
-        settings.previewInBarPackages = packages.toSet()
+        onChange(packages.toSet())
     }
 
-    Section(stringResource(R.string.input_preview_apps_title), stringResource(R.string.input_preview_apps_description)) {
+    Section(stringResource(title), stringResource(description)) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -125,7 +160,7 @@ fun ColumnScope.PreviewAppsSection() {
         AlertDialog(
             onDismissRequest = { removing = null },
             title = { Text(app.label) },
-            text = { Text(stringResource(R.string.input_preview_apps_remove_message)) },
+            text = { Text(stringResource(removeMessage)) },
             confirmButton = {
                 TextButton(onClick = {
                     save(packages - app.packageName)

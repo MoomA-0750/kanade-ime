@@ -84,6 +84,12 @@ class KanadeSettings(context: Context) {
             ?: DEFAULT_PREVIEW_PACKAGES
         set(value) = prefs.edit().putString(KEY_PREVIEW_PACKAGES, value.joinToString(",")).apply()
 
+    /** クリップボードを開くキーを Kanade が取らずに渡すアプリ（[RemoteApps]） */
+    var shortcutPassPackages: Set<String>
+        get() = prefs.getString(KEY_SHORTCUT_PASS_PACKAGES, null)?.split(',', ' ', '\n')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
+            ?: RemoteApps.DEFAULT_PACKAGES
+        set(value) = prefs.edit().putString(KEY_SHORTCUT_PASS_PACKAGES, value.joinToString(",")).apply()
+
     /** 音声入力のモデル */
     var voiceModel: VoiceModel
         get() = VoiceModel.entries.find { it.name == prefs.getString(KEY_VOICE_MODEL, null) } ?: VoiceModel.SMALL
@@ -376,6 +382,7 @@ class KanadeSettings(context: Context) {
         const val KEY_FLOAT_Y = "float_y"
         const val KEY_FLOAT_WIDTH = "float_width"
         const val KEY_CLIPBOARD_HISTORY = "clipboard_history"
+        const val KEY_SHORTCUT_PASS_PACKAGES = "shortcut_pass_packages"
         const val KEY_CLIPBOARD_EXPIRY = "clipboard_expiry_hours"
         const val KEY_CLIPBOARD_SHORTCUT = "clipboard_shortcut"
         const val KEY_CLIP_OVERLAY_X = "clipboard_overlay_x"

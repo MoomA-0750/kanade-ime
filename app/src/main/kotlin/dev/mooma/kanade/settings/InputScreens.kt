@@ -233,6 +233,8 @@ fun ColumnScope.KeyboardScreen() {
         }
     }
 
+    ShortcutPassAppsSection()
+
     Section(stringResource(R.string.input_size_title)) {
         var height by rememberPref({ settings.softKeyboardHeight }, { settings.softKeyboardHeight = it })
         SliderRow(stringResource(R.string.input_height), height, 60..300, 10, { height = it }) { "$it%" }

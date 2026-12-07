@@ -425,6 +425,13 @@ class KanadeInputMethodService : InputMethodService() {
 
     private fun isClipboardShortcut(event: KeyEvent): Boolean = settings.clipboardShortcut?.matches(event) == true
 
+    /** 前面がリモート操作のアプリ（設定の一覧）なら、開くキーは相手の機械へ渡す */
+    private fun passesShortcutToApp(): Boolean {
+        val uid = currentInputBinding?.uid
+        val bound = uid?.let { packageManager.getPackagesForUid(it)?.toList() }.orEmpty()
+        return RemoteApps.contains(settings.shortcutPassPackages, bound, currentInputEditorInfo?.packageName)
+    }
+
     private fun openClipOverlay() {
         if (isInputViewShown && host != null) {
             showClipboard()
@@ -1215,6 +1222,11 @@ class KanadeInputMethodService : InputMethodService() {
             return true
         }
         if (isClipboardShortcut(event)) {
+            // かな漢字の処理にも回さず、そのまま返す
+            if (passesShortcutToApp()) {
+                log(event, "pass (remote app)")
+                return false
+            }
             if (event.repeatCount == 0) openClipOverlay()
             consumedDown += keyCode
             log(event, "clipboard")
