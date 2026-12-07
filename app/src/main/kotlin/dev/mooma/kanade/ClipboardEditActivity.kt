@@ -89,7 +89,8 @@ class ClipboardEditActivity : ComponentActivity() {
                             horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            if (id == null) AddPhoto(history) { group }
+                            // 写真を足すと画面を閉じるので、打ちかけの文字があるときは出さない
+                            if (id == null && value.text.isEmpty()) AddPhoto(history) { group }
                             TextButton(onClick = { finish() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.ime_clipboard_cancel)) }
                             Button(
                                 onClick = {
