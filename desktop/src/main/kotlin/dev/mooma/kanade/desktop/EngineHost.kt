@@ -342,8 +342,14 @@ class EngineHost(
         activate(client)
         val switched = if (engine.japanese) emptyList() else handle(KeyInput.SetJapanese(true)).commands
         val commands = engine.reconvert(selected).also { engineTap?.invoke(EngineCall.Reconvert(selected, it)) }
-        // 始められなければ、ふだんのキーの処理へ（変換キーでオンにした分はここで返す）
-        if (commands == null) return if (switched.isEmpty()) null else reply(id, run(switched), true)
+        // 始められなければ、ふだんのキーの処理へ（変換キーでオンにした分はここで返す）。
+        // Ctrl+Shift+R はアプリのショートカットなので、オンにした分を戻してアプリへ渡す
+        if (commands == null) {
+            if (switched.isEmpty()) return null
+            if (key.vk != VK.R) return reply(id, run(switched), true)
+            handle(KeyInput.SetJapanese(false))
+            return null
+        }
         return reply(id, run(switched + commands) + voicePending(client), true)
     }
 

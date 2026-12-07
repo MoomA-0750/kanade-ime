@@ -1329,10 +1329,16 @@ class KanadeInputMethodService : InputMethodService() {
     private fun startReconvert(selected: String): Boolean {
         val ic = currentInputConnection ?: return false
         if (!engine.canReconvert(selected)) return false
-        if (!engine.japanese) handle(KeyInput.SetJapanese(true))
+        val wasJapanese = engine.japanese
+        if (!wasJapanese) handle(KeyInput.SetJapanese(true))
         engine.leftContext = ic.getTextBeforeCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
         engine.rightContext = ic.getTextAfterCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
-        val commands = engine.reconvert(selected) ?: return false
+        val commands = engine.reconvert(selected)
+        if (commands == null) {
+            // 始められなければ、英字入力に戻してキーはふだんどおり
+            if (!wasJapanese) handle(KeyInput.SetJapanese(false))
+            return false
+        }
         // 未確定文字列は、選んでいる範囲を置き換えて入る
         apply(commands)
         hasSelection = false
