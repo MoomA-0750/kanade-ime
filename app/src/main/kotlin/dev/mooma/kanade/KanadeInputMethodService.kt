@@ -13,6 +13,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.text.style.UnderlineSpan
+import dev.mooma.kanade.core.CharWidth
 import dev.mooma.kanade.core.ImeCommand
 import dev.mooma.kanade.core.InputEngine
 import dev.mooma.kanade.core.KeyInput
@@ -1057,6 +1058,14 @@ class KanadeInputMethodService : InputMethodService() {
     private fun onCandidateTapped(index: Int) = withSource("soft") { onCandidateTappedInner(index) }
 
     private fun onCandidateTappedInner(index: Int) {
+        if (reconvertChip) {
+            // 帯を押した処理の途中で帯を消して出し直すと出なくなるので、押した処理が終わってから始める
+            main.post {
+                hideBar()
+                currentInputConnection?.getSelectedText(0)?.toString()?.let { startReconvert(it) }
+            }
+            return
+        }
         if (lastVoice != null) {
             main.post { if (!replaceVoice(index)) handle(KeyInput.SelectCandidate(index)) }
             return
@@ -1179,6 +1188,7 @@ class KanadeInputMethodService : InputMethodService() {
         pendingVoice.clear()
         voiceSegments.clear()
         voiceInField = false
+        main.removeCallbacks(reconvertChipTick)
         engine.reset()
         // 入力の記録: 溜まっているものを書き、入力欄の種類は「分からない」に戻す
         engine.flushLog()
@@ -1194,6 +1204,7 @@ class KanadeInputMethodService : InputMethodService() {
     ) {
         super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
         hasSelection = newSelStart != newSelEnd && candidatesStart == -1
+        scheduleReconvertChip(kotlin.math.abs(newSelEnd - newSelStart))
         // クリックなどで未確定文字列が外から確定・消去されたら、こちらの状態も捨てる
         // （帯に出しているときはアプリに未確定文字列がないので、この判定はしない）
         log("selection old=$oldSelStart,$oldSelEnd new=$newSelStart,$newSelEnd composing=$candidatesStart,$candidatesEnd")
@@ -1283,9 +1294,14 @@ class KanadeInputMethodService : InputMethodService() {
         if (!space && code != KeyEvent.KEYCODE_HENKAN) return false
         if (!hasSelection || engine.isComposing || previewInBar || emojiSearching || event.repeatCount > 0) return false
         if (!engine.japanese && code != KeyEvent.KEYCODE_HENKAN) return false
+        val selected = currentInputConnection?.getSelectedText(0)?.toString() ?: return false
+        return startReconvert(selected)
+    }
+
+    /** 選んでいる文字 [selected] を変換し直す。英字入力なら日本語にしてから始める。できなければ何もせず false */
+    private fun startReconvert(selected: String): Boolean {
         val ic = currentInputConnection ?: return false
-        val selected = ic.getSelectedText(0)?.toString() ?: return false
-        if (engine.readingOf(selected) == null) return false
+        if (!engine.canReconvert(selected)) return false
         if (!engine.japanese) handle(KeyInput.SetJapanese(true))
         engine.leftContext = ic.getTextBeforeCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
         engine.rightContext = ic.getTextAfterCursor(InputEngine.MAX_CONTEXT, 0)?.toString().orEmpty()
@@ -1294,6 +1310,32 @@ class KanadeInputMethodService : InputMethodService() {
         apply(commands)
         hasSelection = false
         return true
+    }
+
+    /** 帯に「再変換」だけを出しているか（押すと [startReconvert]） */
+    private var reconvertChip = false
+    private val reconvertChipTick = Runnable { showReconvertChip() }
+
+    /**
+     * 画面キーボードを出しているときに日本語の文字を選んだら、「再変換」の札を出す（英字入力の画面キーボードには
+     * 変換キーが無いので、これが入口になる）。選択を動かしている間は出し直さないよう、少し待ってから読む。
+     * 重ねる窓の権限が無いと、帯を消すときに画面キーボードまで閉じるので出さない
+     */
+    private fun scheduleReconvertChip(selectionLength: Int) {
+        main.removeCallbacks(reconvertChipTick)
+        if (reconvertChip) hideBar()
+        if (hasSelection && selectionLength <= InputEngine.MAX_CONTEXT) main.postDelayed(reconvertChipTick, RECONVERT_CHIP_DELAY_MS)
+    }
+
+    private fun showReconvertChip() {
+        if (!hasSelection || engine.isComposing || secureField || previewInBar || emojiSearching) return
+        if (!isInputViewShown || !OverlayBar.permitted(this) || clipOverlayShown) return
+        val selected = currentInputConnection?.getSelectedText(0)?.toString() ?: return
+        // 英字だけの選択には出さない
+        if (selected.none { CharWidth.isIdeographic(it) || it in '\u3041'..'\u30FF' }) return
+        if (!engine.canReconvert(selected)) return
+        showBar { it.showCandidates(listOf(getString(R.string.ime_reconvert)), 0, numbered = false) }
+        reconvertChip = true
     }
 
     private fun handleKeyUp(event: KeyEvent): Boolean {
@@ -2105,6 +2147,7 @@ class KanadeInputMethodService : InputMethodService() {
     }
 
     private fun showBar(anchorOffset: Int = 0, update: (CandidateBar) -> Unit) {
+        reconvertChip = false
         if (OverlayBar.permitted(this)) {
             val o = overlay ?: OverlayBar(window?.window?.context ?: this, anchor, ::onCandidateTapped).also { overlay = it }
             runCatching { o.show(anchorOffset, update) }.onFailure { log("overlay failed: $it") }
@@ -2124,6 +2167,7 @@ class KanadeInputMethodService : InputMethodService() {
     }
 
     private fun hideBar() {
+        reconvertChip = false
         overlay?.hide()
         if (barShown) {
             barShown = false
@@ -2183,6 +2227,7 @@ class KanadeInputMethodService : InputMethodService() {
 
         /** 自分が確定してから、選択範囲の通知を古いものとして扱う時間 */
         const val STALE_SELECTION_MS = 300L
+        const val RECONVERT_CHIP_DELAY_MS = 200L
 
         /** 話しながら途中の文字を出し直す間隔 */
         const val PARTIAL_INTERVAL_MS = 600L

@@ -1,6 +1,7 @@
 package dev.mooma.kanade.core
 
 import kotlin.test.Test
+import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -63,6 +64,17 @@ class PredictionTest {
         val e = engine()
         e.type("ki-bo")
         assertTrue(ImeCommand.HideCandidates in e.type("ra").commands)
+    }
+
+    @Test
+    fun doesNotReconvertAcrossLinesOrTooLongSelections() {
+        val e = engine(prediction = false)
+        assertTrue(e.canReconvert("しょき"))
+        assertFalse(e.canReconvert("しょき\nしょき"))
+        assertFalse(e.canReconvert("しょき\tしょき"))
+        assertFalse(e.canReconvert("あ".repeat(InputEngine.MAX_CONTEXT + 1)))
+        assertFalse(e.canReconvert(""))
+        assertNull(e.reconvert("しょき\nしょき"))
     }
 
     @Test

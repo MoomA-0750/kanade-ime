@@ -66,4 +66,5 @@
     <plurals name="ime_clipboard_sensitive_hint">
         <item quantity="other">（%1$d 文字。押すと貼り付けます）</item>
     </plurals>
+    <string name="ime_reconvert">再変換</string>
 </resources>

@@ -482,7 +482,7 @@ class InputEngine(
      * アプリ側は、選んでいる範囲を未確定文字列が置き換える（setComposingText は選択範囲を置き換える）
      */
     fun reconvert(selected: String): List<ImeCommand>? {
-        if (!japanese || isComposing || selected.isEmpty() || selected.length > MAX_CONTEXT) return null
+        if (!japanese || isComposing || !fitsReconversion(selected)) return null
         val source = candidateSource ?: return null
         val pieces = piecesOf(selected) ?: return reconvertByDictionary(selected, source)
         val r = pieces.joinToString("") { it.reading }
@@ -547,6 +547,12 @@ class InputEngine(
         reconvertOriginal = selected
         return conversionView()
     }
+
+    /** [selected] を再変換できるか（長さが [MAX_CONTEXT] まで・1行で、読みが分かる）。日本語オン・入力中かは見ない */
+    fun canReconvert(selected: String): Boolean = candidateSource != null && fitsReconversion(selected) && readingOf(selected) != null
+
+    private fun fitsReconversion(selected: String) =
+        selected.isNotEmpty() && selected.length <= MAX_CONTEXT && selected.none { it.isISOControl() }
 
     /** 再変換で読みを決めた区切り。[known] は確定したときに覚えた文節（でなければ、かななどをそのまま読みにしたもの） */
     private class Piece(val surface: String, val reading: String, val known: Boolean)

@@ -68,4 +68,5 @@
         <item quantity="one">(%1$d character. Tap to paste)</item>
         <item quantity="other">(%1$d characters. Tap to paste)</item>
     </plurals>
+    <string name="ime_reconvert">Reconvert</string>
 </resources>
