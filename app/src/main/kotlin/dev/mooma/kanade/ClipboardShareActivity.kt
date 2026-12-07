@@ -46,8 +46,10 @@ class ClipboardShareActivity : ComponentActivity() {
         setContent {
             KanadeTheme {
                 var group by rememberSaveable { mutableStateOf<String?>(null) }
+                // 足している間は、二度押しと、外を触って閉じる（読む権限が切れる）のを止める
+                var adding by rememberSaveable { mutableStateOf(false) }
                 AlertDialog(
-                    onDismissRequest = { finish() },
+                    onDismissRequest = { if (!adding) finish() },
                     title = { Text(stringResource(R.string.ime_clipboard_share_title)) },
                     text = {
                         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(KasaneSpace.s3)) {
@@ -57,12 +59,12 @@ class ClipboardShareActivity : ComponentActivity() {
                         }
                     },
                     confirmButton = {
-                        TextButton(onClick = { add(history, text, images, group) }, shapes = ButtonDefaults.shapes()) {
+                        TextButton(onClick = { adding = true; add(history, text, images, group) }, shapes = ButtonDefaults.shapes(), enabled = !adding) {
                             Text(stringResource(R.string.ime_clipboard_add))
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { finish() }, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.ime_clipboard_cancel)) }
+                        TextButton(onClick = { finish() }, shapes = ButtonDefaults.shapes(), enabled = !adding) { Text(stringResource(R.string.ime_clipboard_cancel)) }
                     },
                 )
             }

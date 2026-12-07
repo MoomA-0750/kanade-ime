@@ -267,7 +267,8 @@ class KanadeInputMethodService : InputMethodService() {
         flickView = flick
         keyboard.hinge = hinge
         flick.hinge = hinge
-        val h = InputViewHost(this, keyboard, flick, panel, createClipboardView(), createGroupNameView(this))
+        val groupNameView = createGroupNameView(this).also { softGroupName = it }
+        val h = InputViewHost(this, keyboard, flick, panel, createClipboardView(), groupNameView)
         host = h
         h.flickLayout = settings.softKeyboardLayout == "FLICK"
         keyboard.glideLayout = settings.softKeyboardLayout == "GLIDE"
@@ -539,7 +540,6 @@ class KanadeInputMethodService : InputMethodService() {
 
     private fun createGroupNameView(context: android.content.Context): GroupNameView =
         GroupNameView(context, onCreate = ::submitGroupName, onCancel = ::endGroupName, onCandidate = ::onCandidateTapped)
-            .also { if (context === this) softGroupName = it }
 
     /** 画面キーボードのとき: パネルをたたんで、名前の欄とキーボードを出す */
     private fun startGroupName(itemId: String?) {
@@ -603,7 +603,14 @@ class KanadeInputMethodService : InputMethodService() {
             return true
         }
         if (event.isSystem || event.isMetaPressed) return false
-        if (keyCode == settings.voiceKey || isClipboardShortcut(event)) {
+        if (keyCode == settings.voiceKey) {
+            consumedDown += keyCode
+            return true
+        }
+        if (isClipboardShortcut(event)) {
+            // 開くキーをもう一度押したら閉じる（欄をやめて、重ねる窓なら窓も）
+            if (naming?.overlay == true) closeClipOverlay() else endGroupName()
+            closingKey = keyCode
             consumedDown += keyCode
             return true
         }
@@ -614,9 +621,14 @@ class KanadeInputMethodService : InputMethodService() {
             return consume
         }
         if (!handle(input)) inlineFallback(event)
+        // Enter・Esc で欄を閉じたとき、押し続けた繰り返しがアプリや一覧に届かないようにする
+        if (naming == null) closingKey = keyCode
         consumedDown += keyCode
         return true
     }
+
+    /** 名前の欄を閉じたキー。離すまでの繰り返しは捨てる */
+    private var closingKey = 0
 
     private fun showClipboard() {
         endGroupName()
@@ -1355,6 +1367,10 @@ class KanadeInputMethodService : InputMethodService() {
     /** キーを IME で使ったら true（物理キーボードと画面キーボードで共通） */
     private fun handleKeyDown(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
+        if (keyCode == closingKey) {
+            if (event.repeatCount > 0) return true
+            closingKey = 0
+        }
         // 名前の欄に入れている間は、秘密の欄の上でもアプリへ渡さない
         if (naming != null) return groupNameKey(event).also { log(event, "group name") }
         if (secureField) return false
