@@ -96,10 +96,12 @@ JNI
     "$0" tsf Release | tail -2
     "$0" tsf Release x86 | tail -1
     "$0" settings | tail -1
-    [ -n "${KANADE_PREBUILT:-}" ] || ./gradlew -q :desktop:installDist
+    # KANADE_ENGINE_DIR: 別の所（claude-lab の job）で作って受け取ったエンジン（win-x64）
+    ENGINE=${KANADE_ENGINE_DIR:-desktop/build/install/kanade-engine}
+    [ -n "${KANADE_ENGINE_DIR:-}" ] || ./gradlew -q :desktop:installDist
     A=app/build/generated/kanadeAssets
     mkdir -p "$TMP/Kanade/data"
-    cp -r desktop/build/install/kanade-engine/lib "$TMP/Kanade/lib"
+    cp -r "$ENGINE/lib" "$TMP/Kanade/lib"
     cp $A/system.kdic.kgz $A/reverse.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf "$TMP/Kanade/data/"
     cp windows/installer/install.ps1 windows/installer/uninstall.ps1 docs/THIRD-PARTY.md "$TMP/Kanade/"
     cp -r windows/installer/en-US windows/installer/ja-JP "$TMP/Kanade/"

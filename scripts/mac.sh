@@ -24,11 +24,12 @@ bundle() { # <kanade.target>
   local target=$1 tmp
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' RETURN
-  # KANADE_PREBUILT=1: desktop/build/install を別の所（claude-lab の job）で作って受け取ったとき
-  [ -n "${KANADE_PREBUILT:-}" ] || ./gradlew -q :desktop:installDist -Pkanade.target="$target"
+  # KANADE_ENGINE_DIR: 別の所（claude-lab の job）で作って受け取ったエンジン（kanade.target は $target と合わせる）
+  local engine=${KANADE_ENGINE_DIR:-desktop/build/install/kanade-engine}
+  [ -n "${KANADE_ENGINE_DIR:-}" ] || ./gradlew -q :desktop:installDist -Pkanade.target="$target"
   A=app/build/generated/kanadeAssets
   mkdir -p "$tmp/b/engine" "$tmp/b/data" "$tmp/b/docs" .cache
-  cp -r desktop/build/install/kanade-engine/lib "$tmp/b/engine/lib"
+  cp -r "$engine/lib" "$tmp/b/engine/lib"
   cp $A/system.kdic.kgz $A/reverse.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf "$tmp/b/data/"
   cp docs/THIRD-PARTY.md "$tmp/b/docs/"
   [ -f docs/MAC-USAGE.md ] && cp docs/MAC-USAGE.md "$tmp/b/docs/"
