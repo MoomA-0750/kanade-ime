@@ -18,6 +18,10 @@ constexpr UINT WM_KANADE_UI = WM_APP + 2;
 
 // エンジンの返事を待つ長さ。これを過ぎたらキーを素通しにする（アプリを固めない）
 constexpr DWORD kTimeoutMs = 300;
+// 選んだ文字を付けたキー（再変換）の待ち時間
+constexpr DWORD kReconvertTimeoutMs = 1500;
+// 再変換できる長さ（エンジンの MAX_CONTEXT と同じ）
+constexpr ULONG kMaxSelection = 40;
 
 class EditSession : public ITfEditSession {
 public:
@@ -345,7 +349,20 @@ bool TextService::ProcessKey(ITfContext* context, const std::vector<std::string>
     if (!Connect()) return false;
     // 入力を始める打鍵なら、先にカーソルの前後の文を送る（zenz の文脈）
     if (down && japanese_ && !composition_ && fields[2] != "0" && context) SendContext(context);
-    if (!engine_->Request("key", fields, kTimeoutMs, reply)) return false;
+    // 再変換を始めうるキーには、選んでいる文字を 8 欄目に付ける（始めるかはエンジンが決める）。
+    // 付けたキーは長く待つ（時間切れで Space がアプリへ届くと、選んだ文字が空白に置き換わる）
+    std::vector<std::string> sending = fields;
+    DWORD timeout = kTimeoutMs;
+    const bool space = fields[1] == std::to_string(VK_SPACE) && fields[3] == "0" && japanese_;
+    const bool convert = fields[1] == std::to_string(VK_CONVERT) || fields[1] == std::to_string(VK_KANA);
+    if (down && fields[4] == "0" && !composition_ && context && (space || convert) && fieldSent_.rfind("secret", 0) != 0) {
+        std::wstring selected = SelectedText(context);
+        if (!selected.empty()) {
+            sending.push_back(ToUtf8(selected));
+            timeout = kReconvertTimeoutMs;
+        }
+    }
+    if (!engine_->Request("key", sending, timeout, reply)) return false;
     Log("key %s vk=%s char=%s -> %zu commands, eaten=%d", down ? "down" : "up", fields[1].c_str(), fields[2].c_str(), reply->commands.size(),
         reply->consumed);
     return true;
@@ -533,6 +550,26 @@ void TextService::PressKey(WORD vk) {
         in[i].ki.dwFlags = i == 1 ? KEYEVENTF_KEYUP : 0;
     }
     SendInput(2, in, sizeof(INPUT));
+}
+
+// アプリで選んでいる文字。選んでいない・長すぎる・改行やタブをまたぐときは空
+std::wstring TextService::SelectedText(ITfContext* context) {
+    std::wstring selected;
+    EditSync(context, TF_ES_READ, [&](TfEditCookie ec) {
+        TF_SELECTION sel;
+        ULONG fetched = 0;
+        if (FAILED(context->GetSelection(ec, TF_DEFAULT_SELECTION, 1, &sel, &fetched)) || fetched == 0) return S_OK;
+        ComPtr<ITfRange> range;
+        range.Attach(sel.range);
+        BOOL empty = TRUE;
+        if (FAILED(range->IsEmpty(ec, &empty)) || empty) return S_OK;
+        wchar_t buf[kMaxSelection + 1];
+        ULONG n = 0;
+        if (SUCCEEDED(range->GetText(ec, 0, buf, kMaxSelection + 1, &n)) && n <= kMaxSelection) selected.assign(buf, n);
+        return S_OK;
+    });
+    if (selected.find_first_of(L"\r\n\t") != std::wstring::npos) selected.clear();
+    return selected;
 }
 
 void TextService::SendContext(ITfContext* context) {

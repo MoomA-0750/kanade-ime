@@ -94,6 +94,7 @@ private:
     static void PressKey(WORD vk);
     void HandleKey(ITfContext* context, WPARAM wParam, LPARAM lParam, bool down, BOOL* eaten);
     void SendContext(ITfContext* context);
+    std::wstring SelectedText(ITfContext* context);
     void UpdateSelectionRect(ITfContext* context);
     void UpdateRect(TfEditCookie ec, ITfContext* context, ITfRange* range);
     // 候補の窓・カーソルの近くの表示（cands・hidecands・indicator・hideindicator）
