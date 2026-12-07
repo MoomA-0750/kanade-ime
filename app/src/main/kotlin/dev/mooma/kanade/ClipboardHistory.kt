@@ -1,5 +1,6 @@
 package dev.mooma.kanade
 
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.ContentProvider
@@ -8,7 +9,6 @@ import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
 import android.net.Uri
-import android.os.Build
 import android.os.ParcelFileDescriptor
 import org.json.JSONArray
 import org.json.JSONObject
@@ -133,11 +133,12 @@ class ClipboardHistory(private val context: Context) {
      * いまのコピーを履歴に足す（コピーされたときに呼ぶ）。機密の印のあるもの・画像を読めないものは足さない
      */
     fun capture(cm: ClipboardManager, source: String? = null) {
-        val clip = runCatching { cm.primaryClip }.getOrNull() ?: return
+        capture(runCatching { cm.primaryClip }.getOrNull() ?: return, source)
+    }
+
+    fun capture(clip: ClipData, source: String? = null) {
         val desc = clip.description
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            desc.extras?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
-        ) return
+        if (isSensitive(desc)) return
         if (clip.itemCount == 0) return
         val item = clip.getItemAt(0)
         val uri = item.uri
@@ -202,6 +203,14 @@ class ClipboardHistory(private val context: Context) {
         const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
         /** IME と編集の画面で同じファイルを読み書きするための鍵（同じプロセスで動く） */
         private val LOCK = Any()
+
+        /**
+         * 「機密」の印の名前（`ClipDescription.EXTRA_IS_SENSITIVE` の中身）。定数は Android 13 からだが、
+         * それより古い端末でも、パスワード管理アプリなどはこの名前で印を付けるので、版を問わず見る
+         */
+        private const val EXTRA_SENSITIVE = "android.content.extra.IS_SENSITIVE"
+
+        fun isSensitive(description: ClipDescription): Boolean = description.extras?.getBoolean(EXTRA_SENSITIVE) == true
     }
 }
 

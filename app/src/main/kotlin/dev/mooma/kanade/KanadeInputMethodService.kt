@@ -384,9 +384,8 @@ class KanadeInputMethodService : InputMethodService() {
 
     /** いまのコピーが機密の印つき（パスワード管理アプリなど）の文字なら、その文字（IME はいまの入力方法なので読める） */
     private fun currentSensitiveClip(): String? {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return null
         val clip = runCatching { clipboardManager.primaryClip }.getOrNull() ?: return null
-        if (clip.description.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE) != true) return null
+        if (!ClipboardHistory.isSensitive(clip.description)) return null
         return clip.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.takeIf { it.isNotEmpty() }
     }
 

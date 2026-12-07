@@ -60,6 +60,7 @@ android {
         targetSdk = 36
         versionCode = 7
         versionName = "0.2.5"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 既定は実機（Fold 7）の arm64 だけ。to-fu のエミュレータで試すときは -Pkanade.abis=arm64-v8a,x86_64
             abiFilters += kanadeAbis
@@ -133,6 +134,10 @@ tasks.named("preBuild") { dependsOn(prepareKanadeAssets) }
 
 dependencies {
     testImplementation(kotlin("test"))
+    // 端末の上の試験（クリップボードの保存など、android の部品が要るもの）
+    androidTestImplementation(kotlin("test"))
+    androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.test.ext:junit:1.3.0")
     implementation(project(":core"))
     implementation(project(":zenz"))
     implementation(project(":whisper"))

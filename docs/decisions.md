@@ -1234,3 +1234,8 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - Pixel 3（Android 12、仮想の USB キーボードは `hid` コマンド。`input keycombination` は 12 では修飾の状態が付かないので使えない）: 設定のアプリは重ねる窓が出る、Moonlight の PC の一覧と Windows App は出ない
 - claude-lab の VM に Sunshine（v2026.914.233613）とエミュレーター（Android 36）の Moonlight 12.2 を立てて接続し、Sunshine の debug の記録で Ctrl（0xA2）・Shift（0xA0）・V（0x56）の押下と解放が届くのを確かめた。一覧から Moonlight を外しても同じで、Kanade のキー記録には接続中のキーが 1 つも無い。Moonlight の `StreamView.onKeyPreIme` が IME より先に全部受け取るため。つまり素の Moonlight の接続中はもともと取られない。外して PC の一覧で押すと重ねる窓が出るので、設定の足し引きは効いている
 - 本人が見た「Moonlight で手元が開く」場面は再現できていない。別のリモートアプリ・DeX・派生のアプリのどれかと考えられる（朝の確認一覧）
+
+## 2026-12-07 機密の印は古い Android でも見る
+- 印の定数 `ClipDescription.EXTRA_IS_SENSITIVE` は API 33 からで、これまで Android 13 未満では見ずに履歴へ残していた。中身の名前の文字列は版に依らず extras に入る（Android の文書も、古い SDK で組むアプリは文字列で付けるよう案内している）ので、版の分岐を外した
+- 本人の返事「治せれば治して欲しいです」。直す前に残った項目は印を覚えていないので消せない（パネルから手で消す）
+- 戻し方: `ClipboardHistory.isSensitive` に版の分岐を戻す
