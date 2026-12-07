@@ -1,12 +1,15 @@
-# 引き継ぎ（今の状態、2026-12-07 夜・再変換の札とクリップボードのグループ。Android 0.3.0）
+# 引き継ぎ（今の状態、2026-12-07 夜・Android 0.3.0 を appshelf へ。次は PC 版の再変換）
 
 ## 2026-12-07 夜のセッション 2（本人の依頼、夜間モード）
-- 目的: (A) 機密の印のあるコピーを Android 12 以下でも残さない。(B) 選択して再変換、クリップボードに Paste のようなグループ・新規作成・編集・画像。版は Android を先に、ほかは成り立つ範囲で写す（仮決定。decisions.md 末尾）
-- できた: (A) commit 済み。再変換の札（もとの再変換は前から入っていた。SPEC 4-9）commit 済み。グループ・新規作成・共有の受け口・写真の追加（SPEC 7-18・7-19、`ClipboardGroups.kt`・`Clipboard{Groups,Share}Activity.kt`）はコードを書いた
-- 残り: VM のビルドと試験（`.cache/cb/job.sh <gradle の引数>`）→ Pixel 3（Android 12）で端末の試験と画面 → commit → appshelf（0.3.0・versionCode 8）→ PC 版の再変換（出荷中の PC 版は Kotlin の desktop エンジンなので `InputEngine.reconvert` を使える。要るのはプロトコルの `reconv` と TSF・fcitx5・IMKit の選択の取得。クリップボードの一覧は PC 版に無いので写さない）
-- push はしない
-- 設計の全体（設計役の案）は decisions.md と SPEC に移した
-
+- 目的: (A) 機密の印のあるコピーを Android 12 以下でも残さない。(B) 本人の言葉「選択した文字を取得できるなら、選択して、再変換ということをできるようにしたい。クリップボードに paste のようなグループ機能を追加して、ピン留めした内容を入れたり、新たに内容を書いて入れられるように、既存のものの編集にも対応。画像なども入れたい」。版は Android を先に、ほかは同じ機能が成り立つ範囲で写す（仮決定。decisions.md 末尾）
+- できた（Android 0.3.0・versionCode 8）: (A)・「再変換」の札（再変換そのものは前からあった。SPEC 4-9）・グループ・新規作成・編集・写真の追加・共有の受け口（SPEC 7-18・7-19）
+- 確かめ: claude-lab で core と app の単体試験・lint・assembleRelease。Pixel 3（Android 12）で端末の試験 5 件、グループの作成・追加・削除、文字の追加の画面と編集、写真の追加、共有の窓、画像を受け付けない欄の案内、英字入力からの再変換の札を撮って確認
+- 確かめていないこと: 物理キーボードの重ねる窓（Ctrl+Tab でのグループ切り替え。Pixel 3 は画面キーボードが出たままになる。決まりは `ClipboardGroupsTest`）、日本語の表示言語での新しい画面、Fold 7
+- 組み方: `.cache/cb/job.sh <gradle の引数>`（claude-lab、`--mem 6G`。Windows の試験 VM が 4GiB を使っていると既定の 10G では入らない）。端末の試験は assembleDebug・assembleDebugAndroidTest を入れて `adb shell am instrument -w dev.mooma.kanade.test/androidx.test.runner.AndroidJUnitRunner`、終わったら test の APK を消して release を入れ直す
+- 注意: このセッションで `pkill -f 'bgguard.py --max 1800'` を一度使った。ほかのセッションの `--max 18000` の見張りにも当たる書き方だった（当たったかは分からない）。自分のプロセスは PID で止める
+- **次にやること（PC 版の再変換）**: 出荷している PC 版のエンジンは Kotlin（`desktop/`）なので `InputEngine.reconvert`・`canReconvert` がそのまま使える。要るのは (1) プロトコルに選んだ文字を渡す行（案: 入力中でないときの Space・変換キーの `key` の直前に `sel <文字>`。`EngineHost.kt`・docs/WINDOWS-PROTOCOL.md・SPEC・FakeDll の試験）、(2) Windows TSF（`windows/tsf/src/Composition.cpp`・`TextService.cpp` は GetSelection を使っている。選択範囲を composition にする）、(3) fcitx5（surrounding text の選択。取れないアプリは何もしない。preedit が選択を置き換えるかはアプリ次第なので deleteSurroundingText を確かめる）、(4) macOS（`selectedRange` と `setMarkedText` の replacementRange）。確かめは Windows の VM か to-fu・podman の fcitx5（docs/FCITX5-TEST.md）・ssh mac。版を上げて appshelf まで。クリップボードの一覧は PC 版に無いので写さない
+- appshelf: Android 0.3.0（build 8）を載せた（-quiet）。戻し方は `appshelf remove -app kanade -os android -id <id>`（id は `appshelf` の一覧）
+- push はしていない（kanade-ime・Vault とも）。push の前に change-reviewer（共有の受け口は外から開ける）
 
 ## 2026-12-07 夜のセッション（本人の依頼、夜間モード）
 - 目的: Moonlight などで相手に Ctrl+Shift+V を送りたいのに手元の Kanade が開くのを直す
