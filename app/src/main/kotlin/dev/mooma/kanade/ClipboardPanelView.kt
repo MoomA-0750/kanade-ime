@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -23,9 +24,9 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * クリップボードのパネル。ピン留めしたものと最近コピーしたものを並べる。
- * 押すと貼り付け、長押しでメニュー（ピン留め・外す、文字なら編集、画像なら切り抜き、削除）。切り抜きはパネルの中で行い、新しい項目として足す。
- * 文字の編集は、キーボードで打てるよう別の画面（[ClipboardEditActivity]）で行う。カードの下にはコピー元のアプリの名前を出す
+ * クリップボードのパネル。上のタブで「すべて」（ピン留めしたものと最近コピーしたもの）と各グループを切り替える。
+ * 押すと貼り付け、長押しでメニュー（ピン留め・外す、文字なら編集、画像なら切り抜き、グループ、削除）。切り抜きはパネルの中で行い、新しい項目として足す。
+ * 文字の編集・追加とグループの名前は、キーボードで打てるよう別の画面（[ClipboardEditActivity]・[ClipboardGroupsActivity]）で行う。カードの下にはコピー元のアプリの名前を出す
  */
 @SuppressLint("ViewConstructor")
 class ClipboardPanelView(
@@ -36,6 +37,10 @@ class ClipboardPanelView(
     /** いまのコピーが機密の印つき（パスワードなど）なら、その文字。履歴には残さず、伏せて出して貼り付けられるようにする */
     private val currentSensitive: () -> String? = { null },
     private val onEdit: (ClipboardHistory.Item) -> Unit = {},
+    /** 手で追加する（引数は入れるグループ） */
+    private val onCompose: (String?) -> Unit = {},
+    /** グループの画面を開く（引数は、作ったグループに入れる項目） */
+    private val onManageGroups: (String?) -> Unit = {},
 ) : FrameLayout(context) {
     private fun appLabel(packageName: String): String? = history.appLabel(packageName)
 
@@ -60,22 +65,29 @@ class ClipboardPanelView(
     private val cards = ArrayList<Card>()
     private var selected = 0
     private val message = TextView(context)
+    private val tabs = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(4), 0, dp(4), 0)
+    }
+    private val tabScroll = HorizontalScrollView(context).apply { isHorizontalScrollBarEnabled = false }
+    private var groups: List<ClipGroup> = emptyList()
+    /** 出しているグループ（null は「すべて」）。開き直しても同じタブにする */
+    private var groupId: String? = null
 
     private fun dp(v: Int) = (v * density).toInt()
 
     init {
         setBackgroundColor(palette.background)
         val root = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
-        // 見出し: 戻る・題・最近のものを消す
+        tabScroll.addView(tabs, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+        // 見出し: 戻る・タブ・追加・最近のものを消す（画面キーボードの高さは小さいので、タブは題の代わりに同じ行に置く）
         val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             addView(icon(R.drawable.sym_arrow_back, context.getString(R.string.ime_clipboard_back_to_keyboard)) { onClose() }, LinearLayout.LayoutParams(dp(48), dp(48)))
-            addView(TextView(context).apply {
-                text = context.getString(R.string.ime_clipboard_title)
-                setTextColor(palette.text)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(tabScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+            addView(icon(R.drawable.sym_add, context.getString(R.string.ime_clipboard_add)) { onCompose(groupId) }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(icon(R.drawable.sym_delete_sweep, context.getString(R.string.ime_clipboard_clear_unpinned)) {
                 history.clearRecent()
                 refresh()
@@ -101,26 +113,78 @@ class ClipboardPanelView(
     fun refresh() {
         list.removeAllViews()
         cards.clear()
-        // パスワード管理アプリ（1Password など）のコピーは機密の印が付いていて履歴に残さないので、いまクリップボードにある間だけ伏せて出す
-        currentSensitive()?.let { secret ->
-            section(context.getString(R.string.ime_clipboard_section_sensitive), listOf(ClipboardHistory.Item(SENSITIVE_ID, secret, null, null, false, 0L)))
+        groups = history.groups()
+        val group = groups.firstOrNull { it.id == groupId }
+        groupId = group?.id
+        refreshTabs()
+        if (group != null) {
+            val items = history.itemsOf(group)
+            if (items.isEmpty()) emptyNote(R.string.ime_clipboard_group_empty) else section(null, items)
+        } else {
+            // パスワード管理アプリ（1Password など）のコピーは機密の印が付いていて履歴に残さないので、いまクリップボードにある間だけ伏せて出す
+            currentSensitive()?.let { secret ->
+                section(context.getString(R.string.ime_clipboard_section_sensitive), listOf(ClipboardHistory.Item(SENSITIVE_ID, secret, null, null, false, 0L)))
+            }
+            val items = history.all()
+            if (items.isEmpty()) emptyNote(R.string.ime_clipboard_empty)
+            val pinned = items.filter { it.pinned }
+            val recent = items.filter { !it.pinned }
+            if (pinned.isNotEmpty()) section(context.getString(R.string.ime_clipboard_section_pinned), pinned)
+            if (recent.isNotEmpty()) section(context.getString(R.string.ime_clipboard_section_recent), recent)
         }
-        val items = history.all()
-        if (items.isEmpty()) {
-            list.addView(TextView(context).apply {
-                text = context.getString(R.string.ime_clipboard_empty)
-                setTextColor(palette.dim)
-                setPadding(dp(16), dp(16), dp(16), dp(16))
-            })
-            return
-        }
-        val pinned = items.filter { it.pinned }
-        val recent = items.filter { !it.pinned }
-        if (pinned.isNotEmpty()) section(context.getString(R.string.ime_clipboard_section_pinned), pinned)
-        if (recent.isNotEmpty()) section(context.getString(R.string.ime_clipboard_section_recent), recent)
         // キーで開いたときは、最近のものの先頭（いちばん新しいコピー）から選ぶ
         selected = cards.indexOfFirst { !it.item.pinned && it.item.id != SENSITIVE_ID }.takeIf { it >= 0 } ?: 0
         updateSelection()
+    }
+
+    /** 隣のタブへ（物理キーボードの Ctrl+Tab） */
+    fun switchGroup(delta: Int) {
+        groupId = ClipboardGroups.nextTab(groups, groupId, delta)
+        refresh()
+    }
+
+    private fun emptyNote(id: Int) {
+        list.addView(TextView(context).apply {
+            text = context.getString(id)
+            setTextColor(palette.dim)
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+        })
+    }
+
+    private fun refreshTabs() {
+        tabs.removeAllViews()
+        fun chip(label: String, on: Boolean, onClick: () -> Unit) = TextView(context).apply {
+            text = label
+            setTextColor(if (on) palette.onAccent else palette.text)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            maxWidth = dp(160)
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(dp(14), 0, dp(14), 0)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(if (on) palette.accent else palette.key)
+            }
+            isSelected = on
+            setOnClickListener {
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                onClick()
+            }
+            tabs.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)).apply { marginEnd = dp(6) })
+        }
+        var current: View? = null
+        chip(context.getString(R.string.ime_clipboard_tab_all), groupId == null) { groupId = null; refresh() }
+            .also { if (groupId == null) current = it }
+        for (g in groups) {
+            val on = g.id == groupId
+            val view = chip(g.name, on) { groupId = g.id; refresh() }
+            view.setOnLongClickListener { onManageGroups(null); true }
+            if (on) current = view
+        }
+        chip(context.getString(R.string.ime_clipboard_new_group_tab), false) { onManageGroups(null) }
+        // 選んでいるタブが見える位置へ
+        current?.let { v -> tabScroll.post { tabScroll.requestChildRectangleOnScreen(tabs, android.graphics.Rect(v.left, 0, v.right, v.height), true) } }
     }
 
     /** 幅 [width] で並べたときの、見出しから最後のカードまでの高さ */
@@ -177,8 +241,8 @@ class ClipboardPanelView(
         if (keyboardMode) c.frame.post { c.frame.requestRectangleOnScreen(android.graphics.Rect(0, -dp(32), c.frame.width, c.frame.height + dp(8))) }
     }
 
-    private fun section(title: String, items: List<ClipboardHistory.Item>) {
-        list.addView(TextView(context).apply {
+    private fun section(title: String?, items: List<ClipboardHistory.Item>) {
+        if (title != null) list.addView(TextView(context).apply {
             text = title
             setTextColor(palette.accent)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
@@ -281,12 +345,28 @@ class ClipboardPanelView(
      * 長押しのメニュー。パネルの上に重ねて出す（PopupMenu はフォーカスを取るので、Android 12 などでは入力欄の側がフォーカスを失い、キーボードごと閉じてしまう）
      */
     private fun menu(item: ClipboardHistory.Item) {
-        val actions = buildList {
-            add(context.getString(if (item.pinned) R.string.ime_clipboard_unpin else R.string.ime_clipboard_pin) to { history.setPinned(item.id, !item.pinned); refresh() })
+        val group = ClipboardGroups.groupOf(groups, item.id)
+        sheet(buildList {
+            // グループの中の項目はピン留めが前提なので、「ピン留めを外す」は出さない（先にグループから外す）
+            if (group == null) add(context.getString(if (item.pinned) R.string.ime_clipboard_unpin else R.string.ime_clipboard_pin) to { history.setPinned(item.id, !item.pinned); refresh() })
             if (item.text != null) add(context.getString(R.string.ime_clipboard_edit) to { onEdit(item) })
             if (item.image != null) add(context.getString(R.string.ime_clipboard_crop) to { crop(item) })
+            add(context.getString(if (group == null) R.string.ime_clipboard_add_to_group else R.string.ime_clipboard_move_to_group) to { groupMenu(item) })
+            if (group != null) add(context.getString(R.string.ime_clipboard_remove_from_group) to { history.assignGroup(item.id, null); refresh() })
             add(context.getString(R.string.ime_clipboard_delete) to { history.delete(item.id); refresh() })
-        }
+        })
+    }
+
+    /** 入れるグループを選ぶ。今のグループには印を付ける */
+    private fun groupMenu(item: ClipboardHistory.Item) {
+        val current = ClipboardGroups.groupOf(groups, item.id)?.id
+        sheet(buildList {
+            for (g in groups) add((if (g.id == current) "✓ " + g.name else g.name) to { history.assignGroup(item.id, g.id); refresh() })
+            add(context.getString(R.string.ime_clipboard_new_group) to { onManageGroups(item.id) })
+        })
+    }
+
+    private fun sheet(actions: List<Pair<String, () -> Unit>>) {
         val overlay = FrameLayout(context).apply {
             setBackgroundColor(0x66000000)
             isClickable = true
@@ -294,10 +374,6 @@ class ClipboardPanelView(
         overlay.setOnClickListener { removeView(overlay) }
         val sheet = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(palette.key)
-            }
             setPadding(0, dp(8), 0, dp(8))
             isClickable = true
         }
@@ -307,6 +383,8 @@ class ClipboardPanelView(
                 setTextColor(palette.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 gravity = Gravity.CENTER_VERTICAL
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
                 setPadding(dp(20), 0, dp(20), 0)
                 background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(palette.pressed), null, null)
                 setOnClickListener {
@@ -315,7 +393,16 @@ class ClipboardPanelView(
                 }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
         }
-        overlay.addView(sheet, LayoutParams(dp(240), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
+        // パネルより長いときはスクロールする
+        val scroll = ScrollView(context).apply {
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setColor(palette.key)
+            }
+            clipToOutline = true
+            addView(sheet)
+        }
+        overlay.addView(scroll, LayoutParams(dp(240), LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply { setMargins(0, dp(8), 0, dp(8)) })
         addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
     }
 
@@ -335,7 +422,7 @@ class ClipboardPanelView(
             // apply の中の removeView はこの行（LinearLayout）を指すので、パネルを明示する
             addView(textButton(context.getString(R.string.ime_clipboard_cancel)) { this@ClipboardPanelView.removeView(overlay) })
             addView(textButton(context.getString(R.string.ime_clipboard_save)) {
-                history.addBitmap(cropView.cropped(), item.source)
+                history.addBitmap(cropView.cropped(), item.source, ClipboardGroups.groupOf(groups, item.id)?.id)
                 this@ClipboardPanelView.removeView(overlay)
                 refresh()
             })

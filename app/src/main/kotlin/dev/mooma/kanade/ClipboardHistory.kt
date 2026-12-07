@@ -8,6 +8,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import org.json.JSONArray
@@ -19,7 +21,8 @@ import java.io.File
  * ピン留めしたものは消えず、それ以外は新しい [MAX_RECENT] 件だけ残す。パスワードなど「機密」の印が付いたコピーは残さない。
  * IME（今使っている入力方法）はコピーを読めるので、コピーされるたびに [capture] する。
  * 設定で期限を決めると、ピン留めしていないもので期限を過ぎたものは消す（[expiryMillis]）。
- * IME と編集の画面（[ClipboardEditActivity]）の両方から読み書きするので、同じ鍵で順に行う
+ * IME と編集の画面（[ClipboardEditActivity] など）の両方から読み書きするので、同じ鍵で順に行う。
+ * グループ（[ClipboardGroups]）は別のファイル（groups.json）に持ち、index.json の形は変えない
  */
 class ClipboardHistory(private val context: Context) {
     data class Item(
@@ -37,6 +40,7 @@ class ClipboardHistory(private val context: Context) {
 
     private val dir = File(context.filesDir, "clipboard").apply { mkdirs() }
     private val index = File(dir, "index.json")
+    private val groupFile = File(dir, "groups.json")
 
     /** 期限（ミリ秒。0 なら消さない）。設定から読む */
     var expiryMillis: () -> Long = { 0L }
@@ -58,12 +62,50 @@ class ClipboardHistory(private val context: Context) {
         }
     }
 
+    /** 手で書いた文字を足す（ピン留めして残す）。同じ文字の「最近」は消す */
+    fun addPinnedText(text: String, groupId: String? = null): Item = synchronized(LOCK) {
+        val item = Item(newId(), text, null, null, true, System.currentTimeMillis())
+        write(read().filter { it.pinned || it.text != text } + item)
+        if (groupId != null) assignGroup(item.id, groupId)
+        item
+    }
+
+    fun groups(): List<ClipGroup> = synchronized(LOCK) {
+        ClipboardGroups.reconcile(readGroups(), read().filter { it.pinned }.mapTo(HashSet()) { it.id })
+    }
+
+    fun createGroup(name: String): ClipGroup = synchronized(LOCK) {
+        val group = ClipGroup(newId(), name)
+        writeGroups(groups() + group)
+        group
+    }
+
+    fun renameGroup(id: String, name: String) = synchronized(LOCK) { writeGroups(ClipboardGroups.rename(groups(), id, name)) }
+
+    /** グループを消す。中の項目はピン留めのまま残る */
+    fun deleteGroup(id: String) = synchronized(LOCK) { writeGroups(groups().filter { it.id != id }) }
+
+    fun moveGroup(id: String, delta: Int) = synchronized(LOCK) { writeGroups(ClipboardGroups.move(groups(), id, delta)) }
+
+    /** [itemId] を [groupId] に入れる（ピン留めも付ける）。null なら外す（ピン留めは残る） */
+    fun assignGroup(itemId: String, groupId: String?) = synchronized(LOCK) {
+        if (groupId != null) write(read().map { if (it.id == itemId) it.copy(pinned = true) else it })
+        writeGroups(ClipboardGroups.assign(groups(), itemId, groupId))
+    }
+
+    /** グループの中の項目（グループの順） */
+    fun itemsOf(group: ClipGroup): List<Item> = synchronized(LOCK) {
+        val byId = read().associateBy { it.id }
+        group.items.mapNotNull { byId[it] }
+    }
+
     /** 文字を書き換える（ピン留め・コピー元・時刻はそのまま） */
     fun editText(id: String, text: String) = synchronized(LOCK) {
         write(read().map { if (it.id == id && it.text != null) it.copy(text = text) else it })
     }
 
-    fun addImage(bitmapOrBytes: ByteArray, mime: String, source: String? = null): Item = synchronized(LOCK) {
+    /** 画像を足す。[pinned] は手で足したもの（件数の上限で消さない） */
+    fun addImage(bitmapOrBytes: ByteArray, mime: String, source: String? = null, pinned: Boolean = false, groupId: String? = null): Item = synchronized(LOCK) {
         val id = newId()
         val ext = when (mime) {
             "image/png" -> "png"
@@ -73,20 +115,28 @@ class ClipboardHistory(private val context: Context) {
         }
         val name = "$id.$ext"
         File(dir, name).writeBytes(bitmapOrBytes)
-        val item = Item(id, null, name, mime, false, System.currentTimeMillis(), source)
+        val item = Item(id, null, name, mime, pinned || groupId != null, System.currentTimeMillis(), source)
         write(trim(read() + item))
+        if (groupId != null) assignGroup(id, groupId)
         return item
     }
 
+    /** ほかのアプリの URI（写真の選択・共有・コピー）の画像を読んで足す。読めない・大きすぎる・画像でないときは null */
+    fun addImage(uri: Uri, source: String? = null, pinned: Boolean = false, groupId: String? = null): Item? {
+        val (bytes, mime) = readImage(context, uri) ?: return null
+        return addImage(bytes, mime, source, pinned, groupId)
+    }
+
     /** 切り抜いた画像を、新しい項目として足す（コピー元は元の画像のものを引き継ぐ） */
-    fun addBitmap(bitmap: Bitmap, source: String? = null): Item {
+    fun addBitmap(bitmap: Bitmap, source: String? = null, groupId: String? = null): Item {
         val out = java.io.ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
-        return addImage(out.toByteArray(), "image/png", source)
+        return addImage(out.toByteArray(), "image/png", source, groupId = groupId)
     }
 
     fun setPinned(id: String, pinned: Boolean) = synchronized(LOCK) {
         write(read().map { if (it.id == id) it.copy(pinned = pinned) else it })
+        if (!pinned) writeGroups(ClipboardGroups.assign(groups(), id, null))
     }
 
     fun delete(id: String) = synchronized(LOCK) {
@@ -145,8 +195,7 @@ class ClipboardHistory(private val context: Context) {
         if (uri != null) {
             val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull() ?: desc.getMimeType(0)
             if (mime != null && mime.startsWith("image/")) {
-                val bytes = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-                if (bytes != null && bytes.size < MAX_IMAGE_BYTES) addImage(bytes, mime, source)
+                addImage(uri, source)
                 return
             }
         }
@@ -180,6 +229,26 @@ class ClipboardHistory(private val context: Context) {
         }.getOrDefault(emptyList())
     }
 
+    private fun readGroups(): List<ClipGroup> {
+        if (!groupFile.exists()) return emptyList()
+        return runCatching {
+            val arr = JSONObject(groupFile.readText()).getJSONArray("groups")
+            (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                val items = o.getJSONArray("items")
+                ClipGroup(o.getString("id"), o.getString("name"), (0 until items.length()).map { items.getString(it) })
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun writeGroups(groups: List<ClipGroup>) {
+        val arr = JSONArray()
+        for (g in groups) arr.put(JSONObject().put("id", g.id).put("name", g.name).put("items", JSONArray(g.items)))
+        val tmp = File(dir, "groups.json.tmp")
+        tmp.writeText(JSONObject().put("version", 1).put("groups", arr).toString())
+        tmp.renameTo(groupFile)
+    }
+
     private fun write(items: List<Item>) {
         val arr = JSONArray()
         for (i in items) {
@@ -203,6 +272,44 @@ class ClipboardHistory(private val context: Context) {
         const val MAX_IMAGE_BYTES = 20 * 1024 * 1024
         /** IME と編集の画面で同じファイルを読み書きするための鍵（同じプロセスで動く） */
         private val LOCK = Any()
+
+        /** そのまま保存する画像の形式（ほかは JPEG か PNG に直す） */
+        private val KEPT_TYPES = setOf("image/png", "image/jpeg", "image/gif", "image/webp")
+
+        /**
+         * [uri] の画像を読む。受けるのは content: の URI だけで、自分の中のファイル（file:）や自分の入口は読まない
+         * （ほかのアプリが共有でアプリの中のファイルを指すことがあるため）。[MAX_IMAGE_BYTES] より大きいものは読まない
+         */
+        fun readImage(context: Context, uri: Uri): Pair<ByteArray, String>? = runCatching {
+            if (uri.scheme != "content" || uri.authority?.startsWith(context.packageName) == true) return null
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readUpTo(MAX_IMAGE_BYTES) } ?: return null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val mime = bounds.outMimeType
+            if (mime in KEPT_TYPES) return bytes to mime!!
+            val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                // 直すときに大きくなりすぎないよう、長い辺は 4096 まで
+                val long = maxOf(info.size.width, info.size.height)
+                if (long > 4096) decoder.setTargetSize(info.size.width * 4096 / long, info.size.height * 4096 / long)
+            }
+            val out = java.io.ByteArrayOutputStream()
+            val alpha = bitmap.hasAlpha()
+            bitmap.compress(if (alpha) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG, 95, out)
+            out.toByteArray() to if (alpha) "image/png" else "image/jpeg"
+        }.getOrNull()
+
+        /** 終わりまで読む。[limit] バイトに届いたら null */
+        private fun java.io.InputStream.readUpTo(limit: Int): ByteArray? {
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val n = read(buffer)
+                if (n < 0) return out.toByteArray()
+                out.write(buffer, 0, n)
+                if (out.size() >= limit) return null
+            }
+        }
 
         /**
          * 「機密」の印の名前（`ClipDescription.EXTRA_IS_SENSITIVE` の中身）。定数は Android 13 からだが、

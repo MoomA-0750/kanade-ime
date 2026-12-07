@@ -14,7 +14,6 @@
 
     <!-- ClipboardPanelView -->
     <string name="ime_clipboard_back_to_keyboard">Back to keyboard</string>
-    <string name="ime_clipboard_title">Clipboard</string>
     <string name="ime_clipboard_clear_unpinned">Delete unpinned items</string>
     <string name="ime_clipboard_section_sensitive">Current copy (sensitive)</string>
     <string name="ime_clipboard_empty">Copied text and images appear here. Tap to paste; long-press to pin, edit, crop, or delete.</string>
@@ -69,4 +68,34 @@
         <item quantity="other">(%1$d characters. Tap to paste)</item>
     </plurals>
     <string name="ime_reconvert">Reconvert</string>
+    <string name="ime_clipboard_add">Add</string>
+    <string name="ime_clipboard_tab_all">All</string>
+    <string name="ime_clipboard_new_group_tab">+ Group</string>
+    <string name="ime_clipboard_group_empty">Nothing in this group yet. Long-press an item and choose "Add to group", or tap + at the top.</string>
+    <string name="ime_clipboard_add_to_group">Add to group</string>
+    <string name="ime_clipboard_move_to_group">Change group</string>
+    <string name="ime_clipboard_remove_from_group">Remove from group</string>
+    <string name="ime_clipboard_new_group">New group…</string>
+    <string name="ime_clipboard_new_title">New item</string>
+    <string name="ime_clipboard_add_photo">Add photo</string>
+    <string name="ime_clipboard_image_unreadable">Can\'t add this image. It may be too large or in an unsupported format.</string>
+    <string name="ime_clipboard_group_label">Group</string>
+    <string name="ime_clipboard_group_none">None</string>
+    <string name="ime_clipboard_groups_title">Clipboard groups</string>
+    <string name="ime_clipboard_groups_empty">No groups yet.</string>
+    <string name="ime_clipboard_group_name">New group name</string>
+    <string name="ime_clipboard_create">Create</string>
+    <string name="ime_clipboard_close">Close</string>
+    <string name="ime_clipboard_group_up">Move up</string>
+    <string name="ime_clipboard_group_down">Move down</string>
+    <string name="ime_clipboard_group_rename">Rename group</string>
+    <string name="ime_clipboard_group_delete_title">Delete \"%1$s\"?</string>
+    <string name="ime_clipboard_group_delete_note">Items in the group stay pinned.</string>
+    <string name="ime_clipboard_share_title">Add to Kanade clipboard</string>
+    <string name="ime_clipboard_share_added">Added to the clipboard</string>
+    <string name="ime_clipboard_share_nothing">There\'s no text or image to add.</string>
+    <plurals name="ime_clipboard_share_images">
+        <item quantity="one">%1$d image</item>
+        <item quantity="other">%1$d images</item>
+    </plurals>
 </resources>

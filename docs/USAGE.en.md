@@ -240,6 +240,11 @@ A history of text and images you've copied. Tap an item to paste it; long-press 
 - The bottom-left corner of each card shows the app it was copied from. Android doesn't tell keyboards where a copy came from, so this is the app the keyboard was connected to when you copied. If you copy in an app where you never opened the keyboard, it may show the previous app instead
 - "Edit" opens an editing screen where you can type normally. "Save" updates the item and returns you to the app you were in
 - Up to the 30 newest unpinned items are kept. Items older than "Keep items for" in settings (no limit, 1 hour, 1 day, 1 week, or 30 days) are deleted automatically. Pinned items are kept
+- Use "+ Group" at the top to make groups for things you use often. Long-press an item and choose "Add to group" (this also pins it). An item can be in one group. Long-press a tab to rename, reorder, or delete groups; items in a deleted group stay pinned
+- Tap + at the top to write and add text yourself (it goes into the open group). "Add photo" adds a photo from your device
+- From another app, share text or images and choose "Add to Kanade clipboard"
+- On a physical keyboard, Ctrl+Tab and Ctrl+Shift+Tab switch groups
+- Images go straight into fields that accept images. Otherwise they are placed on the clipboard; long-press the field to paste (text-only fields can't take images)
 - Copies marked as sensitive, such as passwords, are not kept. You can turn history off with "Keep copy history" in settings
 - In input fields that don't accept images directly, Kanade puts the image on the clipboard and lets you know. Long-press the field to paste it
 - With a physical keyboard, press Ctrl+Shift+V to open it. Even when the on-screen keyboard isn't shown, the same cards appear near the cursor. Choose with the arrow keys or Tab and press Enter (or Space), or press the number in a card's bottom-right corner to paste; Esc closes it. Typing any other character closes it and types as usual. Touch works the same as with the on-screen keyboard

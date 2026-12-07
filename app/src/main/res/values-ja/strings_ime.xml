@@ -13,7 +13,6 @@
 
     <!-- ClipboardPanelView -->
     <string name="ime_clipboard_back_to_keyboard">キーボードに戻る</string>
-    <string name="ime_clipboard_title">クリップボード</string>
     <string name="ime_clipboard_clear_unpinned">ピン留め以外を削除</string>
     <string name="ime_clipboard_section_sensitive">いまのコピー（機密）</string>
     <string name="ime_clipboard_empty">コピーした文字や画像が、ここに出ます。押すと貼り付け、長押しでピン留め・編集・切り抜き・削除ができます。</string>
@@ -67,4 +66,33 @@
         <item quantity="other">（%1$d 文字。押すと貼り付けます）</item>
     </plurals>
     <string name="ime_reconvert">再変換</string>
+    <string name="ime_clipboard_add">追加</string>
+    <string name="ime_clipboard_tab_all">すべて</string>
+    <string name="ime_clipboard_new_group_tab">＋グループ</string>
+    <string name="ime_clipboard_group_empty">このグループには何もありません。項目を長押しして「グループに追加」を選ぶか、上の＋で追加できます。</string>
+    <string name="ime_clipboard_add_to_group">グループに追加</string>
+    <string name="ime_clipboard_move_to_group">グループを変更</string>
+    <string name="ime_clipboard_remove_from_group">グループから外す</string>
+    <string name="ime_clipboard_new_group">新しいグループ…</string>
+    <string name="ime_clipboard_new_title">新しい項目</string>
+    <string name="ime_clipboard_add_photo">写真を追加</string>
+    <string name="ime_clipboard_image_unreadable">この画像は追加できません。大きすぎるか、対応していない形式の可能性があります。</string>
+    <string name="ime_clipboard_group_label">グループ</string>
+    <string name="ime_clipboard_group_none">なし</string>
+    <string name="ime_clipboard_groups_title">クリップボードのグループ</string>
+    <string name="ime_clipboard_groups_empty">グループはまだありません。</string>
+    <string name="ime_clipboard_group_name">新しいグループの名前</string>
+    <string name="ime_clipboard_create">作成</string>
+    <string name="ime_clipboard_close">閉じる</string>
+    <string name="ime_clipboard_group_up">上へ移動</string>
+    <string name="ime_clipboard_group_down">下へ移動</string>
+    <string name="ime_clipboard_group_rename">グループの名前を変更</string>
+    <string name="ime_clipboard_group_delete_title">「%1$s」を削除しますか？</string>
+    <string name="ime_clipboard_group_delete_note">中の項目は、ピン留めしたまま残ります。</string>
+    <string name="ime_clipboard_share_title">Kanade のクリップボードに追加</string>
+    <string name="ime_clipboard_share_added">クリップボードに追加しました</string>
+    <string name="ime_clipboard_share_nothing">追加できる文字や画像がありません。</string>
+    <plurals name="ime_clipboard_share_images">
+        <item quantity="other">画像 %1$d 枚</item>
+    </plurals>
 </resources>

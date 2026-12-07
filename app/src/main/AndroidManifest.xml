@@ -69,5 +69,36 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:exported="false" />
+
+        <!-- クリップボードのグループの画面（キーボードのクリップボードから開く） -->
+        <activity
+            android:name=".ClipboardGroupsActivity"
+            android:label="@string/ime_clipboard_groups_title"
+            android:theme="@style/Theme.Kanade"
+            android:windowSoftInputMode="adjustResize"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="false" />
+
+        <!-- ほかのアプリの「共有」で、文字や画像をクリップボードに足す（確かめの窓を出してから） -->
+        <activity
+            android:name=".ClipboardShareActivity"
+            android:label="@string/ime_clipboard_share_title"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="image/*" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

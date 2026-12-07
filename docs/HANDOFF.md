@@ -1,4 +1,12 @@
-# 引き継ぎ（今の状態、2026-12-07 夜・リモート操作のアプリでは Ctrl+Shift+V を渡す。Android 0.2.5 を appshelf へ）
+# 引き継ぎ（今の状態、2026-12-07 夜・再変換の札とクリップボードのグループ。Android 0.3.0）
+
+## 2026-12-07 夜のセッション 2（本人の依頼、夜間モード）
+- 目的: (A) 機密の印のあるコピーを Android 12 以下でも残さない。(B) 選択して再変換、クリップボードに Paste のようなグループ・新規作成・編集・画像。版は Android を先に、ほかは成り立つ範囲で写す（仮決定。decisions.md 末尾）
+- できた: (A) commit 済み。再変換の札（もとの再変換は前から入っていた。SPEC 4-9）commit 済み。グループ・新規作成・共有の受け口・写真の追加（SPEC 7-18・7-19、`ClipboardGroups.kt`・`Clipboard{Groups,Share}Activity.kt`）はコードを書いた
+- 残り: VM のビルドと試験（`.cache/cb/job.sh <gradle の引数>`）→ Pixel 3（Android 12）で端末の試験と画面 → commit → appshelf（0.3.0・versionCode 8）→ PC 版の再変換（出荷中の PC 版は Kotlin の desktop エンジンなので `InputEngine.reconvert` を使える。要るのはプロトコルの `reconv` と TSF・fcitx5・IMKit の選択の取得。クリップボードの一覧は PC 版に無いので写さない）
+- push はしない
+- 設計の全体（設計役の案）は decisions.md と SPEC に移した
+
 
 ## 2026-12-07 夜のセッション（本人の依頼、夜間モード）
 - 目的: Moonlight などで相手に Ctrl+Shift+V を送りたいのに手元の Kanade が開くのを直す

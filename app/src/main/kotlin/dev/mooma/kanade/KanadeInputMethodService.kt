@@ -380,6 +380,8 @@ class KanadeInputMethodService : InputMethodService() {
         ClipboardPanelView(
             this, clipboardHistory, onPaste = ::pasteClip, onClose = ::hideEmojiPanel, currentSensitive = ::currentSensitiveClip,
             onEdit = ::editClip,
+            onCompose = ::composeClip,
+            onManageGroups = ::manageClipGroups,
         )
             .also { clipboardPanel = it }
 
@@ -457,6 +459,14 @@ class KanadeInputMethodService : InputMethodService() {
                     closeClipOverlay()
                     editClip(item)
                 },
+                onCompose = { group ->
+                    closeClipOverlay()
+                    composeClip(group)
+                },
+                onManageGroups = { item ->
+                    closeClipOverlay()
+                    manageClipGroups(item)
+                },
             )
             ClipboardOverlay(ctx, anchor, panel, settings).also { clipOverlay = it }
         }
@@ -481,7 +491,10 @@ class KanadeInputMethodService : InputMethodService() {
             KeyEvent.KEYCODE_DPAD_RIGHT -> panel.moveSelection(1, 0)
             KeyEvent.KEYCODE_DPAD_UP -> panel.moveSelection(0, -1)
             KeyEvent.KEYCODE_DPAD_DOWN -> panel.moveSelection(0, 1)
-            KeyEvent.KEYCODE_TAB -> panel.moveSelection(if (event.isShiftPressed) -1 else 1, 0)
+            KeyEvent.KEYCODE_TAB -> {
+                val delta = if (event.isShiftPressed) -1 else 1
+                if (event.isCtrlPressed) panel.switchGroup(delta) else panel.moveSelection(delta, 0)
+            }
             KeyEvent.KEYCODE_MOVE_HOME -> panel.selectEdge(last = false)
             KeyEvent.KEYCODE_MOVE_END -> panel.selectEdge(last = true)
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE -> paste(panel.selectedItem())
@@ -503,6 +516,16 @@ class KanadeInputMethodService : InputMethodService() {
     private fun editClip(item: ClipboardHistory.Item) {
         hideEmojiPanel()
         startActivity(ClipboardEditActivity.intent(this, item.id))
+    }
+
+    private fun composeClip(groupId: String?) {
+        hideEmojiPanel()
+        startActivity(ClipboardEditActivity.newIntent(this, groupId))
+    }
+
+    private fun manageClipGroups(itemId: String?) {
+        hideEmojiPanel()
+        startActivity(ClipboardGroupsActivity.intent(this, itemId))
     }
 
     private fun showClipboard() {
@@ -1334,7 +1357,8 @@ class KanadeInputMethodService : InputMethodService() {
         // 英字だけの選択には出さない
         if (selected.none { CharWidth.isIdeographic(it) || it in '\u3041'..'\u30FF' }) return
         if (!engine.canReconvert(selected)) return
-        showBar { it.showCandidates(listOf(getString(R.string.ime_reconvert)), 0, numbered = false) }
+        // 選択のつまみや、アプリの「コピー」などのメニューに重ならないよう、画面キーボードのすぐ上に出す
+        showBar(nearCursor = false) { it.showCandidates(listOf(getString(R.string.ime_reconvert)), 0, numbered = false) }
         reconvertChip = true
     }
 
@@ -2146,11 +2170,11 @@ class KanadeInputMethodService : InputMethodService() {
         runCatching { m.show(japanese) }.onFailure { log("mode indicator failed: $it") }
     }
 
-    private fun showBar(anchorOffset: Int = 0, update: (CandidateBar) -> Unit) {
+    private fun showBar(anchorOffset: Int = 0, nearCursor: Boolean = true, update: (CandidateBar) -> Unit) {
         reconvertChip = false
         if (OverlayBar.permitted(this)) {
             val o = overlay ?: OverlayBar(window?.window?.context ?: this, anchor, ::onCandidateTapped).also { overlay = it }
-            runCatching { o.show(anchorOffset, update) }.onFailure { log("overlay failed: $it") }
+            runCatching { o.show(anchorOffset, nearCursor, update) }.onFailure { log("overlay failed: $it") }
             return
         }
         if (!barShown) {

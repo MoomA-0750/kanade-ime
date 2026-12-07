@@ -34,15 +34,18 @@ class OverlayBar(private val context: Context, private val anchor: CursorAnchor,
 
     val isShowing: Boolean get() = added
 
-    /** [anchorOffset] は、帯を合わせる文字が未確定文字列の何文字目か（変換中は選んでいる文節の先頭） */
-    fun show(anchorOffset: Int = 0, update: (CandidateBar) -> Unit) {
+    /**
+     * [anchorOffset] は、帯を合わせる文字が未確定文字列の何文字目か（変換中は選んでいる文節の先頭）。
+     * [nearCursor] が false なら、カーソルに合わせず画面の下（画面キーボードがあればそのすぐ上）に出す
+     */
+    fun show(anchorOffset: Int = 0, nearCursor: Boolean = true, update: (CandidateBar) -> Unit) {
         update(bar)
         bar.measure(
             View.MeasureSpec.makeMeasureSpec(maxWidth(bar.previewOnly), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(wm.currentWindowMetrics.bounds.height(), View.MeasureSpec.AT_MOST),
         )
         params.width = bar.measuredWidth
-        val (x, y) = anchor.place(context, wm, bar.measuredWidth, bar.measuredHeight, anchor.rect(anchorOffset))
+        val (x, y) = anchor.place(context, wm, bar.measuredWidth, bar.measuredHeight, if (nearCursor) anchor.rect(anchorOffset) else null)
         params.x = x
         params.y = y
         if (!added) {
