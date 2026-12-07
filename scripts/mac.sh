@@ -28,7 +28,7 @@ bundle() { # <kanade.target>
   A=app/build/generated/kanadeAssets
   mkdir -p "$tmp/b/engine" "$tmp/b/data" "$tmp/b/docs" .cache
   cp -r desktop/build/install/kanade-engine/lib "$tmp/b/engine/lib"
-  cp $A/system.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf "$tmp/b/data/"
+  cp $A/system.kdic.kgz $A/reverse.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf "$tmp/b/data/"
   cp docs/THIRD-PARTY.md "$tmp/b/docs/"
   [ -f docs/MAC-USAGE.md ] && cp docs/MAC-USAGE.md "$tmp/b/docs/"
   tar -czf .cache/mac-bundle.tgz --exclude=.git --exclude=.build \

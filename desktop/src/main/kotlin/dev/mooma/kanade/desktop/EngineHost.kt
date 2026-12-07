@@ -126,7 +126,8 @@ class EngineHost(
             }
             "key" -> {
                 val key = parseKey(f, 2)
-                client.send(synchronized(lock) { key(client, f[1].toInt(), key) })
+                // 8 欄目（無くてもよい）は、アプリで選んでいる文字（再変換のため）
+                client.send(synchronized(lock) { key(client, f[1].toInt(), key, f.getOrNull(7).orEmpty()) })
             }
             "commitall" -> client.send(synchronized(lock) { activate(client); reply(f[1].toInt(), commitAll() + voicePending(client), true) })
             "ctx" -> synchronized(lock) {
@@ -148,14 +149,14 @@ class EngineHost(
             "field" -> synchronized(lock) {
                 val field = LogField.of(FieldKind.parse(f.getOrNull(1)), f.getOrElse(2) { "" }, f.getOrElse(3) { "" }, inputLogLimitedApps)
                 fields[client] = field
-                if (active === client) engine.logField = field
+                if (active === client) useField(field)
             }
             "focus" -> synchronized(lock) {
                 // 入力欄が替わったら、聞き続けるモードは終える
                 voiceSession?.blur()
                 // 入力欄の種類は、field が届くまで分からない（記録しない）
                 fields[client] = LogField()
-                if (active === client) engine.logField = LogField() else engine.flushLog()
+                if (active === client) useField(LogField()) else engine.flushLog()
                 if (f.getOrNull(1) == "1") {
                     activate(client)
                     // 入力欄が替わったので、前の欄の左右の文脈を捨てる（新しい ctx が届くまで、変換・確定の記録の ctx は空）
@@ -253,8 +254,14 @@ class EngineHost(
         if (active !== client) {
             if (engine.isComposing) resetEngine()
             active = client
-            engine.logField = fields[client] ?: LogField()
+            useField(fields[client] ?: LogField())
         }
+    }
+
+    /** 今の入力欄の種類をエンジンに入れる。秘密の欄・学習しない欄では、再変換のための読みを覚えない */
+    private fun useField(field: LogField) {
+        engine.logField = field
+        engine.rememberReadings = field.kind != FieldKind.SECRET && field.kind != FieldKind.NOLEARN
     }
 
     /** DLL ごとの、いまの入力欄の種類（入力の記録。`field` 行で届く） */
@@ -293,7 +300,7 @@ class EngineHost(
         }
     }
 
-    private fun key(client: Client, id: Int, key: WinKey): List<String> {
+    private fun key(client: Client, id: Int, key: WinKey, selected: String = ""): List<String> {
         if (voice != null && key.vk == voiceKey) return voiceKey(client, id, key)
         if (key.vk == VK.ESCAPE) {
             if (key.down && voiceSession?.cancel() == true) {
@@ -305,11 +312,37 @@ class EngineHost(
                 return reply(id, emptyList(), true)
             }
         }
+        if (selected.isNotEmpty()) reconvert(client, id, key, selected)?.let { return it }
         val input = if (key.down) mapper.onKeyDown(key) else mapper.onKeyUp(key)
         if (input == null) return reply(id, emptyList(), false)
         activate(client)
         val result = handle(input)
         return reply(id, run(result.commands) + voicePending(client), result.consumed)
+    }
+
+    /**
+     * 選んでいる文字の再変換（SPEC 4-9）。始めたら返事を、始めないキー・読めない文字なら null（ふだんのキーの処理へ）。
+     * 変換キーは日本語オフでもオンにする。Space・かなキーは日本語オンのときだけ。Space は、英字やコードを選んで
+     * 空白に置き換える操作を壊さないよう、かなか漢字を含む選択だけ
+     */
+    private fun reconvert(client: Client, id: Int, key: WinKey, selected: String): List<String>? {
+        if (!key.down || key.repeat) return null
+        val wanted = when (key.vk) {
+            VK.CONVERT -> true
+            VK.KANA -> engine.japanese
+            VK.SPACE -> engine.japanese && key.mods == 0 && JAPANESE_TEXT.containsMatchIn(selected)
+            else -> false
+        }
+        if (!wanted || fields[client]?.kind == FieldKind.SECRET) return null
+        // ほかの相手の入力中の文字は activate が捨てる
+        if (active === client && engine.isComposing) return null
+        if (!engine.canReconvert(selected)) return null
+        activate(client)
+        val switched = if (engine.japanese) emptyList() else handle(KeyInput.SetJapanese(true)).commands
+        val commands = engine.reconvert(selected).also { engineTap?.invoke(EngineCall.Reconvert(selected, it)) }
+        // 始められなければ、ふだんのキーの処理へ（変換キーでオンにした分はここで返す）
+        if (commands == null) return if (switched.isEmpty()) null else reply(id, run(switched), true)
+        return reply(id, run(switched + commands) + voicePending(client), true)
     }
 
     /** 録音を取り消した Esc（離しもアプリへ渡さない） */
@@ -477,6 +510,7 @@ class EngineHost(
  * [EngineHost] がエンジンを呼んだこと（共通試験の engine 層の記録。docs/GOLDEN.md）。音声（VoiceSession）からの呼び出しは含めない
  */
 internal sealed interface EngineCall {
+    data class Reconvert(val text: String, val commands: List<ImeCommand>?) : EngineCall
     data class Handle(val input: KeyInput, val result: EngineResult) : EngineCall
     data class CommitAll(val how: String, val commands: List<ImeCommand>) : EngineCall
 
@@ -489,6 +523,9 @@ internal sealed interface EngineCall {
 
 /** [ms] 後に [block] を動かす（録音キーの長押しの音） */
 private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "voice-timer").apply { isDaemon = true } }
+
+/** かなか漢字（Space で再変換を始める選択の条件） */
+private val JAPANESE_TEXT = Regex("[\\p{IsHiragana}\\p{IsKatakana}\\p{IsHan}]")
 
 private fun scheduleLater(ms: Long, block: () -> Unit): () -> Unit {
     val f = timer.schedule(block, ms, java.util.concurrent.TimeUnit.MILLISECONDS)

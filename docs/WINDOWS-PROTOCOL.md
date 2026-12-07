@@ -18,7 +18,7 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 |---|---|
 | `hello	<版>	<pid>	<exe>` | つないだ直後。エンジンは `mode` を返す（id 0） |
 | `test	<id>	<d\|u>	<vk>	<char>	<mods>	<repeat>` | （前の版の DLL だけが使う）OnTestKeyDown/Up。返事 `done	<id>	<1\|0>`（1 なら OnKeyDown/Up に回してほしい）。今の DLL は OnTestKeyDown の時点で `key` を送る（下） |
-| `key	<id>	<d\|u>	<vk>	<char>	<mods>	<repeat>` | OnKeyDown/Up。返事は命令の行と `done	<id>	<consumed>`。consumed が 0 なら DLL はキーを食べずにアプリへ渡す（OnKeyDown で `*pfEaten = FALSE`） |
+| `key	<id>	<d\|u>	<vk>	<char>	<mods>	<repeat>	[<選んでいる文字>]` | OnKeyDown/Up。8 欄目は無くてもよい（下の「再変換」）。返事は命令の行と `done	<id>	<consumed>`。consumed が 0 なら DLL はキーを食べずにアプリへ渡す（OnKeyDown で `*pfEaten = FALSE`） |
 | `commitall	<id>` | 入力中の文字を確定してほしい（マウスで入力欄を触ったなど） |
 | `ctx	<左の文>	<右の文>` | 入力を始める前の、カーソルの前後の文（zenz の文脈）。入力中でなければ受け取る。エンジンは `focus 1` で前の欄の文脈を捨てる（次の `ctx` までは空） |
 | `reset` | アプリが入力中の文字を終わらせた（OnCompositionTerminated）。エンジンは入力を捨てる |
@@ -36,6 +36,10 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 - `vk` は仮想キー。右 Alt は DLL が VK_RMENU（0xA5）に直す。`char` は ToUnicodeEx の結果（なければ 0）。`mods` は Shift=1・Ctrl=2・Alt=4・Win=8
 - キーの割り当て（どのキーで何をするか）は全部エンジン（`WinKeyMapper.kt`）が決める。DLL は決めない
 - DLL は OnTestKeyDown の時点で `key` を送ってエンジンに処理させ、返事を取っておく。使わず書くものもないキーには「使わない」と答え（アプリへ届く）、それ以外は OnKeyDown で取っておいた命令を書く。IMM のアプリ（EDIT など）では、OnTestKeyDown で「使う」と答えたキーを OnKeyDown で「使わない」と返すと、キーが消えるため。OnTestKeyDown を呼ばないアプリ（RichEdit など）では OnKeyDown で送る
+
+### 再変換（`key` の 8 欄目）
+
+フロントは、次のすべてを満たすときだけ、アプリで選んでいる文字を 8 欄目に付ける: 押し下げ（`d`）で連打でない／入力中の文字を持っていない／キーが Space（修飾なし）・変換（0x1C）・かな（0x15）／選択が 40 文字（UTF-16）までで改行・タブを含まない／秘密の欄でない。始めるかはエンジンが決める。始めたときはふつうの `compose`・`cands` が返り、フロントはいつもどおり書く（入力中の文字が選択を置き換える）。取り消し（Esc）は `commit <元の文字>`。古いエンジンは 8 欄目を読まず、古いフロントは送らないので、どちらの組み合わせでもキーはふだんどおりに働く。
 
 ## エンジン → DLL
 

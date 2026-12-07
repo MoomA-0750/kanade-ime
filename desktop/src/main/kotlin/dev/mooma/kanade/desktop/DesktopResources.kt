@@ -5,6 +5,7 @@ import dev.mooma.kanade.core.convert.KanaKanjiConverter
 import dev.mooma.kanade.core.convert.Segmenter
 import dev.mooma.kanade.core.dict.ConnectionMatrix
 import dev.mooma.kanade.core.dict.PosTable
+import dev.mooma.kanade.core.dict.ReverseDictionary
 import dev.mooma.kanade.core.dict.SymbolTable
 import dev.mooma.kanade.core.dict.SystemDictionary
 import java.io.File
@@ -25,6 +26,10 @@ class DesktopResources(private val dataDir: File, private val cacheDir: File = d
         val source = DictionaryCandidateSource(converter, Segmenter(PosTable.read(map("pos.kpos"))), table("symbol.ksym"), table("emoji.ksym"))
         // カタカナ→英語の表記の表（約11万の読み）は読むのに時間がかかるので、Android 版と同じく裏で読んで差し替える
         Thread({ runCatching { source.setEnglishTable(table("english.ksym")) } }, "english").apply { isDaemon = true }.start()
+        // 表記→読みの逆引き（再変換）。初回は展開に時間がかかるので裏で。無ければ、Kanade が確定した文とかなだけ再変換できる
+        Thread({
+            runCatching { source.reverse = ReverseDictionary(SystemDictionary(map("reverse.kdic"))) }
+        }, "reverse").apply { isDaemon = true }.start()
         return source
     }
 

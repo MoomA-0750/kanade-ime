@@ -165,6 +165,7 @@ object GoldenEngine {
         val steps = calls.map { c ->
             when (c) {
                 is EngineCall.Handle -> Step(Op.Input(c.input), c.result.commands, c.result.consumed)
+                is EngineCall.Reconvert -> Step(Op.Reconvert(c.text), c.commands.orEmpty(), c.commands != null)
                 is EngineCall.CommitAll -> Step(Op.CommitAll(c.how), c.commands, null)
                 is EngineCall.Context -> Step(Op.Ctx(c.left, c.right), emptyList(), null)
                 EngineCall.Reset -> Step(Op.Reset, emptyList(), null)

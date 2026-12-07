@@ -29,6 +29,22 @@ class FakeDll(private val out: (String) -> Unit) {
     /** 届いたものすべて（確かめる用） */
     val received = mutableListOf<List<String>>()
 
+    /** アプリで選んでいる文字（[document] の末尾にあることにする）。入力中の文字か確定が入ると置き換わる */
+    var selection = ""
+        private set
+
+    /** [document] の末尾の [text] を選ぶ。末尾になければ、前からあった文として足してから選ぶ */
+    fun selectText(text: String) {
+        if (!document.endsWith(text)) document.append(text)
+        selection = text
+    }
+
+    private fun replaceSelection() {
+        if (selection.isEmpty()) return
+        document.setLength(document.length - selection.length)
+        selection = ""
+    }
+
     private var nextId = 1
     private val pending = ConcurrentHashMap<Int, CompletableFuture<Boolean>>()
     private val batch = mutableListOf<List<String>>()
@@ -48,7 +64,11 @@ class FakeDll(private val out: (String) -> Unit) {
      */
     fun key(key: WinKey) {
         val upDown = if (key.down) "d" else "u"
-        val consumed = request("key", upDown, key.vk, key.char, key.mods, if (key.repeat) 1 else 0)
+        // 本物のフロントと同じく、再変換を始めうるキーにだけ、選んでいる文字を足す
+        val extra = if (key.down && !key.repeat && composition.isEmpty() && selection.isNotEmpty() &&
+            (key.vk == VK.CONVERT || key.vk == VK.KANA || (key.vk == VK.SPACE && key.mods == 0))
+        ) arrayOf<Any>(selection) else emptyArray()
+        val consumed = request("key", upDown, key.vk, key.char, key.mods, if (key.repeat) 1 else 0, *extra)
         if (!consumed && key.down) appReceives(key)
     }
 
@@ -90,8 +110,12 @@ class FakeDll(private val out: (String) -> Unit) {
     private fun apply(c: List<String>) {
         received += c
         when (c[0]) {
-            "compose" -> composition = c[1]
+            "compose" -> {
+                if (c[1].isNotEmpty()) replaceSelection()
+                composition = c[1]
+            }
             "commit" -> {
+                replaceSelection()
                 composition = ""
                 document.append(c[1])
             }
@@ -124,6 +148,7 @@ class FakeDll(private val out: (String) -> Unit) {
     }
 
     private fun appReceives(key: WinKey) {
+        if (key.char >= 0x20 && key.mods and (Mods.CTRL or Mods.ALT or Mods.WIN) == 0) replaceSelection()
         when {
             key.vk == VK.BACK -> if (document.isNotEmpty()) document.setLength(document.length - 1)
             key.vk == VK.RETURN -> document.append('\n')

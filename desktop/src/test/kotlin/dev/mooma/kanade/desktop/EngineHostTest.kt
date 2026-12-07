@@ -151,6 +151,74 @@ class EngineHostTest {
         assertEquals("かな", d.toString())
     }
 
+    /** 確定した「仮名」を選んだ状態にする（日本語オン） */
+    private fun selectedKana(host: EngineHost = EngineHost(InputEngine(candidateSource = source))) =
+        FakeDll.inProcess(host).apply {
+            hello()
+            type("{Henkan}kana{Space}{Enter}")
+            assertEquals("仮名", toString())
+            selectText("仮名")
+        }
+
+    @Test
+    fun spaceReconvertsSelectionAndEscapeRestores() {
+        val d = selectedKana()
+        d.type("{Space}")
+        assertEquals("[仮名]", d.toString())
+        d.type("{Space}")
+        assertEquals("[カナ]", d.toString())
+        d.type("{Esc}")
+        assertEquals("仮名", d.toString())
+    }
+
+    @Test
+    fun henkanTurnsJapaneseOnAndReconverts() {
+        val d = selectedKana()
+        d.type("{Muhenkan}")
+        d.type("{Henkan}")
+        assertTrue(d.japanese)
+        assertEquals("[仮名]", d.toString())
+        d.type("{Enter}")
+        assertEquals("仮名", d.toString())
+    }
+
+    @Test
+    fun spaceDoesNotReconvertWhenOffOrAsciiOrSecret() {
+        // 日本語オフの Space は、選んだ文字を空白に置き換える
+        val off = selectedKana()
+        off.type("{Muhenkan}{Space}")
+        assertEquals(" ", off.toString())
+        // 英数字だけの選択も同じ（日本語オン。空白はエンジンが入れるか、アプリが入れる）
+        val ascii = selectedKana()
+        ascii.type("{Muhenkan}abc{Henkan}")
+        ascii.selectText("abc")
+        ascii.type("{Space}")
+        assertFalse(ascii.toString().contains("abc"), ascii.toString())
+        assertFalse(ascii.toString().contains("["), ascii.toString())
+        // 秘密の欄では再変換しない
+        val secret = selectedKana()
+        secret.field("secret")
+        secret.type("{Henkan}")
+        assertEquals("仮名", secret.toString())
+    }
+
+    @Test
+    fun unreadableSelectionKeepsUsualKey() {
+        // 覚えていない漢字は読めないので、Space はふだんどおり（選んだ文字は空白に置き換わる）
+        val d = FakeDll.inProcess(EngineHost(InputEngine(candidateSource = source))).apply { hello() }
+        d.type("{Henkan}")
+        d.selectText("漢字")
+        d.type("{Space}")
+        assertFalse(d.toString().contains("漢字"), d.toString())
+        assertFalse(d.toString().contains("["), d.toString())
+        // 変換キーは日本語オンにするだけで、選んだ文字はそのまま
+        d.type("{Muhenkan}")
+        d.selectText("漢字")
+        d.type("{Henkan}")
+        assertTrue(d.japanese)
+        assertEquals("漢字", d.selection)
+    }
+
     @Test
     fun keyScriptMarksShiftForCapitals() {
         val keys = KeyScript.parse("A{Ctrl+Space}")
