@@ -11,6 +11,8 @@ final class KanadeInputController: IMKInputController, CommandTarget {
     private var down = Set<Int>()
     private var rightOptionDown = false
     private static let context = 64
+    /** 再変換できる長さ（UTF-16。エンジンの MAX_CONTEXT と同じ） */
+    private static let maxReconvert = 40
 
     private var textClient: (any IMKTextInput & NSObjectProtocol)? { client() }
 
@@ -91,7 +93,12 @@ final class KanadeInputController: IMKInputController, CommandTarget {
         if !release { sendField() }
         if !composing && !release { sendContext() }
         let id = link.newId()
-        guard let consumed = link.request(id, ["key", String(id), release ? "u" : "d", String(k.vk), String(k.ch), String(k.mods), repeatKey ? "1" : "0"]) else {
+        var fields = ["key", String(id), release ? "u" : "d", String(k.vk), String(k.ch), String(k.mods), repeatKey ? "1" : "0"]
+        // 再変換を始めうるキーには、選んでいる文字を 8 欄目に付ける（始めるかはエンジンが決める）
+        if !composing && !release && !repeatKey && ((k.vk == VK.space && k.mods == 0) || k.vk == VK.kana), let selected = selectedText() {
+            fields.append(selected)
+        }
+        guard let consumed = link.request(id, fields) else {
             // エンジンが遅い（起動の直後など）。キーは食べて、返事が来たら書く
             return link.connected && !release
         }
@@ -191,6 +198,17 @@ final class KanadeInputController: IMKInputController, CommandTarget {
             rect = NSRect(x: m.x, y: m.y - 20, width: 1, height: 20)
         }
         return rect
+    }
+
+    /** アプリで選んでいる文字（再変換のため）。選んでいない・長すぎる・改行やタブをまたぐ・秘密の欄なら nil */
+    private func selectedText() -> String? {
+        guard !IsSecureEventInputEnabled(), let client = textClient else { return nil }
+        let sel = client.selectedRange()
+        guard sel.location != NSNotFound, sel.length > 0, sel.length <= Self.maxReconvert,
+              let text = client.attributedSubstring(from: sel)?.string, !text.isEmpty,
+              text.rangeOfCharacter(from: .controlCharacters) == nil, text.rangeOfCharacter(from: .newlines) == nil
+        else { return nil }
+        return text
     }
 
     /** 入力を始める前の、カーソルの前後の文（zenz の文脈） */
