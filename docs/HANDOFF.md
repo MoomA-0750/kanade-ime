@@ -1,4 +1,14 @@
-# 引き継ぎ（今の状態、2026-12-06 夜・Linux 版を cramgent で組み appshelf へ。残りは本人の画面での確かめ）
+# 引き継ぎ（今の状態、2026-12-07 夜・リモート操作のアプリでは Ctrl+Shift+V を渡す。Android 0.2.5 を appshelf へ）
+
+## 2026-12-07 夜のセッション（本人の依頼、夜間モード）
+- 目的: Moonlight などで相手に Ctrl+Shift+V を送りたいのに手元の Kanade が開くのを直す
+- できた: Android 0.2.5（240c3a8）。前面がリモート操作のアプリなら取らずに渡す（`RemoteApps.kt`、設定「画面キーボード」→「開くキーをそのまま渡すアプリ」、ja/en、SPEC 7-17）。このキーを取るのは Android 版だけで、PC 版は変えていない
+- 確かめ: claude-lab で単体試験 9 件・lint・assembleRelease。Pixel 3 と、VM の Sunshine＋エミュレーターの Moonlight で確認（結果は decisions.md 末尾）。appshelf 20261207-184352-7
+- 分かったこと: 素の Moonlight の接続中の画面は、もともと IME にキーが来ない。本人の困った場面は再現できていない
+- 本人の判断待ち（確認一覧）: 困ったのはどの端末・アプリ・画面か／Android 12 以下で機密の印のあるコピーが履歴に残る（`ClipboardHistory.kt:138`）のを直すか
+- 注意: Pixel 3 の Kanade は 0.2.0 → 0.2.5 に上げた（重ねる窓の権限は確認の間だけ許可して default に戻した）。端末の確認の道具は .cache/ui/e2e/（git の外。hid.py は仮想キーボードの台本、`"bus": "usb"` が要る）。claude-lab は `up` を `--no-tailscale` にすると ssh できない
+- push・Release はしていない（未 push は origin/main..HEAD）。裏で動かしている作業は無い。VM は消した
+- 次: 本人の返事を見る。再現の条件が分かれば調べる
 
 ## 2026-12-06 夜のセッション
 - cramgent（cramshell-agentic）が tailscale に戻り ssh もつながった。`scripts/linux.sh build cramgent`（lrelease・msgfmt あり。QML 版・GTK 版・fcitx5 の訳の鍵の検査 ok）→ `fetch` → `appshelf publish -app kanade -os linux -arch aarch64 -version 2026.12.06.2347 -quiet dist/Kanade-linux-aarch64.tar.gz`（id 20261206-234722-aarch64）。配布物は 89MB
