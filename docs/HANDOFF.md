@@ -1,4 +1,15 @@
-# 引き継ぎ（今の状態、2026-12-07 夜・Android 0.3.0 を appshelf へ。次は PC 版の再変換）
+# 引き継ぎ（今の状態、2026-12-07 夜・PC 版の再変換を入れて appshelf へ。残りは画面での確かめ）
+
+## 2026-12-07 夜のセッション 3（PC 版の再変換、夜間モード）
+- 目的: 本人の依頼「選択して再変換」を Windows・Linux・macOS へ写す
+- できた: エンジン（`key` の 8 欄目・逆引きの辞書を配布物に）ded573a、fcitx5 18e9aba、Windows dfd2c31、macOS 0d45413、独立レビューの直し e2f8a6b。ついでに fcitx5 の GTK・Qt の欄で、入力中に欄を移る・押すと二重になる不具合を直した（SPEC 11-6）。仕様は SPEC 4-9、理由は decisions.md 末尾「2026-12-07 PC 版の再変換」
+- 確かめた: `:core:test :desktop:test`（辞書つき）、Rust の golden check（374/374・294/294、再変換 24 は未対応のまま）、podman の fcitx5（`linux/fcitx5/test/run.sh` と `--reconv`。GTK3・Qt）
+- 確かめていないこと: **Windows と Mac の画面での動き**（組み立て・署名まで）、Chromium・Electron・GTK4・Wayland の text-input での再変換、再変換の速さ（Windows は選択を付けたキーだけ 1500ms 待つ）
+- appshelf（-quiet）: Windows 0.3.0（20261207-221448-202612072214-x86_64）、macOS 2026.12.07.2154（20261207-221450-aarch64、署名のみ・公証なし）。戻し方は前の版を入れ直すか `appshelf remove -app kanade -os <os> -id <id>`
+- 残り: (1) Linux の配布物（cramgent が offline。起きたら `scripts/linux.sh build cramgent` → `fetch` → `appshelf publish -app kanade -os linux -arch aarch64`）。(2) Mac の公証（本人の了承後）。(3) Windows の画面での確かめは、claude-lab の試験用 Windows VM（`claude-lab win`。作成中だった）ができたら配布物を入れて行える
+- 本人の判断待ち（確認一覧）: 再変換のキーの仮決定、Windows・Mac で試す、公証、前からの push
+- 注意: to-fu は組み立てにだけ使い、入っている Kanade は変えていない（その間 to-fu は kite-browser のセッションが借りていた）。`.cache/reconv/` は作業用。裏で動かしている作業は無い
+- push はしていない（kanade-ime・Vault とも）
 
 ## 2026-12-07 夜のセッション 2（本人の依頼、夜間モード）
 - 目的: (A) 機密の印のあるコピーを Android 12 以下でも残さない。(B) 本人の言葉「選択した文字を取得できるなら、選択して、再変換ということをできるようにしたい。クリップボードに paste のようなグループ機能を追加して、ピン留めした内容を入れたり、新たに内容を書いて入れられるように、既存のものの編集にも対応。画像なども入れたい」。版は Android を先に、ほかは同じ機能が成り立つ範囲で写す（仮決定。decisions.md 末尾）
