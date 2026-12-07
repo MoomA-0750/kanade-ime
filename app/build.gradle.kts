@@ -58,8 +58,8 @@ android {
         applicationId = "dev.mooma.kanade"
         minSdk = 29
         targetSdk = 36
-        versionCode = 8
-        versionName = "0.3.0"
+        versionCode = 9
+        versionName = "0.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 既定は実機（Fold 7）の arm64 だけ。to-fu のエミュレータで試すときは -Pkanade.abis=arm64-v8a,x86_64
