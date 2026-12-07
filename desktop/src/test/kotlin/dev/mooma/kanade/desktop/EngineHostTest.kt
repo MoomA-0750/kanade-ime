@@ -182,6 +182,35 @@ class EngineHostTest {
         assertEquals("仮名", d.toString())
     }
 
+    /** US 配列にもあるキー（SPEC 4-9）。日本語オフからでも始まる */
+    @Test
+    fun ctrlShiftRReconvertsFromOnAndOff() {
+        for (prefix in listOf("", "{Muhenkan}")) {
+            val d = selectedKana()
+            d.type("$prefix{Ctrl+Shift+R}")
+            assertTrue(d.japanese)
+            assertEquals("[仮名]", d.toString())
+            d.type("{Esc}")
+            assertEquals("仮名", d.toString())
+        }
+    }
+
+    @Test
+    fun ctrlShiftRStaysWithTheAppForAsciiOrSecret() {
+        // 英数字だけの選択・秘密の欄では、アプリのショートカットのまま（日本語もオンにしない）
+        val ascii = selectedKana()
+        ascii.type("{Muhenkan}abc")
+        ascii.selectText("abc")
+        ascii.type("{Ctrl+Shift+R}")
+        assertFalse(ascii.japanese)
+        assertEquals("abc", ascii.toString())
+        val secret = selectedKana()
+        secret.field("secret")
+        secret.type("{Muhenkan}{Ctrl+Shift+R}")
+        assertFalse(secret.japanese)
+        assertEquals("仮名", secret.toString())
+    }
+
     @Test
     fun spaceDoesNotReconvertWhenOffOrAsciiOrSecret() {
         // 日本語オフの Space は、選んだ文字を空白に置き換える

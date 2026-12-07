@@ -193,7 +193,7 @@ public:
         int id = nextId_++;
         // 再変換を始めうるキーには、選んでいる文字を 8 欄目に付ける（始めるかはエンジンが決める）
         std::string selected;
-        if (!composing_ && !release && !repeat && (k.vk == vk::CONVERT || (k.vk == vk::SPACE && k.mods == 0))) {
+        if (!composing_ && !release && !repeat && (k.vk == vk::CONVERT || (k.vk == vk::SPACE && k.mods == 0) || (k.vk == 'R' && k.mods == 3))) {
             selected = selectedText(ic);
         }
         if (selected.empty()) {

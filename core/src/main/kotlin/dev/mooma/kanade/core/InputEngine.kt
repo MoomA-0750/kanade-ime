@@ -6,6 +6,11 @@ import dev.mooma.kanade.core.log.FieldKind
 import dev.mooma.kanade.core.log.InputEvent
 import dev.mooma.kanade.core.log.LogField
 
+private val JAPANESE_TEXT = Regex("[\\p{IsHiragana}\\p{IsKatakana}\\p{IsHan}]")
+
+/** かなか漢字を含むか（Space・Ctrl+Shift+R で再変換を始める選択の条件） */
+fun hasJapaneseText(text: String): Boolean = JAPANESE_TEXT.containsMatchIn(text)
+
 /** Android のキーイベントから独立した入力。どの物理キーがどれになるかは IME 側が決める */
 sealed interface KeyInput {
     /** 印字できる文字（Shift などの修飾はキー配列側で反映済み） */

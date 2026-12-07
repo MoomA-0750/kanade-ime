@@ -10,7 +10,7 @@ zenz=0; [ "${1:-}" = --zenz ] && zenz=1
 reconv=0
 if [ "${1:-}" = --reconv ]; then
   reconv=1
-  JAVA_HOME=${JAVA_HOME:-$HOME/.local/opt/jdk-21.0.12.1+1} "$root/gradlew" -p "$root" -q :desktop:installDist
+  [ -n "${KANADE_PREBUILT:-}" ] || JAVA_HOME=${JAVA_HOME:-$HOME/.local/opt/jdk-21.0.12.1+1} "$root/gradlew" -p "$root" -q :desktop:installDist
 fi
 image=localhost/kanade-fcitx5-test
 podman image exists "$image" || podman build -t "$image" -f "$here/Containerfile" "$here"

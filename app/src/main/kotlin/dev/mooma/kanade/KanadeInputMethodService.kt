@@ -13,6 +13,7 @@ import android.text.SpannableString
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.text.style.UnderlineSpan
+import dev.mooma.kanade.core.hasJapaneseText
 import dev.mooma.kanade.core.CharWidth
 import dev.mooma.kanade.core.ImeCommand
 import dev.mooma.kanade.core.InputEngine
@@ -1308,16 +1309,19 @@ class KanadeInputMethodService : InputMethodService() {
     private var hasSelection = false
 
     /**
-     * 再変換: 日本語入力中に、アプリで確定済みの文字を選んで Space（物理キーボードは変換キーも）を押すと、選んだ文字を変換し直す。
+     * 再変換: 日本語入力中に、アプリで確定済みの文字を選んで Space を押すと、選んだ文字を変換し直す。物理キーボードは変換キーと
+     * Ctrl+Shift+R でも（英字入力からでも。Ctrl+Shift+R は US 配列にもある。かなか漢字を含む選択だけ）。
      * 読みは Kanade が確定したときに覚えたもの（とかな）から引く。読めなければ何もせず、キーはふだんどおり
      */
     private fun reconvertKey(event: KeyEvent): Boolean {
         val code = event.keyCode
         val space = code == KeyEvent.KEYCODE_SPACE && !event.isShiftPressed && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed
-        if (!space && code != KeyEvent.KEYCODE_HENKAN) return false
+        val redo = code == KeyEvent.KEYCODE_R && event.isCtrlPressed && event.isShiftPressed && !event.isAltPressed && !event.isMetaPressed
+        if (!space && !redo && code != KeyEvent.KEYCODE_HENKAN) return false
         if (!hasSelection || engine.isComposing || previewInBar || emojiSearching || event.repeatCount > 0) return false
-        if (!engine.japanese && code != KeyEvent.KEYCODE_HENKAN) return false
+        if (!engine.japanese && space) return false
         val selected = currentInputConnection?.getSelectedText(0)?.toString() ?: return false
+        if (redo && !hasJapaneseText(selected)) return false
         return startReconvert(selected)
     }
 

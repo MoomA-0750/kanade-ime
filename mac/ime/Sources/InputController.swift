@@ -95,7 +95,8 @@ final class KanadeInputController: IMKInputController, CommandTarget {
         let id = link.newId()
         var fields = ["key", String(id), release ? "u" : "d", String(k.vk), String(k.ch), String(k.mods), repeatKey ? "1" : "0"]
         // 再変換を始めうるキーには、選んでいる文字を 8 欄目に付ける（始めるかはエンジンが決める）
-        if !composing && !release && !repeatKey && ((k.vk == VK.space && k.mods == 0) || k.vk == VK.kana), let selected = selectedText() {
+        let redo = k.vk == VK.r && k.mods == 3  // Control+Shift+R（ことえりと同じ。US 配列にもある）
+        if !composing && !release && !repeatKey && ((k.vk == VK.space && k.mods == 0) || k.vk == VK.kana || redo), let selected = selectedText() {
             fields.append(selected)
         }
         guard let consumed = link.request(id, fields) else {

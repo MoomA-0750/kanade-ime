@@ -127,8 +127,20 @@ def scenario():
     time.sleep(1.5)
     check("欄を移っても元の文字が残り、二重にならない", text() == "日本語" and ui(other.get_text) == "", f"欄='{text()}' 別の欄='{ui(other.get_text)}'")
 
+    # US 配列にもあるキー（Ctrl+Shift+R）。Kanade の中の日本語オフからでも始まる
     ui(entry.grab_focus)
     time.sleep(1)
+    for label, off in (("日本語オン", False), ("日本語オフ", True)):
+        set_text("日本語")
+        time.sleep(0.3)
+        if off:
+            key("Muhenkan")
+        select_all()
+        key("ctrl+shift+r", wait=1.5)
+        check(f"Ctrl+Shift+R で始まる（{label}）", preedit[0] != "", f"欄='{text()}' 入力中='{preedit[0]}'")
+        key("Escape", wait=1)
+        check(f"Esc で元に戻る（{label}）", text() == "日本語" and preedit[0] == "", f"欄='{text()}' 入力中='{preedit[0]}'")
+
     set_text("hello")
     time.sleep(0.3)
     select_all()

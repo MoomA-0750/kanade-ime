@@ -66,7 +66,7 @@ class FakeDll(private val out: (String) -> Unit) {
         val upDown = if (key.down) "d" else "u"
         // 本物のフロントと同じく、再変換を始めうるキーにだけ、選んでいる文字を足す
         val extra = if (key.down && !key.repeat && composition.isEmpty() && selection.isNotEmpty() &&
-            (key.vk == VK.CONVERT || key.vk == VK.KANA || (key.vk == VK.SPACE && key.mods == 0))
+            (key.vk == VK.CONVERT || key.vk == VK.KANA || (key.vk == VK.SPACE && key.mods == 0) || (key.vk == VK.R && key.mods == (Mods.CTRL or Mods.SHIFT)))
         ) arrayOf<Any>(selection) else emptyArray()
         val consumed = request("key", upDown, key.vk, key.char, key.mods, if (key.repeat) 1 else 0, *extra)
         if (!consumed && key.down) appReceives(key)

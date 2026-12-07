@@ -1,5 +1,6 @@
 package dev.mooma.kanade.desktop
 
+import dev.mooma.kanade.core.hasJapaneseText
 import dev.mooma.kanade.core.voice.VoiceEarcon
 import dev.mooma.kanade.core.EngineResult
 import dev.mooma.kanade.core.ImeCommand
@@ -322,15 +323,16 @@ class EngineHost(
 
     /**
      * 選んでいる文字の再変換（SPEC 4-9）。始めたら返事を、始めないキー・読めない文字なら null（ふだんのキーの処理へ）。
-     * 変換キーは日本語オフでもオンにする。Space・かなキーは日本語オンのときだけ。Space は、英字やコードを選んで
-     * 空白に置き換える操作を壊さないよう、かなか漢字を含む選択だけ
+     * 変換キーと Ctrl+Shift+R（US 配列にもあるキー）は日本語オフでもオンにする。Space・かなキーは日本語オンのときだけ。
+     * Space と Ctrl+Shift+R は、アプリのふだんの働き（空白への置き換え・再読み込みなど）を壊さないよう、かなか漢字を含む選択だけ
      */
     private fun reconvert(client: Client, id: Int, key: WinKey, selected: String): List<String>? {
         if (!key.down || key.repeat) return null
         val wanted = when (key.vk) {
             VK.CONVERT -> true
             VK.KANA -> engine.japanese
-            VK.SPACE -> engine.japanese && key.mods == 0 && JAPANESE_TEXT.containsMatchIn(selected)
+            VK.SPACE -> engine.japanese && key.mods == 0 && hasJapaneseText(selected)
+            VK.R -> key.mods == (Mods.CTRL or Mods.SHIFT) && hasJapaneseText(selected)
             else -> false
         }
         if (!wanted || fields[client]?.kind == FieldKind.SECRET) return null
@@ -523,9 +525,6 @@ internal sealed interface EngineCall {
 
 /** [ms] 後に [block] を動かす（録音キーの長押しの音） */
 private val timer = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "voice-timer").apply { isDaemon = true } }
-
-/** かなか漢字（Space で再変換を始める選択の条件） */
-private val JAPANESE_TEXT = Regex("[\\p{IsHiragana}\\p{IsKatakana}\\p{IsHan}]")
 
 private fun scheduleLater(ms: Long, block: () -> Unit): () -> Unit {
     val f = timer.schedule(block, ms, java.util.concurrent.TimeUnit.MILLISECONDS)

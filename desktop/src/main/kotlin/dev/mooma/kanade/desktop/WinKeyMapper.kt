@@ -155,6 +155,7 @@ object VK {
     const val RIGHT = 0x27
     const val DOWN = 0x28
     const val DELETE = 0x2E
+    const val R = 0x52
     const val LWIN = 0x5B
     const val RWIN = 0x5C
     const val APPS = 0x5D

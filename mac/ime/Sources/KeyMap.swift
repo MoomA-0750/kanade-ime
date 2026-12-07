@@ -11,6 +11,7 @@ struct WinKey {
 enum VK {
     static let back = 0x08, tab = 0x09, enter = 0x0D, escape = 0x1B, space = 0x20
     static let kana = 0x15, oemAttn = 0xF0, rmenu = 0xA5, f12 = 0x7B
+    static let r = 0x52
 }
 
 enum KeyMap {

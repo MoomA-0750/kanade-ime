@@ -58,7 +58,7 @@ When you type on the on-screen 12-key layout, Kanade also offers candidates that
 
 With the on-screen keyboard shown, selecting Japanese text in an app brings up "Reconvert". Tap it to convert the selection again (it also works in English input).
 
-Select text that Kanade committed and press Space (or the Henkan key on a physical keyboard) to convert it again. Conversion starts with the segments and spellings you committed, so you can change just the segment you want. Esc restores the original text.
+Select text that Kanade committed and press Space to convert it again. Conversion starts with the segments and spellings you committed, so you can change just the segment you want. Esc restores the original text. With a physical keyboard, Ctrl+Shift+R (available on US layouts) and the Henkan key also start it, even from English input.
 
 - Readings come from what Kanade remembered when you committed (the latest 300). Hiragana, katakana, and symbols are read as they are. For kanji Kanade does not remember (typed with another keyboard or by voice, or before Kanade was restarted), the reading is looked up in the dictionary. If some kanji still has no reading, Space works as usual (replaces the selection with a space)
 - Nothing is remembered in fields that ask not to learn (such as incognito mode)

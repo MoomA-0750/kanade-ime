@@ -96,7 +96,7 @@ JNI
     "$0" tsf Release | tail -2
     "$0" tsf Release x86 | tail -1
     "$0" settings | tail -1
-    ./gradlew -q :desktop:installDist
+    [ -n "${KANADE_PREBUILT:-}" ] || ./gradlew -q :desktop:installDist
     A=app/build/generated/kanadeAssets
     mkdir -p "$TMP/Kanade/data"
     cp -r desktop/build/install/kanade-engine/lib "$TMP/Kanade/lib"
