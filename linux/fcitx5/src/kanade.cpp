@@ -191,8 +191,17 @@ public:
         if (!release) down_.insert(code);
         if (!composing_ && !release) sendContext(ic);
         int id = nextId_++;
-        send({"key", std::to_string(id), release ? "u" : "d", std::to_string(k.vk), std::to_string(k.ch),
-              std::to_string(k.mods), repeat ? "1" : "0"});
+        // 再変換を始めうるキーには、選んでいる文字を 8 欄目に付ける（始めるかはエンジンが決める）
+        std::string selected;
+        if (!composing_ && !release && !repeat && (k.vk == vk::CONVERT || (k.vk == vk::SPACE && k.mods == 0))) {
+            selected = selectedText(ic);
+        }
+        if (selected.empty()) {
+            send({"key", std::to_string(id), release ? "u" : "d", std::to_string(k.vk), std::to_string(k.ch),
+                  std::to_string(k.mods), repeat ? "1" : "0"});
+        } else {
+            send({"key", std::to_string(id), "d", std::to_string(k.vk), std::to_string(k.ch), std::to_string(k.mods), "0", selected});
+        }
         auto consumed = waitFor(id);
         if (!consumed.has_value()) {
             // エンジンが遅い（起動の直後など）。キーは食べて、返事が来たら書く。何度も来なければ切ってキーを素通しにする
@@ -226,14 +235,15 @@ public:
     }
 
     void deactivate(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
-        commitAll(event.inputContext());
+        // 入力方式を切り替えたときは、アプリは確定しないので、こちらで書く
+        endComposition(event.inputContext(), event.type() == fcitx::EventType::InputContextFocusOut);
         if (connected()) send({"focus", "0"});
         clearPanel(event.inputContext());
     }
 
     // アプリが入力をやり直させた（マウスで入力欄を触ったなど）。入力中の文字は確定する（Windows 版と同じ）
     void reset(const fcitx::InputMethodEntry &, fcitx::InputContextEvent &event) override {
-        commitAll(event.inputContext());
+        endComposition(event.inputContext(), true);
         clearPanel(event.inputContext());
     }
 
@@ -514,7 +524,7 @@ private:
                 setPreedit(ic, c);
             } else if (type == "commit" && c.size() >= 2) {
                 setPreedit(ic, {"compose", ""});
-                ic->commitString(c[1]);
+                if (!dropCommit_) ic->commitString(c[1]);
             } else if (type == "mode" && c.size() >= 2) {
                 bool on = c[1] == "1";
                 if (on != japanese_) {
@@ -688,18 +698,52 @@ private:
         ic->commitString(typedText);
     }
 
-    // 入力を始める前の、カーソルの前後の文（zenz の文脈）
+    // アプリで選んでいる文字（再変換のため）。周りの文を出さない欄・秘密の欄・長すぎる選択や改行をまたぐ選択では空
+    std::string selectedText(fcitx::InputContext *ic) {
+        auto flags = ic->capabilityFlags();
+        auto &st = ic->surroundingText();
+        // 中身は記録に出さない（位置だけ）
+        if (debug_) {
+            KLOG() << "selection: surrounding=" << flags.test(fcitx::CapabilityFlag::SurroundingText) << " valid=" << st.isValid()
+                   << " cursor=" << (st.isValid() ? st.cursor() : 0) << " anchor=" << (st.isValid() ? st.anchor() : 0);
+        }
+        if (!flags.test(fcitx::CapabilityFlag::SurroundingText) || !st.isValid()) return {};
+        if (flags.test(fcitx::CapabilityFlag::Password) || flags.test(fcitx::CapabilityFlag::Sensitive)) return {};
+        const std::string &text = st.text();
+        size_t length = fcitx::utf8::length(text);
+        size_t from = std::min<size_t>(std::min(st.cursor(), st.anchor()), length);
+        size_t to = std::min<size_t>(std::max(st.cursor(), st.anchor()), length);
+        if (from == to || to - from > CONTEXT) return {};
+        size_t fromByte = fcitx::utf8::ncharByteLength(text.begin(), from);
+        size_t toByte = fcitx::utf8::ncharByteLength(text.begin(), to);
+        std::string selected = text.substr(fromByte, toByte - fromByte);
+        if (selected.find_first_of("\n\r\t") != std::string::npos) return {};
+        return selected;
+    }
+
+    // 入力を始める前の、カーソルの前後の文（zenz の文脈）。選んでいる文字は置き換わるので、その外側を送る
     void sendContext(fcitx::InputContext *ic) {
         auto &st = ic->surroundingText();
         if (!ic->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText) || !st.isValid()) return;
         const std::string &text = st.text();
         size_t length = fcitx::utf8::length(text);
-        size_t cursor = std::min<size_t>(st.cursor(), length);
-        size_t from = cursor > CONTEXT ? cursor - CONTEXT : 0;
+        size_t start = std::min<size_t>(std::min(st.cursor(), st.anchor()), length);
+        size_t end = std::min<size_t>(std::max(st.cursor(), st.anchor()), length);
+        size_t from = start > CONTEXT ? start - CONTEXT : 0;
         size_t fromByte = fcitx::utf8::ncharByteLength(text.begin(), from);
-        size_t cursorByte = fcitx::utf8::ncharByteLength(text.begin(), cursor);
-        size_t toByte = fcitx::utf8::ncharByteLength(text.begin(), std::min(length, cursor + CONTEXT));
-        send({"ctx", text.substr(fromByte, cursorByte - fromByte), text.substr(cursorByte, toByte - cursorByte)});
+        size_t startByte = fcitx::utf8::ncharByteLength(text.begin(), start);
+        size_t endByte = fcitx::utf8::ncharByteLength(text.begin(), end);
+        size_t toByte = fcitx::utf8::ncharByteLength(text.begin(), std::min(length, end + CONTEXT));
+        send({"ctx", text.substr(fromByte, startByte - fromByte), text.substr(endByte, toByte - endByte)});
+    }
+
+    // 欄を離れた・アプリがやり直させたとき。入力中の文字を自分で確定するアプリ（GTK など。ClientUnfocusCommit）では、
+    // エンジンの入力中を終わらせるだけで、書かない（二重になる）
+    void endComposition(fcitx::InputContext *ic, bool leftByApp) {
+        auto flags = ic->capabilityFlags();
+        dropCommit_ = leftByApp && flags.test(fcitx::CapabilityFlag::ClientUnfocusCommit) && flags.test(fcitx::CapabilityFlag::Preedit);
+        commitAll(ic);
+        dropCommit_ = false;
     }
 
     void commitAll(fcitx::InputContext *ic) {
@@ -746,6 +790,7 @@ private:
     int timeouts_ = 0;
     std::optional<bool> answered_;
     bool composing_ = false;
+    bool dropCommit_ = false;
     bool japanese_ = true;
     bool wantJapanese_ = false;
     std::string lastField_;

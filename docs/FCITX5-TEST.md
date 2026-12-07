@@ -1,5 +1,7 @@
 # fcitx5 でアドオン → Rust エンジンを試す
 
+選んだ文字の再変換と、欄を離れたときの二重の確定は `linux/fcitx5/test/run.sh --reconv`（`reconv_gtk.py`。Kotlin のエンジンを `:desktop:installDist` で組んで使う）。ふつうの `run.sh` は先に `cd rust && cargo build --release -p kanade-server` が要る。
+
 ## 1. root の要らない試し（podman の中の本物の fcitx5）
 
 `linux/fcitx5/test/run.sh`（zenz も入れるなら `--zenz`）。記録は `linux/fcitx5/test/out/`（git に入れない）。

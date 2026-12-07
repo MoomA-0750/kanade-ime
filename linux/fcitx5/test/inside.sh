@@ -37,6 +37,11 @@ export KANADE_ENGINE="$ROOT/rust/target/release/kanade-engine"
 export KANADE_DATA="$ROOT/app/build/generated/kanadeAssets"
 if [ "${KANADE_ZENZ:-0}" = 1 ]; then export KANADE_ZENZ_LIB="$ROOT/.cache/host-zenz/libkanade_zenz.so"; else export KANADE_ZENZ_LIB=/nonexistent; fi
 export KANADE_DEBUG=1
+if [ "${KANADE_RECONV:-0}" = 1 ]; then
+  # Kotlin のエンジンは lib の隣の data を読む（入れた形と同じ並びを作る）
+  mkdir -p /tmp/engine && cp -r "$ROOT/desktop/build/install/kanade-engine/." /tmp/engine/ && ln -s "$KANADE_DATA" /tmp/engine/data
+  export KANADE_ENGINE=/tmp/engine/bin/kanade-engine
+fi
 
 Xvfb :99 -screen 0 1024x768x24 -nolisten tcp >"$OUT/xvfb.log" 2>&1 &
 export DISPLAY=:99
@@ -53,6 +58,17 @@ sock=$XDG_RUNTIME_DIR/kanade-engine.sock
 for i in $(seq 100); do [ -S "$sock" ] && break; sleep 0.1; done
 if [ -S "$sock" ]; then echo "== fcitx5 のアドオンがエンジンを起こした（$sock）"; else echo "== エンジンのソケットが出ない"; fi
 pgrep -a kanade-engine || true
+
+if [ "${KANADE_RECONV:-0}" = 1 ]; then
+  echo "== 選んだ文字の再変換（GTK3 の入力欄）"
+  sleep 3   # 逆引きの辞書を裏で読む
+  GTK_IM_MODULE=fcitx python3 "$T/reconv_gtk.py" 2>"$OUT/gtk.err"; r3=$?
+  pkill -TERM -f kanade-engine/lib 2>/dev/null; pkill -TERM -f /tmp/engine/lib 2>/dev/null
+  kill $FPID 2>/dev/null; wait $FPID 2>/dev/null
+  find /tmp/home -name 'engine.log' -exec cp {} "$OUT/" \; 2>/dev/null
+  echo "== 結果: 再変換=$([ $r3 = 0 ] && echo 通過 || echo 失敗)"
+  exit $r3
+fi
 
 echo "== 道 1: D-Bus の入力の口"
 python3 "$T/drive_dbus.py" "$OUT/conv.txt"; r1=$?
