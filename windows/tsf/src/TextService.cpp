@@ -345,7 +345,24 @@ STDMETHODIMP TextService::OnKeyUp(ITfContext* context, WPARAM wParam, LPARAM lPa
     return S_OK;
 }
 
+// アプリがこの欄で IME を止めているか（TSF の約束の2つの区画。ブラウザのパスワード欄などが立てる）
+static bool IsKeyboardDisabled(ITfContext* context) {
+    ComPtr<ITfCompartmentMgr> manager;
+    if (!context || FAILED(context->QueryInterface(IID_ITfCompartmentMgr, reinterpret_cast<void**>(manager.GetAddressOf())))) return false;
+    for (const GUID* id : {&GUID_COMPARTMENT_KEYBOARD_DISABLED, &GUID_COMPARTMENT_EMPTYCONTEXT}) {
+        ComPtr<ITfCompartment> compartment;
+        VARIANT value;
+        VariantInit(&value);
+        const bool on = SUCCEEDED(manager->GetCompartment(*id, &compartment)) && SUCCEEDED(compartment->GetValue(&value)) &&
+                        value.vt == VT_I4 && value.lVal != 0;
+        VariantClear(&value);
+        if (on) return true;
+    }
+    return false;
+}
+
 bool TextService::ProcessKey(ITfContext* context, const std::vector<std::string>& fields, bool down, Reply* reply) {
+    if (IsKeyboardDisabled(context)) return false;  // キーはそのままアプリへ
     if (!Connect()) return false;
     // 入力を始める打鍵なら、先にカーソルの前後の文を送る（zenz の文脈）
     if (down && japanese_ && !composition_ && fields[2] != "0" && context) SendContext(context);
@@ -356,8 +373,9 @@ bool TextService::ProcessKey(ITfContext* context, const std::vector<std::string>
     const bool space = fields[1] == std::to_string(VK_SPACE) && fields[3] == "0" && japanese_;
     const bool convert = fields[1] == std::to_string(VK_CONVERT) || fields[1] == std::to_string(VK_KANA);
     const bool redo = fields[1] == std::to_string('R') && fields[3] == "3";  // Ctrl+Shift+R
-    if (down && fields[4] == "0" && !composition_ && context && (space || convert || redo) &&
-        !fieldSent_.empty() && fieldSent_.rfind("secret", 0) != 0) {  // 欄の種類が分かるまでは送らない
+    const bool reconvert = down && fields[4] == "0" && !composition_ && context && (space || convert || redo);
+    if (reconvert) SendField(context, true);  // 選んだ文字を送る前に、欄の種類を読み直す
+    if (reconvert && !fieldSent_.empty() && fieldSent_.rfind("secret", 0) != 0) {  // 欄の種類が分かるまでは送らない
         std::wstring selected = SelectedText(context);
         if (!selected.empty()) {
             sending.push_back(ToUtf8(selected));
@@ -402,15 +420,20 @@ void TextService::SendField(ITfContext* context, bool force) {
     ComPtr<ITfContext> ctx(context);
     ComPtr<ITfTextInputProcessorEx> self(this);
     auto* session = new EditSession([this, self, ctx, app](TfEditCookie ec) {
-        // 読めなければ secret（記録しない側に倒す）。InputScope が付いていない欄・IS_DEFAULT だけの欄は plain（印なし。
+        // 読めなければ secret（記録しない側に倒す。値が空なのは下を参照）。InputScope が付いていない欄・IS_DEFAULT だけの欄は plain（印なし。
         // 日本語オフの語は記録しない）。文の欄と分かる InputScope（IS_TEXT・IS_CHAT・IS_SEARCH・IS_URL・メール）があれば normal
         std::string kind = "secret", fld;
         ComPtr<ITfRange> range;
-        ComPtr<ITfProperty> prop;
-        if (SUCCEEDED(ctx->GetStart(ec, &range)) && range && SUCCEEDED(ctx->GetProperty(kPropInputScope, &prop)) && prop) {
+        // InputScope はアプリ側の属性なので GetAppProperty で読む（GetProperty は失敗し、どの欄も secret になる）
+        ComPtr<ITfReadOnlyProperty> prop;
+        if (SUCCEEDED(ctx->GetStart(ec, &range)) && range && SUCCEEDED(ctx->GetAppProperty(kPropInputScope, &prop))) {
             VARIANT var;
             VariantInit(&var);
-            if (SUCCEEDED(prop->GetValue(ec, range.Get(), &var))) {
+            const HRESULT got = prop ? prop->GetValue(ec, range.Get(), &var) : S_FALSE;
+            if (var.vt == VT_EMPTY && (SUCCEEDED(got) || got == E_FAIL)) {
+                // 値が無い欄。RichEdit（メモ帳など）は、InputScope の無い欄で E_FAIL と空を返す
+                kind = "plain";
+            } else if (SUCCEEDED(got)) {
                 if (var.vt == VT_UNKNOWN && var.punkVal) {
                     ComPtr<ITfInputScope> scope;
                     if (SUCCEEDED(var.punkVal->QueryInterface(IID_ITfInputScope, reinterpret_cast<void**>(scope.GetAddressOf())))) {
@@ -418,7 +441,7 @@ void TextService::SendField(ITfContext* context, bool force) {
                         UINT count = 0;
                         if (SUCCEEDED(scope->GetInputScopes(&scopes, &count))) {
                             kind = "plain";
-                            bool secret = false, text = false;
+                            bool secret = false, text = false, hidden = false;
                             for (UINT i = 0; i < count; i++) {
                                 switch (scopes[i]) {
                                     case IS_PASSWORD:
@@ -428,6 +451,7 @@ void TextService::SendField(ITfContext* context, bool force) {
                                     case IS_ALPHANUMERIC_PIN_SET:
                                         secret = true;
                                         break;
+                                    case IS_PRIVATE: hidden = true; break;  // 覚えない欄（InPrivate など）
                                     case IS_URL: fld = "url"; text = true; break;
                                     case IS_EMAIL_SMTPEMAILADDRESS: fld = "email"; text = true; break;
                                     case IS_SEARCH: fld = "search"; text = true; break;
@@ -438,16 +462,15 @@ void TextService::SendField(ITfContext* context, bool force) {
                                     default: break;
                                 }
                             }
-                            kind = secret ? "secret" : text ? "normal" : "plain";
+                            kind = secret ? "secret" : hidden ? "nolearn" : text ? "normal" : "plain";
                             if (scopes) CoTaskMemFree(scopes);
                         }
                     }
-                } else if (var.vt == VT_EMPTY) {
-                    kind = "plain";
                 }
             }
             VariantClear(&var);
         }
+        if (IsKeyboardDisabled(ctx.Get())) kind = "secret";
         std::string key = kind + "\t" + app + "\t" + fld;
         if (key != fieldSent_ && engine_ && engine_->connected()) {
             fieldSent_ = key;

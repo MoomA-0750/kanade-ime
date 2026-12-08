@@ -1276,3 +1276,12 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - 名前の変更はタブの長押しの画面のまま（依頼は作成だけ）
 - 戻し方: `onNewGroup` を前の「グループの画面を開く」に戻す
 
+
+## 2026-12-08 Windows の欄の種類の読み取りの不具合（試験 VM の画面で確かめて直した）
+
+- 症状: Windows で再変換がどのアプリでも始まらない（Space は選んだ文字を空白に置き換える）。原因は、InputScope を `ITfContext::GetProperty` で読んでいて常に失敗し（E_FAIL）、どの欄も secret になっていたこと（1cf6f63、11-22 から。入力の記録も Windows では何も書けていなかった）。自動テストは FakeDll で field を作るので通っていた
+- 直し: `GetAppProperty` で読む。メモ帳（RichEdit）は指定の無い欄で `GetValue` が E_FAIL と VT_EMPTY を返すので、空は plain
+- 同時に見つけた別の不具合: Edge のパスワード欄で日本語の変換が始まっていた（SPEC 1-4 に反する）。DLL が TSF の `KEYBOARD_DISABLED`・`EMPTYCONTEXT` を見ていなかった。「全部 secret」の直しだけだとパスワード欄が plain になるので、一緒に直した
+- Edge の InPrivate・パスワード欄は InputScope に `IS_PRIVATE` を付ける → nolearn（パスワード欄は上の区画で secret が先に勝つ）
+- 確かめ方: claude-lab の試験用 Windows VM（`claude-lab win`）。本人の MCP 登録は要らず、computer-server の `http://<IP>:8000/mcp` をスクリプトから呼べる。DLL は win-vm の `C:\bld\kanade-tsf` で組んだ（to-fu は使っていない）。エンジンへ何が届いているかは、`%USERPROFILE%\.kanade\engine.sock` を改名して Java の中継を挟むと読める
+- 残る穴: デスクトップ版のエンジンは nolearn の欄でも変換の学習は止めていない（再変換の読みと入力の記録だけ止まる）。SPEC 1-4 の「学習しない」は Android だけ
