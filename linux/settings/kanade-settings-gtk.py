@@ -497,13 +497,13 @@ class SettingsWindow(Adw.ApplicationWindow):
                          _("Typing the start character once types it as usual; typing it twice in a row starts an emoji name (::rocket → 🚀)"), "emoji_prefix_twice"))
         page.add(g)
 
+        page.add(self.app_rules_group())
+
         g = group(_("Key assignments"))
         g.add(combo_row(_("Ctrl keys while typing"),
                         _("Same as Windows and Android: Ctrl+U, I, O, P and T (as in Microsoft IME). Same as macOS: Ctrl+J, K, L and ;. They change the text to hiragana, katakana and so on. F6 to F10 work either way"),
                         "key_style", [("PC", _("Same as Windows and Android")), ("MAC", _("Same as macOS"))]))
         page.add(g)
-
-        page.add(self.app_rules_group())
 
         g = group(_("Switching between Japanese and English"),
                   _("fcitx5 handles this. Switching to Kanade always starts in Japanese; type English with fcitx5's keyboard-us or similar"))

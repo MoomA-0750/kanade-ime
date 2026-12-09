@@ -36,7 +36,9 @@ struct AppRule: Identifiable, Equatable {
 private func appDisplayName(_ id: String) -> String {
     if id.isEmpty { return String(localized: "input.appRules.anyApp") }
     guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) else { return id }
-    return FileManager.default.displayName(atPath: url.path)
+    // 拡張子を表示する設定の Mac でも、アプリの名前に ".app" を付けない
+    let name = FileManager.default.displayName(atPath: url.path)
+    return name.hasSuffix(".app") ? String(name.dropLast(4)) : name
 }
 
 /** 追加の画面で選べるアプリ: 動いているアプリと、Kanade で最近打ったアプリ */
