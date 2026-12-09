@@ -387,6 +387,22 @@ class EngineHostTest {
     }
 
     @Test
+    fun taskbarAndSearchDoNotCountAsLeavingTheApp() {
+        val host = ruleHost()
+        val d = FakeDll.inProcess(host).apply { hello() }
+        d.enter("windowsterminal.exe", "PowerShell")
+        d.type("{Ctrl+Space}")
+        d.enter("explorer.exe")
+        d.enter("searchhost.exe", "検索")
+        d.enter("windowsterminal.exe", "PowerShell")
+        assertTrue(host.engine.japanese)
+        // フォルダーの窓はふつうのアプリとして数える
+        d.enter("explorer.exe", "ダウンロード")
+        d.enter("windowsterminal.exe", "PowerShell")
+        assertTrue(!host.engine.japanese)
+    }
+
+    @Test
     fun titleChangeSwitchesInsideTerminal() {
         val host = ruleHost()
         val d = FakeDll.inProcess(host).apply { hello() }

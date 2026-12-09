@@ -38,6 +38,8 @@ fun interface RerankService {
     fun cancel() {}
 }
 
+private val SHELL_APPS = setOf("searchhost", "startmenuexperiencehost", "shellexperiencehost", "shellhost")
+
 /**
  * 1つの [InputEngine] を、すべての DLL で共有して動かす（日本語のオン/オフもアプリをまたいで共通。Android 版の IME と同じ）。
  * 入力中の文字は、いまフォーカスのある DLL（[active]）だけが持つ。別の DLL からキーが来たら、前の入力は捨てる
@@ -351,7 +353,10 @@ class EngineHost(
      */
     private fun placeStart(client: Client, enteringField: Boolean): Boolean? {
         val app = appNames[client].orEmpty()
-        val rule = AppRules.match(appRules, app, titles[client].orEmpty())
+        val title = titles[client].orEmpty()
+        val rule = AppRules.match(appRules, app, title)
+        // タスクバー・スタート・検索は通り道。アプリを離れたと数えない（タスクバーで切り替えて戻ったときに規則で上書きしない）
+        if (rule == null && isShellSurface(AppRules.appKey(app), title)) return if (enteringField) globalStart() else null
         val now = AppRules.appKey(app) to rule
         val moved = now != place
         place = now
@@ -362,6 +367,10 @@ class EngineHost(
             else -> if (enteringField) globalStart() else null
         }
     }
+
+    /** Windows のシェルの画面。explorer はタイトルの無い窓（タスクバー）だけで、フォルダーの窓は数える */
+    private fun isShellSurface(app: String, title: String) =
+        app in SHELL_APPS || (app == "explorer" && title.isBlank())
 
     /** モードをそろえて相手に知らせる。変えなかったら false */
     private fun applyStart(client: Client, want: Boolean?): Boolean {

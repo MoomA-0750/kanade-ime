@@ -25,6 +25,7 @@
   - 「Claude Code」は、タイトルに「Claude Code」があるか、Claude Code が頭に付ける記号（✳ や回る記号）と空白があれば当たる
   - タイトルが取れるのは Windows、macOS（アクセシビリティの許可が要る。音声入力の録音キーと同じ許可）、Linux の Hyprland。Android と、Linux のほかの環境ではタイトルの条件は当たらない。herdr・tmux などを通すときは、中のタイトルが端末のタイトルに出る設定が要る
   - Linux は英字が keyboard-us なので、そろえるときは入力方式を Kanade と keyboard-us で切り替える（2-4 の全体の設定も同じ。「日本語」なら入力欄に入るたびに Kanade にする）
+  - Windows のタスクバー・スタート・検索は通り道で、アプリを離れたと数えない（タスクバーの「あ」「A」で切り替えて戻っても、そのまま）
   - PC の版は、設定の画面で選べるように、打ったアプリの名前を新しい順に 40 件まで `recent-apps.txt` に残す（名前だけ。タイトルは残さない）
   - macOS で「Control+Space・🌐 キー」を macOS に任せて入力ソースを ABC にしているあいだは、Kanade が働いていないので何も切り替えない
   - 自動テスト: `AppRulesTest`（当てはめ・保存の形）、`EngineHostTest`（appRuleAppliesOnlyWhenEnteringTheApp・titleChangeSwitchesInsideTerminal・lateTitleYieldsToToggleKey・appRuleWithoutFieldLineAndWithGlobalMode・fcitxEnterSwitchesInputMethod）
