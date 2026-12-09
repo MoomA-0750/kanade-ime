@@ -1,5 +1,6 @@
 {
   "desktop": {
+    "app_rules": "",
     "ui_language": "en",
     "voice_final_en": "whisper-turbo",
     "voice_hold_keys": "F9,Super_R",

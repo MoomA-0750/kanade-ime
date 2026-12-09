@@ -18,6 +18,8 @@
 #include <fcitx/event.h>
 #include <fcitx/inputcontext.h>
 #include <fcitx/inputmethodengine.h>
+#include <fcitx/inputmethodgroup.h>
+#include <fcitx/inputmethodmanager.h>
 #include <fcitx/inputpanel.h>
 #include <fcitx/instance.h>
 #include <fcitx/statusarea.h>
@@ -111,6 +113,51 @@ static int toInt(const std::string &s, int fallback = 0) {
     return end && end != s.c_str() ? static_cast<int>(v) : fallback;
 }
 
+// Hyprland の手前のウィンドウの class と title（アプリごとの打ち始め。SPEC 2-6）。Hyprland でない・読めないときは空。
+// ほかのコンポジタ（GNOME・KDE の Wayland など）は、入力方式からウィンドウを知る手段が無い
+struct ActiveWindow {
+    std::string app, title;
+};
+
+static ActiveWindow activeWindow() {
+    const char *run = std::getenv("XDG_RUNTIME_DIR");
+    const char *signature = std::getenv("HYPRLAND_INSTANCE_SIGNATURE");
+    if (!run || !*run || !signature || !*signature) return {};
+    std::string path = std::string(run) + "/hypr/" + signature + "/.socket.sock";
+    sockaddr_un addr{};
+    addr.sun_family = AF_UNIX;
+    if (path.size() >= sizeof(addr.sun_path)) return {};
+    std::copy(path.begin(), path.end(), addr.sun_path);
+    int fd = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (fd < 0) return {};
+    std::string out;
+    const char request[] = "activewindow";
+    if (::connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0 &&
+        ::send(fd, request, sizeof(request) - 1, MSG_NOSIGNAL) > 0) {
+        // 応えが来なければ待たない（fcitx5 全体が止まらないように）
+        pollfd p{fd, POLLIN, 0};
+        char buf[4096];
+        while (out.size() < 16384 && poll(&p, 1, 30) > 0) {
+            ssize_t n = recv(fd, buf, sizeof(buf), 0);
+            if (n <= 0) break;
+            out.append(buf, n);
+        }
+    }
+    close(fd);
+    auto value = [&out](const std::string &key) -> std::string {
+        const std::string mark = "\n\t" + key + ": ";
+        auto at = out.find(mark);
+        if (at == std::string::npos) return {};
+        at += mark.size();
+        std::string v = out.substr(at, out.find('\n', at) - at);
+        for (auto &c : v) {
+            if (c == '\t' || c == '\r') c = ' ';
+        }
+        return v;
+    };
+    return {value("class"), value("title")};
+}
+
 class KanadeEngine;
 
 // 候補の窓の1つ。クリックしたら番号をエンジンへ送る（数字キーと同じ。結果はエンジンから自分から届く）
@@ -154,6 +201,22 @@ public:
                                                   auto *ic = static_cast<fcitx::InputContextEvent &>(e).inputContext();
                                                   if (voiceState_ == "listen" && ic == voiceIc_.get()) send({"voice", "blur"});
                                               });
+        // アプリごとの打ち始め（SPEC 2-6）。英字は keyboard-us なので、どの入力方式でも入力欄に入ったら知らせる
+        enterWatcher_ = instance_->watchEvent(fcitx::EventType::InputContextFocusIn, fcitx::EventWatcherPhase::Default,
+                                              [this](fcitx::Event &e) {
+                                                  auto *ic = static_cast<fcitx::InputContextEvent &>(e).inputContext();
+                                                  enterIc_ = ic->watch();
+                                                  sendEnter(ic, true);
+                                              });
+        // 同じ入力欄のままタイトルが変わる（端末のタブの切り替え・中で claude を起動）のを見る
+        titleTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + 500000, 0,
+                                                          [this](fcitx::EventSourceTime *source, uint64_t) {
+                                                              auto *ic = enterIc_.get();
+                                                              if (ic && ic->hasFocus() && connected()) sendEnter(ic, false);
+                                                              source->setNextInterval(500000);
+                                                              source->setOneShot();
+                                                              return true;
+                                                          });
         // 録音キーの設定をエンジンからもらうため、fcitx5 の起動のあとでつなぐ（エンジンが動いていなければ起こし、少し待ってつなぎ直す）
         connectTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC) + 1000000, 0,
                                                             [this](fcitx::EventSourceTime *source, uint64_t) {
@@ -418,6 +481,36 @@ private:
         if (auto *ic = current_.get()) clearPanel(ic);
     }
 
+    // 入力欄に入った（entered）・タイトルが変わったことを enter 行で知らせる。アプリ名は、Hyprland ならウィンドウの class
+    // （Wayland の端末では program() が空のことがある）。パスワード欄では知らせない
+    void sendEnter(fcitx::InputContext *ic, bool entered) {
+        auto flags = ic->capabilityFlags();
+        if (flags.test(fcitx::CapabilityFlag::Password) || !ensureConnected()) return;
+        ActiveWindow window = activeWindow();
+        std::string app = window.app.empty() ? ic->program() : window.app;
+        for (auto &c : app) {
+            if (c == '\t' || c == '\n' || c == '\r') c = ' ';
+        }
+        std::string key = app + "\t" + window.title;
+        if (!entered && key == lastEnter_) return;
+        lastEnter_ = key;
+        send({"enter", app, window.title, entered ? "focus" : "title"});
+    }
+
+    // エンジンの打ち始めの指示（1 は Kanade、0 は英字のキーボード）。入力中の文字があるときは触らない
+    void startInputMethod(fcitx::InputContext *ic, bool japanese) {
+        if (composing_) return;
+        std::string name;
+        for (const auto &item : instance_->inputMethodManager().currentGroup().inputMethodList()) {
+            const std::string &im = item.name();
+            if (japanese ? im == "kanade" : im.rfind("keyboard-", 0) == 0) {
+                name = im;
+                break;
+            }
+        }
+        if (!name.empty() && instance_->inputMethod(ic) != name) instance_->setCurrentInputMethod(ic, name, true);
+    }
+
     // 入力の記録のため、今の入力欄の種類（パスワード・機微な欄は secret）とアプリ名を知らせる。force でなければ変わったときだけ。
     // fcitx5 の印ではふつうの欄と確かめられないので、secret でなければ plain（日本語オフの語は記録しない）
     void sendField(fcitx::InputContext *ic, bool force) {
@@ -499,6 +592,15 @@ private:
         } else if (f[0] == "c" && f.size() >= 4 && f[2] == "voicestate") {
             // 音声入力の様子（off・hold・listen）。エンジンが自分で終えることがあるので、これで Esc を取るかを決める
             voiceState_ = f[3];
+        } else if (f[0] == "c" && f.size() >= 4 && f[2] == "startim") {
+            // 入力方式の切り替えは、受け取りの外で行う（切り替えで deactivate が走り、エンジンと続けてやり取りするため）
+            const bool japanese = f[3] == "1";
+            auto ref = enterIc_;
+            startTimer_ = instance_->eventLoop().addTimeEvent(CLOCK_MONOTONIC, fcitx::now(CLOCK_MONOTONIC), 1,
+                                                              [this, ref, japanese](fcitx::EventSourceTime *, uint64_t) {
+                                                                  if (auto *ic = ref.get()) startInputMethod(ic, japanese);
+                                                                  return true;
+                                                              });
         } else if (f[0] == "c" && f.size() >= 3) {
             pending_[toInt(f[1])].push_back(Fields(f.begin() + 2, f.end()));
         } else if (f[0] == "done" && f.size() >= 3) {
@@ -808,6 +910,12 @@ private:
     bool japanese_ = true;
     bool wantJapanese_ = false;
     std::string lastField_;
+    // アプリごとの打ち始め: 最後に入った入力欄と、そのとき知らせた中身
+    fcitx::TrackableObjectReference<fcitx::InputContext> enterIc_;
+    std::string lastEnter_;
+    std::unique_ptr<fcitx::HandlerTableEntry<fcitx::EventHandler>> enterWatcher_;
+    std::unique_ptr<fcitx::EventSourceTime> titleTimer_;
+    std::unique_ptr<fcitx::EventSourceTime> startTimer_;
     // KANADE_DEBUG=1 で fcitx5 を起こすと、届いたキーを記録に出す
     bool debug_ = std::getenv("KANADE_DEBUG") != nullptr;
     Clock::time_point launched_{};

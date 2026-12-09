@@ -7,6 +7,8 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.CursorAnchorInfo
 import android.view.inputmethod.EditorInfo
+import dev.mooma.kanade.core.AppRules
+import dev.mooma.kanade.core.AppStart
 import android.view.inputmethod.InputConnection
 import android.graphics.Color
 import android.text.SpannableString
@@ -1271,6 +1273,8 @@ class KanadeInputMethodService : InputMethodService() {
         }
         lastGlide = null
         hideBar()
+        // 入力中の状態を捨て、記録の欄を入れ替えたあとで、アプリごとの打ち始めにそろえる
+        enterApp(attribute?.packageName)
         updateStatusIcon()
     }
 
@@ -1292,11 +1296,41 @@ class KanadeInputMethodService : InputMethodService() {
         }
     }
 
+    /** いまいるアプリ。変わったときだけ規則のモードにそろえ、そのあと本人が切り替えたら触らない */
+    private var currentApp: String? = null
+    private var hasAppStart = false
+    private var pendingAppStart: String? = null
+
+    /** アプリごとの打ち始め（SPEC 2-6）。アプリの名前はパッケージ名。タイトルは入力方式からは取れない */
+    private fun enterApp(app: String?) {
+        // 自分の画面（グループ名の欄・設定）に移っても、元のアプリにいるとみなす
+        if (app.isNullOrEmpty() || app == packageName) return
+        val start = AppRules.match(AppRules.parse(settings.appRules), app, "")?.start
+        hasAppStart = start == AppStart.JAPANESE || start == AppStart.ENGLISH
+        if (app == currentApp) return
+        currentApp = app
+        pendingAppStart = when (start) {
+            AppStart.JAPANESE -> "JA"
+            AppStart.ENGLISH -> "EN"
+            else -> null
+        }
+        applyPendingAppStart()
+    }
+
+    private fun applyPendingAppStart() {
+        val mode = pendingAppStart ?: return
+        if (engine.isComposing) return
+        pendingAppStart = null
+        applySource(KeyboardSource(currentSource().layout, mode))
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         applyKeyboardSettings()
-        // 新しい入力欄に入ったら、設定のモード（日本語・英字）から始める。LAST は前のまま
-        if (!restarting) {
+        // 新しい入力欄に入ったら、設定のモード（日本語・英字）から始める。LAST は前のまま。
+        // アプリごとの打ち始めがあるアプリは、アプリに入ったとき（enterApp）だけそろえる
+        applyPendingAppStart()
+        if (!restarting && !hasAppStart) {
             val start = when (settings.startMode) {
                 "JAPANESE" -> "JA"
                 "ENGLISH" -> "EN"

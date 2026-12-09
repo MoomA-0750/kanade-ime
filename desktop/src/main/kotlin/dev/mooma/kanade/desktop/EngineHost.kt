@@ -1,5 +1,8 @@
 package dev.mooma.kanade.desktop
 
+import dev.mooma.kanade.core.AppRule
+import dev.mooma.kanade.core.AppRules
+import dev.mooma.kanade.core.AppStart
 import dev.mooma.kanade.core.hasJapaneseText
 import dev.mooma.kanade.core.voice.VoiceEarcon
 import dev.mooma.kanade.core.EngineResult
@@ -115,6 +118,7 @@ class EngineHost(
             "hello" -> synchronized(lock) {
                 client.send(reply(0, listOf(ImeCommand.ModeChanged(engine.japanese)), false))
                 // fcitx5 のアドオンと macOS の入力方式には、どの入力方式でも効く録音キーを教える（Windows の DLL は F12 をキーとして送ってくる）
+                if (f.getOrNull(3) == "fcitx5") fcitxFronts.add(client)
                 if (f.getOrNull(3) == "fcitx5" || f.getOrNull(3) == "macos") {
                     fcitxClients.add(client)
                     client.send(voiceKeysLines())
@@ -151,6 +155,39 @@ class EngineHost(
                 val field = LogField.of(FieldKind.parse(f.getOrNull(1)), f.getOrElse(2) { "" }, f.getOrElse(3) { "" }, inputLogLimitedApps)
                 fields[client] = field
                 if (active === client) useField(field)
+                val app = f.getOrElse(2) { "" }
+                sawApp(app)
+                // 秘密の欄では場所を動かさない（キーはアプリへ渡るので、そろえても意味が無い）
+                if (field.kind != FieldKind.SECRET && client !in fcitxFronts) {
+                    val unknown = appNames.put(client, app) == null
+                    if (entering.remove(client)) {
+                        applyStart(client, placeStart(client, enteringField = true))
+                    } else if (unknown && appRules.isNotEmpty() && focused === client) {
+                        // field より先にキーが来て、アプリが分からないまま決めていた
+                        applyStart(client, placeStart(client, enteringField = false))
+                    }
+                } else if (entering.remove(client)) {
+                    applyStart(client, globalStart())
+                }
+            }
+            // ウィンドウのタイトル（アプリごとの打ち始め。SPEC 2-6）。title <タイトル> [late]。
+            // focus 1 のあと field の前と、フォーカスがあるまま変わったときに送ってくる。late はキーを押して初めて変化に気づいた印
+            "title" -> synchronized(lock) {
+                titles[client] = f.getOrElse(1) { "" }
+                // 裏のウィンドウのタイトルの変化（回る記号など）では何もしない。focus 1 の直後は field で決める
+                if (focused !== client || client in entering) return@synchronized
+                val want = placeStart(client, enteringField = false) ?: return@synchronized
+                if (f.getOrNull(2) == "late") lateStart = client to want else applyStart(client, want)
+            }
+            // fcitx5 のアドオン: 入力欄に入った・タイトルが変わった（どの入力方式でも送る）。enter <app> <タイトル> <focus|title>。
+            // Linux の英字は fcitx5 の keyboard-us なので、返事は入力方式の切り替え（startim 1 は Kanade、0 は英字）
+            "enter" -> synchronized(lock) {
+                val app = f.getOrElse(1) { "" }
+                sawApp(app)
+                appNames[client] = app
+                titles[client] = f.getOrElse(2) { "" }
+                val want = placeStart(client, enteringField = f.getOrNull(3) != "title") ?: return@synchronized
+                client.send(listOf(Protocol.encode("c", "0", "startim", if (want) 1 else 0), Protocol.encode("done", 0, 0)))
             }
             "focus" -> synchronized(lock) {
                 // 入力欄が替わったら、聞き続けるモードは終える
@@ -158,7 +195,13 @@ class EngineHost(
                 // 入力欄の種類は、field が届くまで分からない（記録しない）
                 fields[client] = LogField()
                 if (active === client) useField(LogField()) else engine.flushLog()
+                titles.remove(client)
+                appNames.remove(client)
+                entering.remove(client)
+                if (lateStart?.first === client) lateStart = null
+                if (f.getOrNull(1) != "1" && focused === client) focused = null
                 if (f.getOrNull(1) == "1") {
+                    focused = client
                     activate(client)
                     // 入力欄が替わったので、前の欄の左右の文脈を捨てる（新しい ctx が届くまで、変換・確定の記録の ctx は空）
                     if (engine.leftContext.isNotEmpty() || engine.rightContext.isNotEmpty()) {
@@ -166,13 +209,12 @@ class EngineHost(
                         engine.rightContext = ""
                         engineTap?.invoke(EngineCall.Context("", ""))
                     }
-                    // 入力欄に入るたびに、設定の始めのモード（日本語・英字）にそろえる（LAST は前のまま）
-                    val want = when (startMode) { "JAPANESE" -> true; "ENGLISH" -> false; else -> null }
-                    if (want != null && engine.japanese != want) {
-                        engine.logBy = "focus"
-                        val switched = try { handle(KeyInput.SetJapanese(want)).commands } finally { engine.logBy = "key" }
-                        client.send(reply(0, run(switched), false))
-                    } else {
+                    // 入力欄に入るたびに、設定の始めのモード（日本語・英字）にそろえる（LAST は前のまま）。
+                    // アプリごとの規則があるときは、アプリが分かる field（来なければ最初のキー）で決める。
+                    // fcitx5 のアドオンは enter で決める（英字はエンジンの中に無い）
+                    val want = if (appRules.isEmpty() && client !in fcitxFronts) globalStart() else null
+                    if (appRules.isNotEmpty() && client !in fcitxFronts) entering.add(client)
+                    if (want == null || !applyStart(client, want)) {
                         client.send(reply(0, listOf(ImeCommand.ModeChanged(engine.japanese)), false))
                     }
                 }
@@ -232,7 +274,13 @@ class EngineHost(
 
     fun disconnected(client: Client) = synchronized(lock) {
         fcitxClients.remove(client)
+        fcitxFronts.remove(client)
         fields.remove(client)
+        titles.remove(client)
+        appNames.remove(client)
+        entering.remove(client)
+        if (focused === client) focused = null
+        if (lateStart?.first === client) lateStart = null
         voiceSession?.disconnected(client)
         if (active === client) {
             resetEngine()
@@ -257,6 +305,95 @@ class EngineHost(
             active = client
             useField(fields[client] ?: LogField())
         }
+    }
+
+    // ---- アプリごとの打ち始め（SPEC 2-6。どれも lock の中で使う） ----
+
+    /** アプリごとの打ち始めの規則（設定の app_rules） */
+    var appRules: List<AppRule> = emptyList()
+        set(value) = synchronized(lock) {
+            if (field == value) return
+            field = value
+            // 場所を忘れて、次にアプリへ入るか、タイトルが変わったときから新しい規則で決める
+            place = null
+            lateStart = null
+            entering.clear()
+        }
+
+    /** 使ったアプリの名前を知らせる（設定の画面の「最近使ったアプリ」） */
+    @Volatile var onApp: (String) -> Unit = {}
+
+    private val appNames = HashMap<Client, String>()
+    private val titles = HashMap<Client, String>()
+    private val fcitxFronts = HashSet<Client>()
+
+    /** focus 1 を受けて、まだアプリの分からない相手 */
+    private val entering = HashSet<Client>()
+
+    /** フォーカスのある相手 */
+    private var focused: Client? = null
+
+    /** 今いる場所（アプリと、当たっている規則）。変わったときだけ規則のモードにそろえ、そのあと本人が切り替えたら触らない */
+    private var place: Pair<String, AppRule?>? = null
+
+    /** キーを押して初めて気づいたタイトルの変化。次のキーが切り替えのキーなら捨てる（本人の操作を優先する） */
+    private var lateStart: Pair<Client, Boolean>? = null
+
+    private fun sawApp(app: String) {
+        if (app.isNotBlank()) onApp(app)
+    }
+
+    private fun globalStart(): Boolean? = when (startMode) { "JAPANESE" -> true; "ENGLISH" -> false; else -> null }
+
+    /**
+     * [client] の今の場所で、そろえるモード（日本語なら true）。触らないなら null。
+     * [enteringField] は入力欄に入ったとき（全体の設定は欄に入るたび、規則は場所が変わったときだけ）
+     */
+    private fun placeStart(client: Client, enteringField: Boolean): Boolean? {
+        val app = appNames[client].orEmpty()
+        val rule = AppRules.match(appRules, app, titles[client].orEmpty())
+        val now = AppRules.appKey(app) to rule
+        val moved = now != place
+        place = now
+        if (moved) lateStart = null
+        return when (rule?.start) {
+            AppStart.JAPANESE -> if (moved) true else null
+            AppStart.ENGLISH -> if (moved) false else null
+            else -> if (enteringField) globalStart() else null
+        }
+    }
+
+    /** モードをそろえて相手に知らせる。変えなかったら false */
+    private fun applyStart(client: Client, want: Boolean?): Boolean {
+        if (want == null) return false
+        val commands = switchStart(client, want)
+        if (commands.isEmpty()) return false
+        client.send(reply(0, commands, false))
+        return true
+    }
+
+    /** モードをそろえる。入力中の文字があるときは触らない */
+    private fun switchStart(client: Client, want: Boolean): List<ImeCommand> {
+        if (engine.japanese == want || (active === client && engine.isComposing)) return emptyList()
+        activate(client)
+        engine.logBy = "focus"
+        val switched = try { handle(KeyInput.SetJapanese(want)).commands } finally { engine.logBy = "key" }
+        return run(switched)
+    }
+
+    /** キーを処理する前に、待たせていた打ち始めを決める。そろえた分の命令を返す */
+    private fun startBeforeKey(client: Client, input: KeyInput): List<ImeCommand> {
+        if (client in entering) {
+            // field を送らない相手（古いフロント）は、ここで決める
+            entering.remove(client)
+            placeStart(client, enteringField = true)?.let { lateStart = client to it }
+        }
+        val (target, want) = lateStart ?: return emptyList()
+        if (target !== client || input == KeyInput.Other) return emptyList()
+        lateStart = null
+        // 切り替えのキーは、見えていたモードからの本人の操作として扱う
+        if (input is KeyInput.SetJapanese || input == KeyInput.ToggleJapanese) return emptyList()
+        return switchStart(client, want)
     }
 
     /** 今の入力欄の種類をエンジンに入れる。秘密の欄・学習しない欄では、再変換のための読みを覚えない */
@@ -316,9 +453,10 @@ class EngineHost(
         if (selected.isNotEmpty()) reconvert(client, id, key, selected)?.let { return it }
         val input = if (key.down) mapper.onKeyDown(key) else mapper.onKeyUp(key)
         if (input == null) return reply(id, emptyList(), false)
+        val started = if (key.down) startBeforeKey(client, input) else emptyList()
         activate(client)
         val result = handle(input)
-        return reply(id, run(result.commands) + voicePending(client), result.consumed)
+        return reply(id, started + run(result.commands) + voicePending(client), result.consumed)
     }
 
     /**

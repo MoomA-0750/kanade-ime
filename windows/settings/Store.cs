@@ -21,6 +21,8 @@ public sealed class Store
     public string ZenzMode { get; set; } = "CORRECT";
     /// <summary>入力欄に入ったときのモード（LAST は前のまま、JAPANESE は日本語、ENGLISH は英字）</summary>
     public string StartMode { get; set; } = "LAST";
+    /// <summary>アプリごとの打ち始め（AppRule の形）</summary>
+    public string AppRules { get; set; } = "";
     public string Punctuation { get; set; } = "、。";
     public bool PairBrackets { get; set; } = true;
     /// <summary>: に続けて絵文字の名前を打つと絵文字を候補に出す（:rocket → 🚀）</summary>
@@ -72,6 +74,7 @@ public sealed class Store
                 case "emoji_prefix": if (value.Length == 1) s.EmojiPrefix = value; break;
                 case "emoji_prefix_twice": s.EmojiPrefixTwice = Bool(s.EmojiPrefixTwice); break;
                 case "start_mode": if (value.ToUpperInvariant() is "LAST" or "JAPANESE" or "ENGLISH") s.StartMode = value.ToUpperInvariant(); break;
+                case "app_rules": s.AppRules = value; break;
                 case "key_style": if (value.ToUpperInvariant() is "PC" or "MAC") s.KeyStyle = value.ToUpperInvariant(); break;
                 case "toggle_triggers": s.Toggles = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(); break;
                 case "spoken_punctuation": s.SpokenPunctuation = Bool(s.SpokenPunctuation); break;
@@ -105,6 +108,8 @@ public sealed class Store
             .AppendLine($"zenz_mode={ZenzMode}")
             .AppendLine("# 入力欄に入ったときのモード（LAST は前のまま、JAPANESE は日本語、ENGLISH は英字から始める）")
             .AppendLine($"start_mode={StartMode}")
+            .AppendLine("# アプリごとの打ち始め（設定の画面で変える）")
+            .AppendLine($"app_rules={AppRules}")
             .AppendLine("# 句読点（、。 ，． 、． ，。 のどれか）")
             .AppendLine($"punctuation={Punctuation}")
             .AppendLine("# 開き括弧を打ったら閉じ括弧も入れ、カーソルを中に置く")

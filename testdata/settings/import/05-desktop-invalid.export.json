@@ -1,5 +1,6 @@
 {
   "desktop": {
+    "app_rules": "",
     "ui_language": "auto",
     "voice_final_en": "parakeet-en",
     "voice_hold_keys": "5",

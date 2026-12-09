@@ -1,5 +1,6 @@
 package dev.mooma.kanade.desktop
 
+import dev.mooma.kanade.core.AppRules
 import dev.mooma.kanade.core.KeyInput
 import dev.mooma.kanade.core.convert.DictionaryCandidateSource
 import dev.mooma.kanade.core.dict.LearningHistory
@@ -26,6 +27,7 @@ class DesktopApp(
 
     /** 入力の記録の書き手（設定の input_log がオンのあいだだけ） */
     private var logWriter: InputLogWriter? = null
+    private val seenApps = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     fun start() {
         store.ensureFiles()
@@ -69,6 +71,9 @@ class DesktopApp(
         voice?.finalModel = VoiceFinal.of(s.voiceFinal)
         voice?.finalModelEn = VoiceFinal.english(s.voiceFinalEn)
         host.startMode = s.startMode
+        host.appRules = AppRules.parse(s.appRules)
+        // ファイルの読み書きはキーの処理を待たせないように別のスレッドで
+        host.onApp = { app -> if (seenApps.add(app)) Thread({ store.addRecentApp(app) }, "recent-apps").start() }
         host.voiceCommands = s.voiceCommands
         host.continuousIdleSeconds = s.continuousIdleSeconds
         host.macSwitchKeys = s.macSwitchKeys

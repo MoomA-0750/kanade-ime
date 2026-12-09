@@ -40,6 +40,9 @@ public:
     // 1つの項目だけを書き換える（ほかの行と説明はそのまま。なければ説明と一緒に末尾に足す）
     Q_INVOKABLE void set(const QString &key, const QString &value);
 
+    // Kanade で最近打ったアプリ（エンジンが recent-apps.txt に書く）
+    Q_INVOKABLE QStringList recentApps() const;
+
     // ユーザー辞書（kind = "dictionary"）とスニペット（"snippets"）
     Q_INVOKABLE QString text(const QString &kind) const;
     Q_INVOKABLE void setText(const QString &kind, const QString &text);

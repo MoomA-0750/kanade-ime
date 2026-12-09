@@ -72,6 +72,12 @@ public:
 
     // メッセージだけの窓（エンジンから自分から届いたものを UI のスレッドで受ける）
     void OnPushMessage();
+    // アプリごとの打ち始めのため、前面のウィンドウのタイトルを title 行で知らせる。force でなければ変わったときだけ。
+    // late はキーを押して初めて変化に気づいた印
+    void SendTitle(bool force, bool late);
+    // タイトルを見るタイマー（フォーカスのあるあいだだけ動かす）
+    void WatchTitle();
+    void OnTitleTimer();
 
 private:
     bool Connect();
@@ -141,6 +147,7 @@ private:
     unsigned long long keySeq_ = 0;
     std::string fieldSent_;       // 最後に送った field 行の中身（空なら未送信。focus 1 のたびに空に戻す）
     ULONGLONG fieldTick_ = 0;     // 最後に field を読みに行った時刻（GetTickCount64）
+    std::string titleSent_;       // 最後に送ったウィンドウのタイトル
 
     LONG refs_ = 1;
     ComPtr<ITfThreadMgr> threadMgr_;

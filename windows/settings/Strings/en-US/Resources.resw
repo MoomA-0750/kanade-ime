@@ -432,4 +432,52 @@
     <value>• </value>
     <comment>訳さない。「使い方」の箇条書きの印</comment>
   </data>
+  <data name="InputAppRules.Header" xml:space="preserve">
+    <value>Starting mode by app</value>
+  </data>
+  <data name="InputAppRules.Description" xml:space="preserve">
+    <value>Sets the mode only when you switch to the app (or when the window title starts or stops matching). Modes you change afterwards are kept. Apps not listed follow the mode above.</value>
+  </data>
+  <data name="InputAppRulesAdd.Content" xml:space="preserve">
+    <value>Add app</value>
+  </data>
+  <data name="AppRuleDialogTitle" xml:space="preserve">
+    <value>Add app</value>
+  </data>
+  <data name="AppRuleDialogAdd" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="AppRuleApp" xml:space="preserve">
+    <value>App</value>
+  </data>
+  <data name="AppRuleAnyApp" xml:space="preserve">
+    <value>Any app</value>
+  </data>
+  <data name="AppRuleWindowTitle" xml:space="preserve">
+    <value>Window title</value>
+  </data>
+  <data name="AppRuleUnspecified" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="AppRuleTitleClaude" xml:space="preserve">
+    <value>Claude Code</value>
+  </data>
+  <data name="AppRuleTitleContains" xml:space="preserve">
+    <value>Contains text</value>
+  </data>
+  <data name="AppRuleTitleContainsValue" xml:space="preserve">
+    <value>Title contains “{0}”</value>
+  </data>
+  <data name="AppRuleText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="AppRuleStart" xml:space="preserve">
+    <value>Start with</value>
+  </data>
+  <data name="AppRuleEnglish" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="AppRuleJapanese" xml:space="preserve">
+    <value>Japanese</value>
+  </data>
 </root>

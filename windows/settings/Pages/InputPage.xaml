@@ -28,6 +28,10 @@
                     <ComboBoxItem x:Uid="InputStartModeEnglish" Tag="ENGLISH" />
                 </ComboBox>
             </tk:SettingsCard>
+            <tk:SettingsExpander x:Name="AppRulesExpander" x:Uid="InputAppRules" IsExpanded="True">
+                <tk:SettingsExpander.HeaderIcon><FontIcon Glyph="&#xE71D;" /></tk:SettingsExpander.HeaderIcon>
+                <Button x:Uid="InputAppRulesAdd" Click="OnAddAppRule" />
+            </tk:SettingsExpander>
             <tk:SettingsCard x:Uid="InputFullWidth">
                 <tk:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8E9;" /></tk:SettingsCard.HeaderIcon>
                 <ToggleSwitch x:Name="FullWidth" Toggled="OnChanged" />

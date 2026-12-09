@@ -16,6 +16,8 @@ emoji_prefix_twice=false
 # zenz の使い方（CORRECT は1位を確かめて直す・軽い、RERANK は候補を全部並べ替える・打つたびに重い）
 zenz_mode=CORRECT
 start_mode=LAST
+# アプリごとの打ち始め（設定の画面で変える）
+app_rules=
 mac_switch_keys=KANADE
 remote_apps=
 # 日本語のオン/オフに使うキー（RIGHT_ALT_TAP・CTRL_SPACE・F13 をカンマ区切りで。変換/無変換・半角/全角はいつでも使える）

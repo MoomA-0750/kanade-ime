@@ -676,4 +676,79 @@
         <translation>書き方</translation>
     </message>
 </context>
+<context>
+    <name>AppRulesGroup</name>
+    <message>
+        <source>Starting mode by app</source>
+        <translation>アプリごとの打ち始め</translation>
+    </message>
+    <message>
+        <source>Sets the mode only when you switch to the app (or when the window title starts or stops matching). Modes you change afterwards are kept. Window title conditions work on Hyprland only</source>
+        <translation>アプリに切り替えたとき（タイトルの条件に当たる・外れるときも）だけ、指定のモードにします。そのあと手動で切り替えたモードはそのままです。ウィンドウのタイトルの条件は Hyprland だけで使えます</translation>
+    </message>
+    <message>
+        <source>English</source>
+        <translation>英字</translation>
+    </message>
+    <message>
+        <source>Japanese</source>
+        <translation>日本語</translation>
+    </message>
+    <message>
+        <source>Not set</source>
+        <translation>指定なし</translation>
+    </message>
+    <message>
+        <source>Any app</source>
+        <translation>すべてのアプリ</translation>
+    </message>
+    <message>
+        <source>Claude Code</source>
+        <translation>Claude Code</translation>
+    </message>
+    <message>
+        <source>Title contains “%1”</source>
+        <translation>タイトルに「%1」を含む</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>削除</translation>
+    </message>
+    <message>
+        <source>Add an app…</source>
+        <translation>アプリを追加…</translation>
+    </message>
+    <message>
+        <source>Add an app</source>
+        <translation>アプリの追加</translation>
+    </message>
+    <message>
+        <source>App</source>
+        <translation>アプリ</translation>
+    </message>
+    <message>
+        <source>Window title</source>
+        <translation>ウィンドウのタイトル</translation>
+    </message>
+    <message>
+        <source>Contains text</source>
+        <translation>次の文字を含む</translation>
+    </message>
+    <message>
+        <source>Text</source>
+        <translation>文字</translation>
+    </message>
+    <message>
+        <source>Start with</source>
+        <translation>打ち始め</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>追加</translation>
+    </message>
+</context>
 </TS>

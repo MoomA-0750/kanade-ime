@@ -29,7 +29,7 @@ endif()
 
 qt_add_executable(kanade-settings-qt src/main.cpp)
 set(QML Main Pal Kasane Icon KButton IconButton PrefPage PrefGroup PrefRow SwitchRow ComboRow KDialog
-  InputPage VoicePage PairPage BackupPage UsagePage)
+  AppRulesGroup InputPage VoicePage PairPage BackupPage UsagePage)
 set(QML_FILES)
 foreach(name ${QML})
   # qml/ の下に置いたまま、モジュールの中では頭に置く（qmldir を1つで済ませる）

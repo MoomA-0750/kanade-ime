@@ -56,6 +56,11 @@ Android 版・Windows 版と同じ入力（ライブ変換・zenz の並べ替�
 - `~/.config/kanade/user_dictionary.txt`・`snippets.txt`: 書式は Android 版と同じ
 - Android 版の設定（「設定の書き出し」の JSON）を読み込む: `~/.local/share/kanade/bin/kanade-engine import-android <json>`
 
+## アプリごとの打ち始め
+
+設定の「入力」→「アプリごとの打ち始め」で、アプリごとに英字か日本語を選ぶ。アプリに切り替えたときだけ、入力方式を Kanade か keyboard-us にする。
+Hyprland ではウィンドウのタイトルの条件（Claude Code など）も使える。ほかの環境ではアプリだけ。
+
 ## まだできないこと
 
 - 聞き続けるモード、声のコマンド・取り消しなど Android 版だけの音声の機能（Windows 版と同じ）

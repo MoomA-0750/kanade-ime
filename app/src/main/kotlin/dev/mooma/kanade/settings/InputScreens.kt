@@ -127,6 +127,8 @@ fun ColumnScope.InputScreen() {
         }
     }
 
+    AppStartSection()
+
     PreviewAppsSection()
 }
 

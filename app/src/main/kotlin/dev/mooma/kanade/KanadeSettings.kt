@@ -285,6 +285,11 @@ class KanadeSettings(context: Context) {
         get() = prefs.getString(KEY_START_MODE, "LAST")?.takeIf { it in START_MODES } ?: "LAST"
         set(value) = prefs.edit().putString(KEY_START_MODE, value).apply()
 
+    /** アプリごとの打ち始め（core の AppRules の形。SPEC 2-6） */
+    var appRules: String
+        get() = prefs.getString(KEY_APP_RULES, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_APP_RULES, value).apply()
+
     var lastJapanese: Boolean
         get() = prefs.getBoolean(KEY_LAST_MODE, false)
         set(value) = prefs.edit().putBoolean(KEY_LAST_MODE, value).apply()
@@ -357,6 +362,7 @@ class KanadeSettings(context: Context) {
         const val KEY_PREDICTION = "prediction"
         const val KEY_ZENZ_MODE = "zenz_mode"
         const val KEY_START_MODE = "start_mode"
+        const val KEY_APP_RULES = "app_rules"
         val START_MODES = setOf("LAST", "JAPANESE", "ENGLISH")
         const val KEY_ZENZ_PROFILE = "zenz_profile"
         const val KEY_ZENZ_THREADS = "zenz_threads"

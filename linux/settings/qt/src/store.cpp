@@ -24,6 +24,7 @@ const QMap<QString, QString> &defaults()
         {"live_conversion", "true"},
         {"zenz_mode", "CORRECT"},
         {"start_mode", "LAST"},
+        {"app_rules", ""},
         {"punctuation", "、。"},
         {"pair_brackets", "true"},
         {"emoji_shortcodes", "true"},
@@ -49,6 +50,7 @@ const QMap<QString, QString> &comments()
 {
     static const QMap<QString, QString> c{
         {"zenz_mode", "# zenz の使い方（CORRECT は1位を確かめて直す・軽い、RERANK は候補を全部並べ替える・打つたびに重い）"},
+        {"app_rules", "# アプリごとの打ち始め（設定の画面で変える）"},
         {"start_mode", "# 入力欄に入ったときのモード（LAST は前のまま、JAPANESE は日本語、ENGLISH は英字から始める）"},
         {"voice_sounds", "# 録音を始めた・終えたときに効果音を鳴らす"},
         {"voice_commands", "# 声のコマンド（送って・次へ・全部消して・止めて・取り消して）を受け取る"},
@@ -178,6 +180,14 @@ void Store::set(const QString &key, const QString &value)
 QString Store::fileOf(const QString &kind) const
 {
     return kind == "snippets" ? paths::snippetsFile() : paths::dictionaryFile();
+}
+
+QStringList Store::recentApps() const
+{
+    QStringList apps = splitLines(readText(paths::configDir() + "/recent-apps.txt"));
+    apps.removeAll(QString());
+    apps.sort(Qt::CaseInsensitive);
+    return apps;
 }
 
 QString Store::text(const QString &kind) const { return readText(fileOf(kind)); }

@@ -24,6 +24,8 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 | `reset` | アプリが入力中の文字を終わらせた（OnCompositionTerminated）。エンジンは入力を捨てる |
 | `focus	<1\|0>` | フォーカスを得た/失った。得たら、エンジンはこの DLL を「いまの相手」にして `mode` を返す |
 | `field	<normal\|plain\|secret\|nolearn>	<app>	<fld>` | 今の入力欄の種類（入力の記録のため）。`focus 1` の直後に送り、入力中に変わったと分かったときにも送る。`app` は Windows は exe 名・fcitx5 は program・macOS は bundle id（分からなければ空）、`fld` は `url`・`email` などに丸めたもの（なければ空）。エンジンは相手ごとに種類を持ち、`focus` を受けたら「分からない」に戻して、`field` が届くまで何も記録しない（古いフロントは送らないので記録されない）。`normal`・`plain` 以外では出来事を作らない。`plain`（秘密の印が無いだけ。ふつうの欄と確かめられない）では日本語オフで打った語を記録しない。読めなかったときは `secret` を送る。見るもの: Windows は InputScope（`IS_PASSWORD`・`IS_NUMERIC_PASSWORD`・`IS_NUMERIC_PIN`・`IS_ALPHANUMERIC_PIN`・`IS_ALPHANUMERIC_PIN_SET`）、fcitx5 は `capabilityFlags()` の `Password`・`Sensitive`、macOS は `IsSecureEventInputEnabled()`。形は docs/INPUT-LOG.md の 3 |
+| `title	<タイトル>	[late]` | （DLL と macOS の入力方式）前面のウィンドウのタイトル。アプリごとの打ち始め（SPEC 2-6）のため。`focus 1` のあと `field` の前に送り、フォーカスがあるまま変わったときにも送る（0.5 秒ごとに見る）。`late` はキーを押して初めて変化に気づいた印で、次のキーが日本語の切り替えなら、エンジンは規則のモードを捨てる。エンジンはフォーカスの無い相手のタイトルでは何もしない。タイトルはメモリーに持つだけで、記録には残さない。アプリ名は `field` から取る |
+| `enter	<app>	<タイトル>	<focus\|title>` | （fcitx5 のアドオン）入力欄に入った（`focus`）・タイトルが変わった（`title`）。どの入力方式でも送る。パスワード欄では送らない。エンジンは必要なら `c 0 startim <1\|0>` と `done 0 0` を返す |
 | `caret	<left>	<top>	<right>	<bottom>` | （前の版の DLL だけ）入力中の文字の画面上の位置。今は候補の窓を DLL が描くので送らない |
 | `select	<番号>` | 候補の窓で候補をクリックした（数字キーと同じ）。結果はエンジンから id 0 で届く |
 | `mode	<1\|0>` | 言語バーなど、キー以外で日本語のオン/オフが変わった |
@@ -51,6 +53,7 @@ Kotlin 側は `desktop/src/main/kotlin/dev/mooma/kanade/desktop/`（`Protocol.kt
 | `commit	<文字>` | 確定する（入力中の文字は消える） |
 | `mode	<1\|0>` | 日本語のオン/オフ（DLL は言語バーのアイコンなどを合わせる） |
 | `cands	<選んでいる位置>	<数>	<候補1>	<説明1>	<候補2>	<説明2>...` | 候補の窓を出す（説明がなければ空）。DLL が入力中の文字（選んでいる文節）の下に描く |
+| `startim	<1\|0>` | （fcitx5 だけ）入力方式を Kanade（1）か英字のキーボード（0）にする |
 | `hidecands` | 候補の窓を消す |
 | `indicator	<文字>	<ミリ秒>` | カーソルの近くに小さな表示を出す（音声入力の「🎤」と話している途中の文字など）。0 なら消すまで |
 | `hideindicator` | その表示を消す |

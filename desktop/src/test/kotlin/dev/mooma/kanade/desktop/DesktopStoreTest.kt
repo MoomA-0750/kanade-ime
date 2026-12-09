@@ -62,7 +62,7 @@ class DesktopStoreTest {
     fun exportThenImport() {
         val a = store()
         a.ensureFiles()
-        a.saveSettings(DesktopSettings(liveConversion = false, punctuation = "，．", pairBrackets = false, emojiShortcodes = false, emojiPrefix = ";", emojiPrefixTwice = true, zenzMode = "RERANK", startMode = "ENGLISH", voiceCommands = false, continuousIdleSeconds = 120, toggles = setOf(WinToggle.F13)))
+        a.saveSettings(DesktopSettings(liveConversion = false, punctuation = "，．", pairBrackets = false, emojiShortcodes = false, emojiPrefix = ";", emojiPrefixTwice = true, zenzMode = "RERANK", startMode = "ENGLISH", appRules = "app=a.exe&title=%40claude-code&start=JAPANESE", voiceCommands = false, continuousIdleSeconds = 120, toggles = setOf(WinToggle.F13)))
         a.write(a.userDictionaryFile, "かなで Kanade\nもあ MoomA\n")
         val json = File(a.dir, "out.json")
         a.exportAndroid(json)
@@ -77,6 +77,7 @@ class DesktopStoreTest {
         assertTrue(s.emojiPrefixTwice)
         assertEquals("RERANK", s.zenzMode)
         assertEquals("ENGLISH", s.startMode)
+        assertEquals("app=a.exe&title=%40claude-code&start=JAPANESE", s.appRules)
         assertFalse(s.voiceCommands)
         assertEquals(120, s.continuousIdleSeconds)
         assertEquals("，．", s.punctuation)

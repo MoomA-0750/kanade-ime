@@ -1,5 +1,8 @@
 package dev.mooma.kanade.desktop
 
+import dev.mooma.kanade.core.AppRule
+import dev.mooma.kanade.core.AppRules
+import dev.mooma.kanade.core.AppStart
 import dev.mooma.kanade.core.InputEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -346,6 +349,125 @@ class EngineHostTest {
         d.type("{Ctrl+Space}")
         d.send("focus", "1")
         assertTrue(!host.engine.japanese)
+    }
+
+    private fun ruleHost() = EngineHost(InputEngine()).apply {
+        appRules = listOf(
+            AppRule("WindowsTerminal.exe", "", AppStart.ENGLISH),
+            AppRule("", AppRules.CLAUDE_CODE, AppStart.JAPANESE),
+            AppRule("claude.exe", "", AppStart.JAPANESE),
+        )
+    }
+
+    /** 新しいフロントの順番: focus 1 → title → field */
+    private fun FakeDll.enter(app: String, title: String = "") {
+        send("focus", "1")
+        send("title", title)
+        send("field", "normal", app, "")
+    }
+
+    @Test
+    fun appRuleAppliesOnlyWhenEnteringTheApp() {
+        val host = ruleHost()
+        val d = FakeDll.inProcess(host).apply { hello() }
+        d.enter("claude.exe")
+        assertTrue(host.engine.japanese)
+        d.enter("WindowsTerminal.exe", "PowerShell")
+        assertTrue(!host.engine.japanese)
+        // 本人が切り替えたら、同じ場所の欄の移動・フォーカスの揺れでは戻さない
+        d.type("{Ctrl+Space}")
+        d.send("focus", "0")
+        d.enter("WindowsTerminal.exe", "PowerShell")
+        assertTrue(host.engine.japanese)
+        // 別のアプリへ行って戻れば、また規則から始める
+        d.enter("notepad.exe")
+        assertTrue(host.engine.japanese)
+        d.enter("WindowsTerminal.exe", "PowerShell")
+        assertTrue(!host.engine.japanese)
+    }
+
+    @Test
+    fun titleChangeSwitchesInsideTerminal() {
+        val host = ruleHost()
+        val d = FakeDll.inProcess(host).apply { hello() }
+        d.enter("WindowsTerminal.exe", "PowerShell")
+        assertTrue(!host.engine.japanese)
+        d.send("title", "✳ Claude Code")
+        assertTrue(host.engine.japanese)
+        d.type("{Ctrl+Space}")
+        // 作業中の記号が回っても、同じ規則のままなので触らない
+        d.send("title", "◐ kanade-ime")
+        d.send("title", "◑ kanade-ime")
+        assertTrue(!host.engine.japanese)
+        d.send("title", "PowerShell")
+        d.send("title", "✳ kanade-ime")
+        assertTrue(host.engine.japanese)
+        d.send("title", "PowerShell")
+        assertTrue(!host.engine.japanese)
+        // 裏のウィンドウのタイトルは見ない
+        d.send("focus", "0")
+        d.send("title", "✳ kanade-ime")
+        assertTrue(!host.engine.japanese)
+    }
+
+    @Test
+    fun lateTitleYieldsToToggleKey() {
+        val host = ruleHost()
+        val d = FakeDll.inProcess(host).apply { hello() }
+        d.enter("WindowsTerminal.exe", "PowerShell")
+        d.send("title", "✳ x", "late")
+        // 次が切り替えのキーなら、見えていた英字から切り替える
+        d.type("{Ctrl+Space}")
+        assertTrue(host.engine.japanese)
+        d.enter("notepad.exe")
+        d.enter("WindowsTerminal.exe", "PowerShell")
+        d.send("title", "✳ x", "late")
+        // 文字のキーなら、そろえてからその文字を打つ
+        d.type("ka")
+        assertTrue(host.engine.japanese)
+        assertEquals("[か]", d.toString())
+    }
+
+    @Test
+    fun appRuleWithoutFieldLineAndWithGlobalMode() {
+        val host = ruleHost().apply { startMode = "ENGLISH" }
+        val d = FakeDll.inProcess(host).apply { hello() }
+        // 規則の無いアプリは全体の設定（入るたび）
+        d.enter("notepad.exe")
+        d.type("{Ctrl+Space}")
+        d.enter("notepad.exe")
+        assertTrue(!host.engine.japanese)
+        // 秘密の欄は場所を動かさない
+        d.enter("claude.exe")
+        d.type("{Ctrl+Space}")
+        d.send("focus", "1")
+        d.send("field", "secret", "msedge.exe", "")
+        d.enter("claude.exe")
+        assertTrue(!host.engine.japanese)
+        // field を送らないフロントでは、最初のキーで全体の設定にそろえる
+        d.type("{Ctrl+Space}")
+        d.send("focus", "1")
+        d.type("a")
+        assertTrue(!host.engine.japanese)
+    }
+
+    @Test
+    fun fcitxEnterSwitchesInputMethod() {
+        val host = ruleHost()
+        val d = FakeDll.inProcess(host).apply { hello("fcitx5") }
+        fun enter(app: String, title: String, why: String): List<String>? {
+            d.received.clear()
+            d.send("enter", app, title, why)
+            return d.received.firstOrNull { it[0] == "startim" }
+        }
+        assertEquals(listOf("startim", "1"), enter("claude.exe", "", "focus"))
+        assertEquals(null, enter("claude.exe", "", "focus"))
+        assertEquals(listOf("startim", "0"), enter("WindowsTerminal.exe", "zsh", "focus"))
+        assertEquals(listOf("startim", "1"), enter("WindowsTerminal.exe", "✳ x", "title"))
+        // 全体の「英字」は、規則の無いアプリで入力方式を英字にする
+        host.startMode = "ENGLISH"
+        assertEquals(listOf("startim", "0"), enter("gedit", "", "focus"))
+        assertEquals(null, enter("gedit", "b", "title"))
     }
 
     private fun loggingHost(events: MutableList<dev.mooma.kanade.core.log.InputEvent>) = EngineHost(

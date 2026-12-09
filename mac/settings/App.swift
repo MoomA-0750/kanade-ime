@@ -217,6 +217,7 @@ struct InputPage: View {
                     Text(String(localized: "input.emojiPrefixTwice.detail"))
                 }
             }
+            AppRulesSection(settings: settings)
             Section {
                 Picker(selection: settings.string("key_style")) {
                     Text(String(localized: "input.keyStyle.mac")).tag("MAC")

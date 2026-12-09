@@ -62,6 +62,8 @@ PrefPage {
         }
     }
 
+    AppRulesGroup {}
+
     PrefGroup {
         title: qsTr("Key assignments")
         ComboRow {

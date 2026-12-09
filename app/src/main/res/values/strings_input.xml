@@ -149,4 +149,7 @@
     <string name="input_reset_to_default">Reset to default</string>
     <string name="input_reset_to_default_message">Replaces the current entries with the default table.</string>
     <string name="input_reset">Reset</string>
+    <string name="input_app_start_title">Starting mode by app</string>
+    <string name="input_app_start_description">Sets Japanese or English only when you switch to the app. Modes you change afterwards are kept. Apps not listed follow the mode when entering a text field. Android keyboards can\'t see window titles, so Claude Code inside a terminal app can\'t be told apart.</string>
+    <string name="input_app_start_unspecified">Not set</string>
 </resources>

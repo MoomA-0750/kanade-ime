@@ -24,13 +24,17 @@ final class KanadeInputController: IMKInputController, CommandTarget {
         super.activateServer(sender)
         EngineLink.shared.target = self
         StatusMenu.shared.refresh()
+        startWatchingTitle()
         guard EngineLink.shared.ensureConnected() else { return }
         sendFocus()
     }
 
     override func deactivateServer(_ sender: Any!) {
+        titleTimer?.invalidate()
+        titleTimer = nil
         commitAll()
-        if EngineLink.shared.connected { EngineLink.shared.send(["focus", "0"]) }
+        // 次の入力欄の activateServer が先に来ていたら、focus 0 は送らない（接続は全部の欄で 1 本）
+        if EngineLink.shared.connected && EngineLink.shared.target === self { EngineLink.shared.send(["focus", "0"]) }
         if EngineLink.shared.target === self { EngineLink.shared.target = nil }
         StatusMenu.shared.refresh()
         Panels.hideAll()
@@ -45,8 +49,61 @@ final class KanadeInputController: IMKInputController, CommandTarget {
 
     private func sendFocus() {
         EngineLink.shared.send(["focus", "1"])
+        sendTitleOnFocus()
         lastField = nil
         sendField()
+    }
+
+    private var titleTimer: Timer?
+    private var lastTitle = ""
+    private var readingTitle = false
+    private static let titleQueue = DispatchQueue(label: "dev.mooma.kanade.title")
+
+    /// アプリごとの打ち始め（SPEC 2-6）のため、タイトルが変わったかを見る（端末のタブの切り替えや、中で claude を起動したとき）
+    private func startWatchingTitle() {
+        titleTimer?.invalidate()
+        titleTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
+            self?.refreshTitle()
+        }
+    }
+
+    /// 裏のスレッドでタイトルを読み、変わっていたら知らせる。打鍵の処理の中では読まない
+    /// （キーを待っているアプリはアクセシビリティの問い合わせに応えられず、打つたびに待たされる）
+    private func refreshTitle() {
+        guard !readingTitle, EngineLink.shared.connected, EngineLink.shared.target === self,
+              let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+        readingTitle = true
+        Self.titleQueue.async { [weak self] in
+            let title = Self.windowTitle(pid)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.readingTitle = false
+                guard let title, title != self.lastTitle, EngineLink.shared.connected, EngineLink.shared.target === self else { return }
+                self.lastTitle = title
+                EngineLink.shared.send(["title", title])
+            }
+        }
+    }
+
+    /// 入力欄に入ったときは、field より先にタイトルを知らせる（読めなければ送らず、タイマーで追いつく）
+    private func sendTitleOnFocus() {
+        lastTitle = ""
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier, let title = Self.windowTitle(pid) else { return }
+        lastTitle = title
+        EngineLink.shared.send(["title", title])
+    }
+
+    /// そのアプリの、フォーカスのある窓のタイトル。アクセシビリティの許可（音声入力と同じ）が無い・読めないときは nil
+    private static func windowTitle(_ pid: pid_t) -> String? {
+        guard AXIsProcessTrusted() else { return nil }
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.1)
+        var window: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXFocusedWindowAttribute as CFString, &window) == .success, let window else { return nil }
+        var title: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window as! AXUIElement, kAXTitleAttribute as CFString, &title) == .success,
+              let text = title as? String else { return nil }
+        return String(text.prefix(255)).replacingOccurrences(of: "\t", with: " ").replacingOccurrences(of: "\n", with: " ")
     }
 
     private var lastField: String?

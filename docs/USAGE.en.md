@@ -362,6 +362,11 @@ Under "Display language" in settings, you can show Kanade's screens in Japanese,
 - Importing replaces your current settings, user dictionary, and snippets with the file's contents. If you may want to go back, export your current settings first
 - If you had applied an imported voice model and the new device doesn't have it, Kanade uses an available model instead
 
+## Starting mode by app
+
+In Settings → Starting mode by app, choose English or Japanese for each app. The mode is set only when you switch to the app; modes you change afterwards are kept.
+Android keyboards can't read window titles, so Claude Code inside a terminal app can't be told apart.
+
 ## Apps that can't show composing text
 
 In apps like Termux that can't display composing text properly, Kanade shows the composing text in the candidate window and sends only committed text to the app. You can add apps under "Apps that show typing in the bar" in settings (`com.termux` by default).

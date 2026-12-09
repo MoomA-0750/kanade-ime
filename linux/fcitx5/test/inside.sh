@@ -37,7 +37,12 @@ export KANADE_ENGINE="$ROOT/rust/target/release/kanade-engine"
 export KANADE_DATA="$ROOT/app/build/generated/kanadeAssets"
 if [ "${KANADE_ZENZ:-0}" = 1 ]; then export KANADE_ZENZ_LIB="$ROOT/.cache/host-zenz/libkanade_zenz.so"; else export KANADE_ZENZ_LIB=/nonexistent; fi
 export KANADE_DEBUG=1
-if [ "${KANADE_RECONV:-0}" = 1 ]; then
+if [ "${KANADE_APPS:-0}" = 1 ]; then
+  export HYPRLAND_INSTANCE_SIGNATURE=kanade-test
+  mkdir -p "$XDG_CONFIG_HOME/kanade"
+  echo 'app_rules=app=chat&title=&start=JAPANESE;app=term&title=&start=ENGLISH;app=&title=%40claude-code&start=JAPANESE' > "$XDG_CONFIG_HOME/kanade/settings.properties"
+fi
+if [ "${KANADE_RECONV:-0}" = 1 ] || [ "${KANADE_APPS:-0}" = 1 ]; then
   # Kotlin のエンジンは lib の隣の data を読む（入れた形と同じ並びを作る）
   mkdir -p /tmp/engine && cp -r "$ROOT/desktop/build/install/kanade-engine/." /tmp/engine/ && ln -s "$KANADE_DATA" /tmp/engine/data
   export KANADE_ENGINE=/tmp/engine/bin/kanade-engine
@@ -58,6 +63,15 @@ sock=$XDG_RUNTIME_DIR/kanade-engine.sock
 for i in $(seq 100); do [ -S "$sock" ] && break; sleep 0.1; done
 if [ -S "$sock" ]; then echo "== fcitx5 のアドオンがエンジンを起こした（$sock）"; else echo "== エンジンのソケットが出ない"; fi
 pgrep -a kanade-engine || true
+
+if [ "${KANADE_APPS:-0}" = 1 ]; then
+  echo "== アプリごとの打ち始め"
+  python3 "$T/apps_dbus.py"; r4=$?
+  pkill -TERM -f /tmp/engine/lib 2>/dev/null
+  kill $FPID 2>/dev/null; wait $FPID 2>/dev/null
+  find /tmp/home -name 'engine.log' -exec cp {} "$OUT/" \; 2>/dev/null
+  exit $r4
+fi
 
 if [ "${KANADE_RECONV:-0}" = 1 ]; then
   echo "== 選んだ文字の再変換（GTK3 の入力欄）"

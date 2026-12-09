@@ -23,6 +23,8 @@ data class DesktopSettings(
     val zenzMode: String = "CORRECT",
     /** 入力欄に入ったとき（IME が働き始めたとき）の始めのモード: LAST（前のまま）・JAPANESE・ENGLISH */
     val startMode: String = "LAST",
+    /** アプリごとの打ち始め（core の AppRules の形。SPEC 2-6） */
+    val appRules: String = "",
     /** macOS の版: 日本語⇔英字の Control+Space・🌐 を Kanade が取る（KANADE）か、macOS の入力ソースの切り替えに任せる（MACOS） */
     val macSwitchKeys: String = "KANADE",
     /** macOS の版: キーを素通しにするアプリ（リモートデスクトップなど）の bundle id を足す（カンマ区切り）。標準の分に足される */
@@ -102,6 +104,7 @@ class DesktopStore(val dir: File = defaultDir()) {
             emojiPrefixTwice = bool(KEY_EMOJI_TWICE, d.emojiPrefixTwice),
             zenzMode = p.getProperty(KEY_ZENZ_MODE)?.trim()?.uppercase()?.takeIf { it in ZENZ_MODES } ?: d.zenzMode,
             startMode = p.getProperty(KEY_START_MODE)?.trim()?.uppercase()?.takeIf { it in START_MODES } ?: d.startMode,
+            appRules = p.getProperty(KEY_APP_RULES)?.trim() ?: d.appRules,
             remoteApps = p.getProperty(KEY_REMOTE_APPS)?.trim() ?: d.remoteApps,
             macSwitchKeys = p.getProperty(KEY_MAC_SWITCH_KEYS)?.trim()?.uppercase()?.takeIf { it in MAC_SWITCH_KEYS } ?: d.macSwitchKeys,
             toggles = p.getProperty(KEY_TRIGGERS)?.split(',')?.mapNotNull { name -> WinToggle.entries.find { it.name == name.trim() } }?.toSet()
@@ -145,6 +148,8 @@ class DesktopStore(val dir: File = defaultDir()) {
             appendLine("# zenz の使い方（CORRECT は1位を確かめて直す・軽い、RERANK は候補を全部並べ替える・打つたびに重い）")
             appendLine("$KEY_ZENZ_MODE=${s.zenzMode}")
             appendLine("$KEY_START_MODE=${s.startMode}")
+            appendLine("# アプリごとの打ち始め（設定の画面で変える）")
+            appendLine("$KEY_APP_RULES=${s.appRules}")
             appendLine("$KEY_MAC_SWITCH_KEYS=${s.macSwitchKeys}")
             appendLine("$KEY_REMOTE_APPS=${s.remoteApps}")
             appendLine("# 日本語のオン/オフに使うキー（RIGHT_ALT_TAP・CTRL_SPACE・F13 をカンマ区切りで。変換/無変換・半角/全角はいつでも使える）")
@@ -182,6 +187,18 @@ class DesktopStore(val dir: File = defaultDir()) {
             appendLine("$KEY_LAST_MODE=${s.lastJapanese}")
         }
         write(settingsFile, text)
+    }
+
+    /** 設定の画面で選べるように、使ったアプリの名前を新しい順に覚える（名前だけ。タイトルは残さない） */
+    val recentAppsFile get() = File(settingsFile.parentFile, "recent-apps.txt")
+
+    @Synchronized
+    fun addRecentApp(app: String) {
+        val name = app.trim().replace('\n', ' ')
+        if (name.isEmpty()) return
+        val now = read(recentAppsFile).lines().filter { it.isNotBlank() }
+        if (name in now) return
+        runCatching { write(recentAppsFile, (listOf(name) + now).take(RECENT_APPS).joinToString("") { "$it\n" }) }
     }
 
     fun read(file: File): String = if (file.exists()) file.readText() else ""
@@ -245,6 +262,7 @@ class DesktopStore(val dir: File = defaultDir()) {
             val d = root.optJSONObject("desktop") ?: return@let base
             fun str(key: String) = if (d.has(key)) d.optString(key) else null
             base.copy(
+                appRules = str(KEY_APP_RULES)?.also { count++ } ?: base.appRules,
                 uiLanguage = str(KEY_UI_LANGUAGE)?.takeIf { it in UI_LANGUAGES }?.also { count++ } ?: base.uiLanguage,
                 voiceFinalEn = str(KEY_VOICE_FINAL_EN)?.takeIf { id -> VoiceFinal.entries.any { it.id == id && it.english } }?.also { count++ } ?: base.voiceFinalEn,
                 voiceHoldKeys = str(KEY_VOICE_HOLD)?.let(::keyList)?.also { count++ } ?: base.voiceHoldKeys,
@@ -265,7 +283,7 @@ class DesktopStore(val dir: File = defaultDir()) {
 
     /**
      * Android 版の「設定の読み込み」で読める形（kanade-settings の JSON）で書き出す。項目名と型は Android 版と同じ。
-     * Windows・Linux・macOS だけの項目（表示の言語・英語のモデル・録音キー）は "desktop" に入れ、ほかの PC 版で読み込める。
+     * Windows・Linux・macOS だけの項目（アプリごとの打ち始め・表示の言語・英語のモデル・録音キー）は "desktop" に入れ、ほかの PC 版で読み込める。
      * 学習・前回の日本語のオン/オフは入れない（Android 版の書き出しと同じく、その端末での記録のため）。
      * キーの割り当て（key_style）も入れない（Mac と Windows で既定が違い、機械ごとに選ぶもののため）
      */
@@ -295,6 +313,7 @@ class DesktopStore(val dir: File = defaultDir()) {
         if (userDictionaryFile.exists()) files.put("user_dictionary.txt", userDictionaryFile.readText())
         if (snippetsFile.exists()) files.put("snippets.txt", snippetsFile.readText())
         val desktop = JSONObject()
+            .put(KEY_APP_RULES, s.appRules)
             .put(KEY_UI_LANGUAGE, s.uiLanguage)
             .put(KEY_VOICE_FINAL_EN, s.voiceFinalEn)
             .put(KEY_VOICE_HOLD, s.voiceHoldKeys)
@@ -324,7 +343,9 @@ class DesktopStore(val dir: File = defaultDir()) {
         const val KEY_ZENZ_MODE = "zenz_mode"
         val ZENZ_MODES = setOf("CORRECT", "RERANK")
         const val KEY_START_MODE = "start_mode"
+        const val KEY_APP_RULES = "app_rules"
         val START_MODES = setOf("LAST", "JAPANESE", "ENGLISH")
+        const val RECENT_APPS = 40
         const val KEY_MAC_SWITCH_KEYS = "mac_switch_keys"
         const val KEY_REMOTE_APPS = "remote_apps"
         val MAC_SWITCH_KEYS = setOf("KANADE", "MACOS")

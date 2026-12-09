@@ -42,6 +42,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.mooma.kanade.R
+import dev.mooma.kanade.core.AppRule
+import dev.mooma.kanade.core.AppRules
+import dev.mooma.kanade.core.AppStart
 import kasane.KasaneSpace
 
 /** 端末のアプリ（ホーム画面に出るもの）の名前・パッケージ名・アイコン */
@@ -99,6 +102,86 @@ fun ColumnScope.ShortcutPassAppsSection() {
         // 初期の一覧には入れていないアプリもたくさん入っているので、端末にあるものだけを見せる
         installedOnly = true,
     )
+}
+
+/** アプリごとの打ち始め（SPEC 2-6）。Android ではタイトルの条件が使えないので、アプリだけで選ぶ */
+@Composable
+fun ColumnScope.AppStartSection() {
+    val settings = rememberSettings()
+    val context = LocalContext.current
+    var rules by remember { mutableStateOf(AppRules.parse(settings.appRules)) }
+    var adding by remember { mutableStateOf(false) }
+    // 選んでいるアプリ（足すとき・変えるとき）
+    var editing by remember { mutableStateOf<AppInfo?>(null) }
+    // 書き出しを読み込んだ PC 版のタイトルの規則は、ここには出さずに残す
+    val shown = rules.filter { it.app.isNotEmpty() && it.title.isEmpty() }
+    val apps = remember(rules) { shown.map { appInfo(context, it.app) to it.start }.sortedBy { it.first.label.lowercase() } }
+
+    fun save(app: String, start: AppStart?) {
+        rules = rules.filterNot { it.app == app && it.title.isEmpty() } + listOfNotNull(start?.let { AppRule(app, "", it) })
+        settings.appRules = AppRules.format(rules)
+    }
+
+    @Composable
+    fun label(start: AppStart) = stringResource(
+        when (start) {
+            AppStart.ENGLISH -> R.string.input_start_mode_english
+            AppStart.JAPANESE -> R.string.input_start_mode_japanese
+            AppStart.NONE -> R.string.input_app_start_unspecified
+        },
+    )
+
+    Section(stringResource(R.string.input_app_start_title), stringResource(R.string.input_app_start_description)) {
+        if (apps.isEmpty()) Note(stringResource(R.string.input_none_yet))
+        for ((app, start) in apps) {
+            Row(Modifier.fillMaxWidth().clickable { editing = app }, verticalAlignment = Alignment.CenterVertically) {
+                AppRow(app, Modifier.weight(1f))
+                Text(label(start), Modifier.padding(end = KasaneSpace.s3), color = MaterialTheme.colorScheme.primary)
+            }
+            HorizontalDivider()
+        }
+        Button(onClick = { adding = true }) {
+            Icon(painterResource(R.drawable.sym_add), contentDescription = null)
+            Text(stringResource(R.string.input_add), Modifier.padding(start = KasaneSpace.s2))
+        }
+    }
+
+    if (adding) {
+        AddAppDialog(
+            exclude = shown.map { it.app }.toSet(),
+            onAdd = {
+                editing = appInfo(context, it)
+                adding = false
+            },
+            onDismiss = { adding = false },
+        )
+    }
+    editing?.let { app ->
+        val existing = shown.find { it.app == app.packageName }
+        var start by remember(app.packageName) { mutableStateOf(existing?.start ?: AppStart.ENGLISH) }
+        AlertDialog(
+            onDismissRequest = { editing = null },
+            title = { Text(app.label) },
+            text = { ConnectedChoices(AppStart.entries.map { it to label(it) }, start, { start = it }) },
+            confirmButton = {
+                TextButton(onClick = {
+                    save(app.packageName, start)
+                    editing = null
+                }) { Text(stringResource(R.string.input_save)) }
+            },
+            dismissButton = {
+                Row {
+                    if (existing != null) {
+                        TextButton(onClick = {
+                            save(app.packageName, null)
+                            editing = null
+                        }) { Text(stringResource(R.string.input_remove), color = MaterialTheme.colorScheme.error) }
+                    }
+                    TextButton(onClick = { editing = null }) { Text(stringResource(R.string.input_cancel)) }
+                }
+            },
+        )
+    }
 }
 
 /**

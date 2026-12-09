@@ -34,6 +34,12 @@ Open them from the right-click menu of the taskbar input indicator or from "Kana
 - Kanade follows the Windows display language: Japanese when Windows is in Japanese, English otherwise. This applies to this window, the taskbar menu and the installer
 - Changes take effect right away
 
+## Starting mode by app
+
+In Settings → Input → Starting mode by app, choose English or Japanese for each app. The mode is set only when you switch to the app; modes you change afterwards are kept.
+Rules can also require a window title. For example, "windowsterminal.exe → English" plus "Any app, Claude Code → Japanese" starts a terminal in English and switches to Japanese when Claude Code is running in it.
+With herdr, add `{terminal_title}` to herdr's `window_title` (the default doesn't pass the inner title through).
+
 ## Not yet supported
 
 - Continuous listening mode

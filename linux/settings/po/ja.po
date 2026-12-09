@@ -485,3 +485,42 @@ msgstr "この画面で変えたものは、すぐ（2 秒ほどで）効きま�
 
 msgid "You can also open this window from Kanade: Settings in the fcitx5 menu"
 msgstr "fcitx5 のメニュー（トレイ）の「Kanade: 設定」からもこの画面を開けます"
+
+msgid "Starting mode by app"
+msgstr "アプリごとの打ち始め"
+
+msgid "Sets the mode only when you switch to the app (or when the window title starts or stops matching). Modes you change afterwards are kept. Window title conditions work on Hyprland only"
+msgstr "アプリに切り替えたとき（タイトルの条件に当たる・外れるときも）だけ、指定のモードにします。そのあと手動で切り替えたモードはそのままです。ウィンドウのタイトルの条件は Hyprland だけで使えます"
+
+msgid "Not set"
+msgstr "指定なし"
+
+msgid "Any app"
+msgstr "すべてのアプリ"
+
+msgid "Claude Code"
+msgstr "Claude Code"
+
+msgid "Add an app…"
+msgstr "アプリを追加…"
+
+msgid "Add an app"
+msgstr "アプリの追加"
+
+msgid "App"
+msgstr "アプリ"
+
+msgid "Window title"
+msgstr "ウィンドウのタイトル"
+
+msgid "Contains text"
+msgstr "次の文字を含む"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "Start with"
+msgstr "打ち始め"
+
+msgid "Title contains “{text}”"
+msgstr "タイトルに「{text}」を含む"

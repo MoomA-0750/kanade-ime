@@ -46,6 +46,12 @@ Android 版・Windows 版・Linux 版と同じ入力（ライブ変換・zenz �
 
 入力メニューの「設定…」「音声入力…」「ユーザー辞書…」「スニペット…」か、`~/Applications/Kanade Settings.app` で開く。中身は Linux 版・Windows 版と同じで、入力・音声入力（録音キーを押して決める、モデルを落とす・消す）・ユーザー辞書とスニペット（一覧で足す・直す・消す、テキストでまとめて編集）・設定の保存と読み込み・使い方。変えると、エンジンが 2 秒ほどで読み直す。ファイル（`~/Library/Application Support/Kanade/settings.properties` など）を直接書き換えてもよい。項目は Linux 版と同じ（`docs/LINUX-USAGE.md`）。
 
+## アプリごとの打ち始め
+
+設定の「入力」→「アプリごとの打ち始め」で、アプリごとに英字か日本語を選ぶ。アプリに切り替えたときだけそろえ、そのあと手で切り替えたモードはそのまま。
+ウィンドウのタイトルの条件（アクセシビリティの許可が要る）も付けられる。例: 「ターミナル → 英字」と「すべてのアプリ・Claude Code → 日本語」。
+herdr を通すときは、herdr の `window_title` に `{terminal_title}` を入れる。
+
 ## ほかの Kanade との行き来
 
 設定の画面の「設定の保存と読み込み」で、設定・ユーザー辞書・スニペットを1つのファイル（kanade-settings-….json）に書き出し、ほかの Kanade で読み込む。Android・Windows・Linux・Mac のどれで書き出したものも、どれでも読める。録音キー・英語のモデル・表示の言語は Windows・Linux・Mac のあいだで引き継ぎ、Android 版は読み飛ばす（Android 版は、PC の版から読んだときは、ファイルに無い Android 版だけの設定を今のまま残す）。

@@ -239,6 +239,9 @@ impl Store {
                 c += 1;
                 Some(v)
             };
+            if let Some(v) = dstr(KEY_APP_RULES, &|x| Some(x.to_string())) {
+                o.app_rules = v;
+            }
             if let Some(v) = dstr(KEY_UI_LANGUAGE, &|x| UI_LANGUAGES.contains(&x).then(|| x.to_string())) {
                 o.ui_language = v;
             }
@@ -271,7 +274,7 @@ impl Store {
     }
 
     /// Android 版の「設定の読み込み」で読める形（kanade-settings の JSON）で書き出す。項目名と型は Android 版と同じ。
-    /// Windows・Linux・macOS だけの項目（表示の言語・英語のモデル・録音キー）は `desktop` に入れる。
+    /// Windows・Linux・macOS だけの項目（アプリごとの打ち始め・表示の言語・英語のモデル・録音キー）は `desktop` に入れる。
     /// 学習・前回の日本語のオン/オフ・キーの割り当て（`key_style`）は入れない
     pub fn export_android(&self, json: &Path) -> Result<(), String> {
         let s = self.load_settings()?;
@@ -309,6 +312,7 @@ impl Store {
             files.insert("snippets.txt".into(), json!(self.read(&self.snippets_file())));
         }
         let desktop = json!({
+            KEY_APP_RULES: s.app_rules,
             KEY_UI_LANGUAGE: s.ui_language,
             KEY_VOICE_FINAL_EN: s.voice_final_en,
             KEY_VOICE_HOLD: s.voice_hold_keys,

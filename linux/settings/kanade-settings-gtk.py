@@ -15,6 +15,7 @@ import os
 import socket
 import subprocess
 import sys
+from urllib.parse import quote, unquote
 import threading
 import urllib.request
 
@@ -53,6 +54,7 @@ DEFAULTS = {
     "live_conversion": "true",
     "zenz_mode": "CORRECT",
     "start_mode": "LAST",
+    "app_rules": "",
     "punctuation": "、。",
     "pair_brackets": "true",
     "emoji_shortcodes": "true",
@@ -77,6 +79,7 @@ COMMENTS = {
     "voice_sounds": "# 録音を始めた・終えたときに効果音を鳴らす",
     "voice_commands": "# 声のコマンド（送って・次へ・全部消して・止めて・取り消して）を受け取る",
     "continuous_idle_seconds": "# 聞き続けるモード（録音キーを短く押す）で、これだけ話さなければ終える秒数（30・60・120。0 なら終えない）",
+    "app_rules": "# アプリごとの打ち始め（設定の画面で変える）",
     "start_mode": "# 入力欄に入ったときのモード（LAST は前のまま、JAPANESE は日本語、ENGLISH は英字から始める）",
     "key_style": "# 入力中の Ctrl のキー（PC は Ctrl+U/I/O/P/T でひらがな・カタカナ・半角カナ・全角英数・半角英数、MAC は macOS と同じ Ctrl+J/K/L/; でひらがな・カタカナ・全角英字・半角英字。F6〜F10 はどちらでも使える）",
     "emoji_prefix": "# 絵文字の名前の入り口の文字（: ; / @ ! など、記号1文字）",
@@ -374,6 +377,25 @@ def combo_row(title, subtitle, key, choices, on_change=None):
     return row
 
 
+# アプリごとの打ち始め（SPEC 2-6）。保存の形は core の AppRules.kt と同じ（; 区切りの app=…&title=…&start=…。値は %XX）
+CLAUDE_CODE = "@claude-code"
+STARTS = ["ENGLISH", "JAPANESE", "NONE"]
+
+
+def parse_app_rules(text):
+    rules = []
+    for item in text.split(";"):
+        f = dict(pair.split("=", 1) for pair in item.strip().split("&") if "=" in pair)
+        app, title = unquote(f.get("app", "")), unquote(f.get("title", ""))
+        if f.get("start") in STARTS and (app or title):
+            rules.append((app, title, f["start"]))
+    return rules
+
+
+def format_app_rules(rules):
+    return ";".join(f"app={quote(a, safe='')}&title={quote(t, safe='')}&start={s}" for a, t, s in rules)
+
+
 class SettingsWindow(Adw.ApplicationWindow):
     PAGES = ["input", "voice", "dictionary", "snippets", "backup", "usage"]
 
@@ -481,6 +503,8 @@ class SettingsWindow(Adw.ApplicationWindow):
                         "key_style", [("PC", _("Same as Windows and Android")), ("MAC", _("Same as macOS"))]))
         page.add(g)
 
+        page.add(self.app_rules_group())
+
         g = group(_("Switching between Japanese and English"),
                   _("fcitx5 handles this. Switching to Kanade always starts in Japanese; type English with fcitx5's keyboard-us or similar"))
         if GLib.find_program_in_path("fcitx5-configtool"):
@@ -509,6 +533,96 @@ class SettingsWindow(Adw.ApplicationWindow):
     def rebuild(self):
         self.build(self.current)
         return False
+
+    def app_rules_group(self):
+        g = group(_("Starting mode by app"),
+                  _("Sets the mode only when you switch to the app (or when the window title starts or stops matching). Modes you change afterwards are kept. Window title conditions work on Hyprland only"))
+        rules = parse_app_rules(load_settings().get("app_rules", ""))
+        labels = [_("English"), _("Japanese"), _("Not set")]
+
+        def save(next_rules):
+            save_setting("app_rules", format_app_rules(next_rules))
+
+        def remove(index):
+            save([r for i, r in enumerate(parse_app_rules(load_settings()["app_rules"])) if i != index])
+            self.rebuild()
+
+        def changed(row, _p, index):
+            current = parse_app_rules(load_settings()["app_rules"])
+            current[index] = (current[index][0], current[index][1], STARTS[row.get_selected()])
+            save(current)
+
+        for index, (app, title, start) in enumerate(rules):
+            subtitle = "" if not title else _("Claude Code") if title == CLAUDE_CODE else _("Title contains “{text}”").format(text=title)
+            row = Adw.ComboRow(title=app or _("Any app"), subtitle=subtitle, use_markup=False)
+            row.set_model(Gtk.StringList.new(labels))
+            row.set_selected(STARTS.index(start))
+            row.connect("notify::selected", changed, index)
+            delete = Gtk.Button(icon_name="user-trash-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Delete"))
+            delete.add_css_class("flat")
+            delete.connect("clicked", lambda _b, i=index: remove(i))
+            row.add_suffix(delete)
+            g.add(row)
+        add = Adw.ButtonRow(title=_("Add an app…"), start_icon_name="list-add-symbolic")
+        add.connect("activated", lambda _r: self.add_app_rule())
+        g.add(add)
+        return g
+
+    def add_app_rule(self):
+        dialog = Adw.AlertDialog(heading=_("Add an app"))
+        fields = Adw.PreferencesGroup()
+        app = Adw.EntryRow(title=_("App"))
+        recent = sorted((a for a in read_text(os.path.join(CONFIG_DIR, "recent-apps.txt")).splitlines() if a.strip()), key=str.lower)
+        if recent:
+            menu = Gtk.MenuButton(icon_name="pan-down-symbolic", valign=Gtk.Align.CENTER)
+            menu.add_css_class("flat")
+            popover = Gtk.Popover()
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            for name in recent:
+                button = Gtk.Button(label=name)
+                button.add_css_class("flat")
+                button.connect("clicked", lambda _b, n=name: (app.set_text(n), popover.popdown()))
+                box.append(button)
+            popover.set_child(Gtk.ScrolledWindow(child=box, propagate_natural_width=True, propagate_natural_height=True, max_content_height=300))
+            menu.set_popover(popover)
+            app.add_suffix(menu)
+        kind = Adw.ComboRow(title=_("Window title"))
+        kind.set_model(Gtk.StringList.new([_("Not set"), _("Claude Code"), _("Contains text")]))
+        text = Adw.EntryRow(title=_("Text"), visible=False)
+        start = Adw.ComboRow(title=_("Start with"))
+        start.set_model(Gtk.StringList.new([_("English"), _("Japanese"), _("Not set")]))
+        for row in (app, kind, text, start):
+            fields.add(row)
+        dialog.set_extra_child(fields)
+        dialog.add_response("cancel", _("Cancel"))
+        dialog.add_response("add", _("Add"))
+        dialog.set_response_appearance("add", Adw.ResponseAppearance.SUGGESTED)
+        dialog.set_close_response("cancel")
+
+        def values():
+            title = {1: CLAUDE_CODE, 2: text.get_text().strip()}.get(kind.get_selected(), "")
+            return app.get_text().strip(), title
+
+        def validate(*_args):
+            text.set_visible(kind.get_selected() == 2)
+            name, title = values()
+            dialog.set_response_enabled("add", bool(name or title) and not (kind.get_selected() == 2 and not title))
+
+        app.connect("changed", validate)
+        text.connect("changed", validate)
+        kind.connect("notify::selected", validate)
+        validate()
+
+        def response(_d, r):
+            if r != "add":
+                return
+            name, title = values()
+            rules = [x for x in parse_app_rules(load_settings().get("app_rules", "")) if (x[0], x[1]) != (name, title)]
+            save_setting("app_rules", format_app_rules(rules + [(name, title, STARTS[start.get_selected()])]))
+            self.rebuild()
+
+        dialog.connect("response", response)
+        dialog.present(self)
 
     def confirm_clear_learning(self):
         dialog = Adw.AlertDialog(heading=_("Clear what Kanade has learned?"),

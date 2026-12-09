@@ -55,6 +55,10 @@ private:
     std::function<HRESULT(TfEditCookie)> fn_;
 };
 
+// ウィンドウのタイトルが変わったかを見るタイマー（アプリごとの打ち始め。SPEC 2-6）
+constexpr UINT_PTR kTitleTimer = 1;
+constexpr UINT kTitleIntervalMs = 500;
+
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     if (msg == WM_KANADE_PUSH) {
         if (auto* self = reinterpret_cast<TextService*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA))) self->OnPushMessage();
@@ -62,6 +66,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
     }
     if (msg == WM_KANADE_UI) {
         if (auto* self = reinterpret_cast<TextService*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA))) self->FlushUi();
+        return 0;
+    }
+    if (msg == WM_TIMER && wParam == kTitleTimer) {
+        if (auto* self = reinterpret_cast<TextService*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA))) self->OnTitleTimer();
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wParam, lParam);
@@ -121,6 +129,7 @@ STDMETHODIMP TextService::ActivateEx(ITfThreadMgr* threadMgr, TfClientId clientI
     RegisterClassExW(&wc);  // 2回目以降は失敗するが、登録済みなのでよい
     window_ = CreateWindowExW(0, MessageWindowClass(), L"", 0, 0, 0, 0, 0, HWND_MESSAGE, nullptr, g_module, nullptr);
     if (window_) SetWindowLongPtrW(window_, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
+    WatchTitle();
 
     ComPtr<ITfSource> source;
     if (SUCCEEDED(threadMgr_.As(&source))) {
@@ -227,6 +236,7 @@ bool TextService::Connect() {
     EngineClient::State state = engine_->EnsureConnected();
     if (state == EngineClient::State::NewlyConnected) {
         engine_->Send({"focus", "1"});
+        SendTitle(true, false);
         fieldSent_.clear();  // 次のキーで field を送る
     }
     if (state == EngineClient::State::Failed) MaybeLaunchEngine();
@@ -254,6 +264,8 @@ STDMETHODIMP TextService::OnSetFocus(ITfDocumentMgr* focus, ITfDocumentMgr*) {
     if (engine_ && engine_->connected()) {
         engine_->Send({"focus", focus ? "1" : "0"});
         if (focus) {
+            WatchTitle();
+            SendTitle(true, false);
             fieldSent_.clear();
             ComPtr<ITfContext> top;
             if (SUCCEEDED(focus->GetTop(&top)) && top) SendField(top.Get(), true);
@@ -263,8 +275,10 @@ STDMETHODIMP TextService::OnSetFocus(ITfDocumentMgr* focus, ITfDocumentMgr*) {
 }
 
 STDMETHODIMP TextService::OnSetThreadFocus() {
+    WatchTitle();
     if (Connect()) {
         engine_->Send({"focus", "1"});
+        SendTitle(true, false);
         fieldSent_.clear();
         ComPtr<ITfDocumentMgr> doc;
         ComPtr<ITfContext> top;
@@ -404,6 +418,36 @@ void TextService::DropPending(ITfContext* context) {
 // GUID_PROP_INPUTSCOPE（SDK の lib に実体が無いので自分で持つ）
 static const GUID kPropInputScope = {0x1713dd5a, 0x68e7, 0x4a5b, {0x9a, 0xf6, 0x59, 0x2a, 0x59, 0x5c, 0x77, 0x8d}};
 
+void TextService::WatchTitle() {
+    if (window_) SetTimer(window_, kTitleTimer, kTitleIntervalMs, nullptr);
+}
+
+void TextService::OnTitleTimer() {
+    // フォーカスの無いスレッドは起こし続けない（次にフォーカスを得たら WatchTitle で始め直す）
+    BOOL focused = FALSE;
+    if (!threadMgr_ || FAILED(threadMgr_->IsThreadFocus(&focused)) || !focused) {
+        if (window_) KillTimer(window_, kTitleTimer);
+        return;
+    }
+    SendTitle(false, false);
+}
+
+void TextService::SendTitle(bool force, bool late) {
+    if (!threadMgr_ || !engine_ || !engine_->connected()) return;
+    // フォーカスの無いスレッドからは、ほかのアプリのタイトルを送ってしまうので送らない
+    BOOL focused = FALSE;
+    if (!force && (FAILED(threadMgr_->IsThreadFocus(&focused)) || !focused)) return;
+    wchar_t text[256] = {};
+    // WM_GETTEXT を送らないので、相手の窓が忙しくても待たされない
+    HWND foreground = GetForegroundWindow();
+    int n = foreground ? InternalGetWindowText(GetAncestor(foreground, GA_ROOT), text, ARRAYSIZE(text)) : 0;
+    std::string title = ToUtf8(std::wstring(text, n));
+    if (!force && title == titleSent_) return;
+    titleSent_ = title;
+    if (late) engine_->Send({"title", title, "late"});
+    else engine_->Send({"title", title});
+}
+
 void TextService::SendField(ITfContext* context, bool force) {
     if (!context || !engine_ || !engine_->connected()) return;
     ULONGLONG now = GetTickCount64();
@@ -485,7 +529,11 @@ void TextService::SendField(ITfContext* context, bool force) {
 
 BOOL TextService::TestKey(ITfContext* context, WPARAM wParam, LPARAM lParam, bool down) {
     // 入力欄の種類が途中で変わったか（パスワード欄に入ったなど）、1 秒に 1 回だけ見る
-    if (down) SendField(context, false);
+    if (down) {
+        // タイマーより先にキーが来たら、タイトルの変化はここで知らせる
+        SendTitle(false, true);
+        SendField(context, false);
+    }
     KeyId id = MakeKeyId(wParam, lParam, down);
     // 同じキーをもう一度聞かれた（OnKeyDown の前に2回）ときは、取っておいた答えを返す
     if (pending_.valid && pending_.id == id) return TRUE;

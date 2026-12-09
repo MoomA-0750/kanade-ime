@@ -19,6 +19,7 @@ pub const KEY_EMOJI_PREFIX: &str = "emoji_prefix";
 pub const KEY_EMOJI_TWICE: &str = "emoji_prefix_twice";
 pub const KEY_ZENZ_MODE: &str = "zenz_mode";
 pub const KEY_START_MODE: &str = "start_mode";
+pub const KEY_APP_RULES: &str = "app_rules";
 pub const KEY_MAC_SWITCH_KEYS: &str = "mac_switch_keys";
 pub const KEY_REMOTE_APPS: &str = "remote_apps";
 pub const KEY_SPOKEN_PUNCT: &str = "spoken_punctuation";
@@ -114,6 +115,8 @@ pub struct DesktopSettings {
     pub emoji_prefix_twice: bool,
     pub zenz_mode: String,
     pub start_mode: String,
+    /// アプリごとの打ち始め（SPEC 2-6。Rust のエンジンはまだ使わず、読み書きだけする）
+    pub app_rules: String,
     pub mac_switch_keys: String,
     pub remote_apps: String,
     /// 重複なし。保存は並びのまま、比べるときも並びを見る（Kotlin の `Set` は並びを見ない。読み込みの順は設定のファイルの順）
@@ -148,6 +151,7 @@ impl Default for DesktopSettings {
             emoji_prefix_twice: false,
             zenz_mode: "CORRECT".into(),
             start_mode: "LAST".into(),
+            app_rules: String::new(),
             mac_switch_keys: "KANADE".into(),
             remote_apps: String::new(),
             toggles: WinToggle::ALL.to_vec(),
@@ -226,6 +230,7 @@ impl DesktopSettings {
             emoji_prefix_twice: boolean(KEY_EMOJI_TWICE, d.emoji_prefix_twice),
             zenz_mode: upper_in(KEY_ZENZ_MODE, &ZENZ_MODES, &d.zenz_mode),
             start_mode: upper_in(KEY_START_MODE, &START_MODES, &d.start_mode),
+            app_rules: get(KEY_APP_RULES).map_or(d.app_rules, str::to_string),
             remote_apps: get(KEY_REMOTE_APPS).map_or(d.remote_apps, str::to_string),
             mac_switch_keys: upper_in(KEY_MAC_SWITCH_KEYS, &MAC_SWITCH_KEYS, &d.mac_switch_keys),
             toggles: match p.get(KEY_TRIGGERS) {
@@ -278,6 +283,8 @@ impl DesktopSettings {
         line("# zenz の使い方（CORRECT は1位を確かめて直す・軽い、RERANK は候補を全部並べ替える・打つたびに重い）".into());
         line(format!("{KEY_ZENZ_MODE}={}", s.zenz_mode));
         line(format!("{KEY_START_MODE}={}", s.start_mode));
+        line("# アプリごとの打ち始め（設定の画面で変える）".into());
+        line(format!("{KEY_APP_RULES}={}", s.app_rules));
         line(format!("{KEY_MAC_SWITCH_KEYS}={}", s.mac_switch_keys));
         line(format!("{KEY_REMOTE_APPS}={}", s.remote_apps));
         line("# 日本語のオン/オフに使うキー（RIGHT_ALT_TAP・CTRL_SPACE・F13 をカンマ区切りで。変換/無変換・半角/全角はいつでも使える）".into());
