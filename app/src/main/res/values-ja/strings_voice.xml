@@ -31,7 +31,7 @@
 
     <!-- モデル -->
     <string name="voice_models_section_title">モデル</string>
-    <string name="voice_models_section_description">入力欄に入る文字を作るモデルを「適用」で選びます。話している途中の文字は、いつも ReazonSpeech で出します。</string>
+    <string name="voice_models_section_description">入力欄に入る文字を作るモデルを「適用」で選びます。話している途中の文字を出すモデルは、下の「話しながら文字を出す」のとおりです。</string>
     <string name="voice_models_fallback_note">適用したモデルがダウンロードされていないので、%1$s を使っています。</string>
     <string name="voice_models_none_note">モデルがまだありません。どれかをダウンロードしてください。</string>
     <string name="voice_model_in_use">使用中</string>

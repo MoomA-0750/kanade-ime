@@ -31,7 +31,7 @@
 
     <!-- Models -->
     <string name="voice_models_section_title">Models</string>
-    <string name="voice_models_section_description">Tap \"Apply\" to choose the model that produces the text inserted into the input field. Text shown while you speak always comes from ReazonSpeech.</string>
+    <string name="voice_models_section_description">Tap \"Apply\" to choose the model that produces the text inserted into the input field. See \"Show text while speaking\" below for the model that produces text while you speak.</string>
     <string name="voice_models_fallback_note">The applied model isn\'t downloaded, so %1$s is being used.</string>
     <string name="voice_models_none_note">No models yet. Download one to get started.</string>
     <string name="voice_model_in_use">In use</string>
