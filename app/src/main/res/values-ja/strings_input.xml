@@ -150,6 +150,6 @@
     <string name="input_reset_to_default_message">今の中身を消して、既定の表に戻します。</string>
     <string name="input_reset">リセット</string>
     <string name="input_app_start_title">アプリごとの打ち始め</string>
-    <string name="input_app_start_description">アプリに切り替えたときだけ、日本語か英字にします。そのあと手動で切り替えたモードはそのままです。一覧に無いアプリは「入力欄に入ったときのモード」に従います。Android のキーボードはウィンドウのタイトルを読めないため、ターミナルアプリの中の Claude Code は区別できません。</string>
+    <string name="input_app_start_description">アプリに切り替えたときだけ、日本語か英字にします。画面キーボードと物理キーボードの両方に適用され、画面キーボードは必要に応じてその言語を使える配列に切り替わります。そのあと手動で切り替えたモードはそのままです。一覧に無いアプリは「入力欄に入ったときのモード」に従います。Android のキーボードはウィンドウのタイトルを読めないため、ターミナルアプリの中の Claude Code は区別できません。</string>
     <string name="input_app_start_unspecified">指定なし</string>
 </resources>

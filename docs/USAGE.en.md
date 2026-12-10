@@ -364,7 +364,7 @@ Under "Display language" in settings, you can show Kanade's screens in Japanese,
 
 ## Starting mode by app
 
-In Settings → Starting mode by app, choose English or Japanese for each app. The mode is set only when you switch to the app; modes you change afterwards are kept.
+In Settings → Starting mode by app, choose English or Japanese for each app. The mode is set only when you switch to the app; modes you change afterwards are kept. On Android this also applies to the on-screen keyboard, which changes layout if the current one is not set to use that language.
 Android keyboards can't read window titles, so Claude Code inside a terminal app can't be told apart.
 
 ## Apps that can't show composing text

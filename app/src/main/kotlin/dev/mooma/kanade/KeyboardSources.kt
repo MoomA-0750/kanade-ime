@@ -45,8 +45,10 @@ object KeyboardSources {
     }
 
     /** 日本語（または英語）を使える最初の「配列×言語」。いまの配列で使えるならそれ */
-    fun forMode(settings: KanadeSettings, currentLayout: String, mode: String): KeyboardSource? {
-        if (mode in cycleModes(settings, currentLayout)) return KeyboardSource(currentLayout, mode)
-        return all(settings).firstOrNull { it.mode == mode }
-    }
+    fun forMode(settings: KanadeSettings, currentLayout: String, mode: String): KeyboardSource? =
+        pick(all(settings), currentLayout, mode)
+
+    /** [forMode] の中身（使える一覧 [sources] から選ぶ） */
+    fun pick(sources: List<KeyboardSource>, currentLayout: String, mode: String): KeyboardSource? =
+        KeyboardSource(currentLayout, mode).takeIf { it in sources } ?: sources.firstOrNull { it.mode == mode }
 }

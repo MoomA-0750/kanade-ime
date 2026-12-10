@@ -315,8 +315,10 @@ class KanadeInputMethodService : InputMethodService() {
     /** フリック配列のキーでしてもらうこと */
     private val flickActions = object : FlickKeyboardView.Actions {
         override fun text(s: String) = withSource(if (settings.softKeyboardLayout == "FLICK") "flick" else "soft") {
+            // パスワード欄ではかな漢字の処理を通さず、打った文字をそのまま入れる（物理キーボードと同じ。SPEC 1-4）
+            val direct = secureField && inline == null
             for (c in s) {
-                if (handle(KeyInput.Text(c))) continue
+                if (!direct && handle(KeyInput.Text(c))) continue
                 // 直接入力（英字・数字）では IME が使わないので、そのまま入れる（画面の中の欄に入れている間はそこへ）
                 inline?.type(c) ?: currentInputConnection?.commitText(c.toString(), 1)
             }
@@ -850,6 +852,8 @@ class KanadeInputMethodService : InputMethodService() {
     /** グライドの配列で文字のキーの上をなぞった。裏で読み取って、いちばん合う語を入れる */
     private fun onGlide(input: SoftKeyboardView.GlideInput) {
         val japanese = engine.japanese
+        // パスワード欄では読みを入力中にしない
+        if (japanese && secureField && inline == null) return
         val decoder = (if (japanese) glideJapanese else glideEnglish) ?: run {
             loadGlide()
             showIndicatorText(getString(R.string.ime_glide_preparing), 2000)
@@ -1321,7 +1325,16 @@ class KanadeInputMethodService : InputMethodService() {
         val mode = pendingAppStart ?: return
         if (engine.isComposing) return
         pendingAppStart = null
-        applySource(KeyboardSource(currentSource().layout, mode))
+        applyStartMode(mode)
+    }
+
+    /**
+     * 打ち始めの言語（JA・EN）にそろえる。いまの配列でその言語を使わない設定なら、使える配列へ移る
+     * （同じ配列のまま替えると、画面キーボードを出すときの [ensureModeAllowed] が元の言語に戻してしまう）
+     */
+    private fun applyStartMode(mode: String) {
+        val layout = settings.softKeyboardLayout
+        applySource(KeyboardSources.forMode(settings, layout, mode) ?: KeyboardSource(layout, mode))
     }
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
@@ -1336,7 +1349,7 @@ class KanadeInputMethodService : InputMethodService() {
                 "ENGLISH" -> "EN"
                 else -> null
             }
-            if (start != null) applySource(KeyboardSource(currentSource().layout, start))
+            if (start != null) applyStartMode(start)
         }
         ensureModeAllowed()
         hideEmojiPanel()
