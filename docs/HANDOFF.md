@@ -90,12 +90,12 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
 - 撮影: `claude-lab job build . --on tofu --wait 7200 --mem 7G --emulator --pull build/m3eshots -- '<:app:prepareKanadeAssets --rerun → :app:assembleDebug -Pkanade.abis=x86_64 → bash scripts/m3e-shots.sh [settings|keyboard|transitions]>'`（「エミュレーターが見えない」はもう一度）
 - appshelf への配布は夜間モードの間は積むだけ（朝の確認一覧）。昼に引き継いだら、試験が通れば確認なしで載せて戻し方を記録する
 
-## REQ-263（音声入力で未確定の文字が消える。2026-12-11 01 時台、作業中）
-- 本人は Windows の visor 経由で使っていた。原因と直しは `docs/decisions.md` の 12-11、仕様は SPEC 8-19
-- 直しと試験は作業ツリーにあり未 commit（desktop/・rust/・SPEC.md・decisions・`KanadeInputMethodService.kt` の音声の部分）。Rust の試験は通過。Kotlin の試験と共通試験の記録の作り直しは claude-lab の job（`build/req263-job.sh`、結果は `build/req263/`）の VM の空き待ち
-- 残り: 記録を `testdata/golden` へ戻す（`tar xzf build/req263/golden.tgz`）→ `cargo run -p kanade-tool -- golden check` → commit → Windows の版を `dist/Kanade-windows-x64.zip` の `Kanade/lib/` 差し替えで appshelf へ → `relay.py done REQ-263`。Android は REQ-153 の次の版に含まれる
-- to-fu に入っている Kanade は 11/18 の版。直りを確かめるには本人が新しい版を入れる必要がある（本人は VR 中のことがあるので勝手に入れない）
-- REQ-268（取りまとめ役: Rust への反映と見本の録り直しの記録）は済み（docs/RUST-PHASE3B.md の先頭）。Rust のコードは REQ-263 と一緒に commit する
+## REQ-263（音声入力で未確定の文字が消える。2026-12-11 済み）
+- 本人は Windows の visor 経由で使っていた。原因と直しは `docs/decisions.md` の 12-11、仕様は SPEC 8-19。commit b7e0ae1（Kotlin・Rust・共通の見本の録り直し）
+- 確かめた: Kotlin の試験 308 件すべて通過（`:core` `:desktop` `:app`）、Rust の `golden check` は engine 320・host 294 すべて一致。配布物の jar で手元のエンジンを起動し、つなぎ 2 本（アプリ役・visor 役）で、直る前は打った文字が未確定のまま残り、直した後は録音の開始で確定することを確認。**Windows の実機と VR では見ていない**
+- appshelf: Windows 202612110155（202612101423 の zip の `lib/` を差し替え）。戻すとき: `appshelf remove -app kanade -os windows -id 20261211-015515-x86_64`。前の zip は `.trash/req263/`
+- Android の直し（取り消し・失敗で打った文字が消える道）は、次の Android の版（REQ-153 の 0.4.2）に含まれる。macOS・Linux はつなぎが 1 本でこの症状は出ないので、版は出していない
+- to-fu には本人が入れる（入っているのは 11/18 の版）。visor の貼り付けの版は 12-11 01:27 に to-fu へ入った（visor の担当より）
 - この作業で to-fu の `%LOCALAPPDATA%\visor\companion.1.log` を誤って消した（PowerShell の `rd` は `Remove-Item` の別名。戻せない）
 
 ## REQ-269（Rust コアへの移行の続き。2026-12-11 未明に再開）
@@ -110,3 +110,6 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
   - 移植待ち（docs/REWRITE-PLAN.md 付録）の 1 を消した。残りは 2〜4
 - 次（フェーズ 3。REQ-276 として 12-11 に次のセッションを立てた）: PC の再変換の host（key の 8 欄目の選んでいる文字で始める・Ctrl+Shift+R・始められないときは日本語オンにせずアプリへ渡す。Kotlin の ded573a・ace5071・ce8375d、EngineHostTest の再変換の試験を写す）、アプリごとの打ち始め（`AppRules`。efc4f6f・6d22841、AppRulesTest・EngineHostTest の打ち始めの試験）、REQ-263 の見本（REQ-263 が commit して host-voice を録り直したら全件一致を確かめる。まだなら待つ）。エンジン側の `reconvert`・`can_reconvert` は今回できたので、host から呼ぶだけ
 - 関門B の基準のうち「cramgent で本人が使って困らない」は、本人が今 cramgent をほぼ使っていないので、使う機械（Windows・Mac）に置き換えるかを本人に聞く（フェーズ 5 で確認一覧へ）
+
+## REQ-277（取りまとめ役: Android 0.4.2 を appshelf へ。2026-12-11 02 時台）
+- 02:00 の時点で appshelf の最新は 0.4.1。0.4.2（versionCode 12）は REQ-153 の担当の受け持ちなので、どちらが組むかを問い合わせ中。REQ-263 の Android の直しは HEAD（b7e0ae1）にある。載ったら `relay.py done REQ-277`
