@@ -532,6 +532,13 @@ fn run_scene_with(file: &str, j: &Value, idle_voice: bool) -> Outcome {
                 return differ("log", &s["log"], &got);
             }
         }
+        // 何も答えない偽の音声の場面: 音声以外の操作で録音や効果音が始まらない
+        if idle_voice {
+            let f = fake.lock().unwrap();
+            if !f.svc.is_empty() || !f.earcons.is_empty() {
+                return differ("音声の無い場面の svc・earcons", &json!([]), &json!([f.svc, f.earcons]));
+            }
+        }
         if has_voice {
             let (svc, earcons) = {
                 let f = fake.lock().unwrap();

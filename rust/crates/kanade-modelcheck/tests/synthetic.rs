@@ -46,7 +46,7 @@ fn gguf(tokens: &[&[u8]]) -> Vec<u8> {
         d.extend_from_slice(&0u32.to_le_bytes());
         d.extend_from_slice(&off.to_le_bytes());
     }
-    while d.len() % 32 != 0 {
+    while !d.len().is_multiple_of(32) {
         d.push(0);
     }
     d.extend(vec![0u8; 32 + 64]);

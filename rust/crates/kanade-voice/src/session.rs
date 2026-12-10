@@ -478,7 +478,7 @@ impl<C: Clone> VoiceSession<C> {
         let Some(hold) = self.holds.remove(&rec) else { return };
         h.indicate(None, 0);
         // 認識が終わった合図: 文字が入るなら上がる1音、入らなければ下がる2音
-        let empty = text.as_deref().map_or(true, str::is_empty);
+        let empty = text.as_deref().is_none_or(str::is_empty);
         h.earcon(if empty { Kind::DoneEmpty } else { Kind::DoneText });
         let (Some(text), Some(target)) = (text.filter(|t| !t.is_empty()), hold.target) else { return };
         // 認識しているあいだに打ち始めていたら、その文字を先に確定する

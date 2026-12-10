@@ -74,13 +74,16 @@ pub struct Models {
     log: Log,
     loaded: HashMap<bool, (VoiceFinal, Box<dyn FinalRecognizer>)>,
     sherpa: Option<Sherpa>,
+    /// 開けなかったモデルと、そのときのファイルの更新時刻。入れ替わるまで試さない
+    /// （壊れたモデルを選んでいると、認識のたびに既定のモデルを放して読み直すことになる）
+    failed: HashMap<&'static str, Option<std::time::SystemTime>>,
     /// 記録に出す、最後に読んだモデル
     pub last_model: Option<VoiceFinal>,
 }
 
 impl Models {
     pub fn new(places: ModelPlaces, log: Log) -> Models {
-        Models { places, log, loaded: HashMap::new(), sherpa: None, last_model: None }
+        Models { places, log, loaded: HashMap::new(), sherpa: None, failed: HashMap::new(), last_model: None }
     }
 
     /// 確定の文を作るモデルを読む（Kotlin の `DesktopVoice.model`）。選んだものが入っていなければ既定のもの、それもなければ `None`。
@@ -95,6 +98,10 @@ impl Models {
                 continue;
             }
             tried = Some(wanted);
+            let stamp = std::fs::metadata(data.join(wanted.path)).and_then(|m| m.modified()).ok();
+            if self.failed.get(wanted.id) == Some(&stamp) {
+                continue;
+            }
             if self.loaded.get(&english).is_some_and(|(m, _)| *m == wanted) {
                 return self.loaded.get_mut(&english).map(|(_, r)| &mut **r as &mut dyn FinalRecognizer);
             }
@@ -106,6 +113,7 @@ impl Models {
                 Ok(r) => r,
                 Err(e) => {
                     (self.log)(&format!("{} を読めない: {e}", wanted.id));
+                    self.failed.insert(wanted.id, stamp);
                     continue;
                 }
             };

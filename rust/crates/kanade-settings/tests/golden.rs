@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 /// OS ごとの既定は settings.rs の単体試験が確かめる
 fn linux_defaults() {
     kanade_settings::settings::override_default_voice_final(Some("parakeet"));
+    kanade_settings::settings::override_default_key_style(Some(kanade_host::winkey::KeyStyle::Pc));
 }
 
 fn dir() -> PathBuf {

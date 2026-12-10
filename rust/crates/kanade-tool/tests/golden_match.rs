@@ -35,8 +35,11 @@ fn engine_layer_matches_kotlin() {
         "一致しない場面がある:\n{}",
         diffs.join("\n")
     );
-    // host の層（seeds 26・fuzz 100・host-special 31・host-afuzz 50）
-    assert!(host_scenes >= 207, "host の層の場面が少ない: {host_scenes}");
+    // host の層（seeds 26・fuzz 100・host-special 32・host-afuzz 50・host-voice 86・host-front 13）
+    assert!(host_scenes >= 307, "host の層の場面が少ない: {host_scenes}");
     assert_eq!(host_matched, host_scenes, "host の層に一致しない場面がある:\n{}", diffs.join("\n"));
     assert_eq!(unsupported, 0, "未対応の場面がある");
+    // 入力の記録の JSON はバイトで比べる
+    let (lines, log_diffs) = log_json_check(&root).unwrap();
+    assert!(lines >= 583 && log_diffs.is_empty(), "log-json.txt: {lines} 行\n{}", log_diffs.join("\n"));
 }

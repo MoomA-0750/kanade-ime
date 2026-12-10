@@ -130,7 +130,7 @@ mod tests {
     fn left_is_cut_in_utf16_units() {
         // 絵文字が 40 単位の境をまたぐと、後半の片割れが残る（UTF-8 にするときに ? になる）
         let mut left = u16s("あ😀");
-        left.extend(std::iter::repeat(0x3044).take(37));
+        left.extend(std::iter::repeat_n(0x3044, 37));
         left.extend(u16s("😀"));
         assert_eq!(left.len(), 42);
         let p = prompt(&left, &u16s("あ"), &[], &[]);
@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn profile_is_trimmed_and_cut() {
         assert!(profile_part(&u16s(" \u{3000} ")).is_empty());
-        let long: U16String = std::iter::repeat(0x3042).take(30).collect();
+        let long: U16String = std::iter::repeat_n(0x3042, 30).collect();
         assert_eq!(profile_part(&long).len(), 1 + MAX_PROFILE);
     }
 

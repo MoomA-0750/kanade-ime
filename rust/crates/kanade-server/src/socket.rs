@@ -25,7 +25,8 @@ const QUEUE: usize = 4096;
 
 /// そのソケットで、ほかのエンジンが待っているか
 pub fn is_alive(path: &Path) -> bool {
-    path.exists() && UnixStream::connect(path).is_ok()
+    // `exists()` で先に分けない: Windows の AF_UNIX のソケットはリパースポイントで、std の metadata が失敗しうる
+    UnixStream::connect(path).is_ok()
 }
 
 /// 既定のソケットの場所。Windows は `%USERPROFILE%\.kanade\engine.sock`、macOS は `~/Library/Application Support/Kanade/engine.sock`、
@@ -199,11 +200,20 @@ impl SocketServer {
             #[cfg(not(unix))]
             std::fs::create_dir_all(dir)?;
         }
-        if path.exists() {
-            if is_alive(path) {
-                return Ok(None);
-            }
-            std::fs::remove_file(path)?;
+        // 同時に起きた 2 つが、相手の生きたソケットを消して置き換えないよう、確かめ・削除・bind を錠の中で行う。
+        // 錠を作れない場所では錠なしで続ける
+        let mut lock_name = path.as_os_str().to_owned();
+        lock_name.push(".lock");
+        let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(lock_name).ok();
+        if let Some(Err(e)) = lock.as_ref().map(std::fs::File::lock) {
+            (self.log)(&format!("ソケットの錠を取れない: {e}"));
+        }
+        if is_alive(path) {
+            return Ok(None);
+        }
+        match std::fs::remove_file(path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => return Err(e),
+            _ => {}
         }
         let listener = UnixListener::bind(path)?;
         #[cfg(unix)]

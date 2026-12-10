@@ -358,6 +358,11 @@ impl DictSource {
         std::mem::take(&mut self.learned().changed)
     }
 
+    /// 保存に失敗したときに、印を立て直す（次の保存でやり直す）
+    pub fn mark_learning_changed(&self) {
+        self.learned().changed = true;
+    }
+
     /// 学習の保存の形（学習しないなら None）
     pub fn learning_text(&self) -> Option<String> {
         self.learned().history.as_ref().map(|h| h.write())

@@ -157,7 +157,7 @@ pub fn ggml_type(t: u32) -> Option<(u64, u64)> {
 fn tensor_bytes(ty: u32, dims: &[u64]) -> Result<u64> {
     let (blk, size) = ggml_type(ty).ok_or_else(|| format!("知らない型 {ty}"))?;
     let first = *dims.first().unwrap_or(&1);
-    if first % blk != 0 {
+    if !first.is_multiple_of(blk) {
         return Err(format!("寸法 {first} が型 {ty} のブロック {blk} で割り切れない"));
     }
     let mut n = (first / blk) as u128 * size as u128;
@@ -256,7 +256,7 @@ fn gguf(s: &mut Src) -> Result<()> {
     }
     let room = s.len - data;
     for (name, offset, bytes) in infos {
-        if offset % alignment != 0 || offset.checked_add(bytes).map_or(true, |end| end > room) {
+        if offset % alignment != 0 || offset.checked_add(bytes).is_none_or(|end| end > room) {
             return Err(format!("テンソル {} がファイルに収まらない（途中で切れている）", String::from_utf8_lossy(&name)));
         }
     }

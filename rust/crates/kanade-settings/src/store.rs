@@ -49,7 +49,18 @@ pub fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {
     tmp.push(format!(".tmp{}-{}", std::process::id(), SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     let tmp = PathBuf::from(tmp);
     fs::write(&tmp, text)?;
-    fs::rename(&tmp, file).inspect_err(|_| {
+    // Windows は、ウイルス対策などが相手を開いている一瞬だけ置き換えが断られるので、少し待ってやり直す
+    let mut done = fs::rename(&tmp, file);
+    for _ in 0..5 {
+        match &done {
+            Err(e) if cfg!(windows) && e.kind() == std::io::ErrorKind::PermissionDenied => {
+                std::thread::sleep(std::time::Duration::from_millis(20));
+                done = fs::rename(&tmp, file);
+            }
+            _ => break,
+        }
+    }
+    done.inspect_err(|_| {
         let _ = fs::remove_file(&tmp);
     })
 }

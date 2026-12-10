@@ -123,7 +123,8 @@ pub struct ModelGuard {
     record: PathBuf,
     log: Log,
     timeout: Duration,
-    lock: Mutex<()>,
+    /// この起動の間だけ使わないもの（時間切れ。録音のたびに最長 180 秒の試し読みを繰り返さない）
+    lock: Mutex<BTreeMap<String, String>>,
 }
 
 /// 覚えた結果（通ったか・理由）
@@ -132,7 +133,7 @@ type Book = BTreeMap<String, (bool, String)>;
 impl ModelGuard {
     /// `exe` は子として起こす `kanade-engine`（`None` なら形の検査だけ）。結果は `cache/model-check.tsv` に覚える
     pub fn new(exe: Option<PathBuf>, cache: &Path, log: Log) -> ModelGuard {
-        ModelGuard { exe, record: cache.join("model-check.tsv"), log, timeout: Duration::from_secs(180), lock: Mutex::new(()) }
+        ModelGuard { exe, record: cache.join("model-check.tsv"), log, timeout: Duration::from_secs(180), lock: Mutex::default() }
     }
 
     pub fn with_timeout(mut self, t: Duration) -> ModelGuard {
@@ -142,8 +143,11 @@ impl ModelGuard {
 
     /// 開いてよいか。形の検査→（覚えていなければ）子での試し読み。通らなければ理由を返す
     pub fn check(&self, job: &ModelJob) -> Result<(), String> {
-        let _g = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut skipped = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let key = job.key();
+        if let Some(why) = key.as_ref().and_then(|k| skipped.get(k)) {
+            return Err(why.clone());
+        }
         if let (Some(k), Some(_)) = (&key, &self.exe) {
             if let Some((ok, why)) = self.read().get(k) {
                 return if *ok { Ok(()) } else { Err(format!("前に確かめて通らなかった: {why}")) };
@@ -158,6 +162,11 @@ impl ModelGuard {
             }),
             None => Ok(()),
         });
+        if let (Some(k), Err(why), false) = (&key, &result, remember) {
+            if why.contains("終わらない") {
+                skipped.insert(k.clone(), why.clone());
+            }
+        }
         if let (Some(k), Some(_), true) = (key, &self.exe, remember) {
             let mut book = self.read();
             book.insert(k, (result.is_ok(), result.clone().err().unwrap_or_default()));
@@ -197,16 +206,21 @@ impl ModelGuard {
     /// Err は（理由, 覚えてよいか）
     fn probe(&self, exe: &Path, job: &ModelJob) -> Result<(), (String, bool)> {
         let started = Instant::now();
+        // 子のメモリの上限。Linux は rlimit、Windows は Job object、macOS は親が見張る
+        let limit = (2u64 << 30).saturating_add(job.model_bytes().saturating_mul(4));
         let mut cmd = Command::new(exe);
         cmd.arg("probe").args(job.args()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-        #[cfg(unix)]
+        // macOS は RLIMIT_AS を下げられない（setrlimit が EINVAL。付けると子が起こせない）
+        #[cfg(all(unix, not(target_os = "macos")))]
         {
             use std::os::unix::process::CommandExt;
             // 壊れた寸法で巨大な確保をしても PC 全体を巻き込まないよう、子の仮想メモリに上限を付ける
-            let limit = (2u64 << 30).saturating_add(job.model_bytes().saturating_mul(4));
             // SAFETY: fork の後・exec の前に setrlimit を呼ぶだけ（async-signal-safe）
             unsafe {
                 cmd.pre_exec(move || {
+                    // 親が先に終わったら子も終える
+                    #[cfg(target_os = "linux")]
+                    libc::prctl(libc::PR_SET_PDEATHSIG, libc::SIGKILL);
                     let r = libc::rlimit { rlim_cur: limit as libc::rlim_t, rlim_max: limit as libc::rlim_t };
                     if libc::setrlimit(libc::RLIMIT_AS, &r) != 0 {
                         return Err(std::io::Error::last_os_error());
@@ -224,7 +238,7 @@ impl ModelGuard {
         let mut child = cmd.spawn().map_err(|e| (format!("試し読みの子を起こせない: {e}"), false))?;
         // Windows: 子を、メモリの上限つきの Job object に入れる（起こした直後に入れるので、入る前のわずかな間は上限が無い）
         #[cfg(windows)]
-        let _job = windows_job::limit(&child, (2u64 << 30).saturating_add(job.model_bytes().saturating_mul(4)));
+        let _job = windows_job::limit(&child, limit);
         let tail = |r: Option<Box<dyn Read + Send>>| {
             std::thread::spawn(move || {
                 let mut buf = Vec::new();
@@ -245,10 +259,17 @@ impl ModelGuard {
         };
         let out = tail(child.stdout.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
         let err = tail(child.stderr.take().map(|r| Box::new(r) as Box<dyn Read + Send>));
+        let mut over = false;
         let status = loop {
             match child.try_wait() {
                 Ok(Some(s)) => break Some(s),
                 Ok(None) if started.elapsed() >= self.timeout => {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    break None;
+                }
+                Ok(None) if over_limit(child.id(), limit) => {
+                    over = true;
                     let _ = child.kill();
                     let _ = child.wait();
                     break None;
@@ -262,15 +283,45 @@ impl ModelGuard {
         let last = |s: &str| s.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").chars().take(300).collect::<String>();
         let ms = started.elapsed().as_millis();
         let result = match status {
+            None if over => Err((format!("試し読みがメモリの上限（{} MB）を超えた", limit >> 20), true)),
             None => Err((format!("試し読みが {} 秒で終わらない", self.timeout.as_secs()), false)),
             Some(s) if s.success() && out.lines().any(|l| l == "probe ok") => Ok(()),
             Some(s) => {
                 let why = if out.contains("probe ng") { last(&out) } else { last(&err) };
-                Err((format!("試し読みで失敗（{}）: {why}", describe(s)), true))
+                Err((format!("試し読みで失敗（{}）: {why}", describe(s)), !killed(s)))
             }
         };
         (self.log)(&format!("{} の試し読み {ms}ms: {}", job.args()[0], result.as_ref().map_or_else(|e| e.0.as_str(), |()| "ok")));
         result
+    }
+}
+
+/// macOS: 子が実際に使っているメモリ（アクティビティモニタの「メモリ」）が上限を超えたか。ほかの OS は起こすときに上限を付けるので常に false
+#[cfg(target_os = "macos")]
+fn over_limit(pid: u32, limit: u64) -> bool {
+    // SAFETY: 全部 0 で正しい値になる素の構造体
+    let mut info: libc::rusage_info_v2 = unsafe { std::mem::zeroed() };
+    // SAFETY: RUSAGE_INFO_V2 の大きさの領域を渡す。失敗すれば中身は使わない
+    let r = unsafe { libc::proc_pid_rusage(pid as libc::c_int, libc::RUSAGE_INFO_V2, (&mut info as *mut libc::rusage_info_v2).cast()) };
+    r == 0 && info.ri_phys_footprint > limit
+}
+
+#[cfg(not(target_os = "macos"))]
+fn over_limit(_pid: u32, _limit: u64) -> bool {
+    false
+}
+
+/// SIGKILL で終わった（メモリ不足の始末など、モデルのせいとは限らないので覚えない）
+fn killed(s: std::process::ExitStatus) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::ExitStatusExt;
+        s.signal() == Some(libc::SIGKILL)
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = s;
+        false
     }
 }
 
