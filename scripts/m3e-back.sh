@@ -6,6 +6,8 @@ set -uo pipefail
 cd "$(dirname "$0")/.."
 . <(sed -n '/^P=/,/^settings_open()/{/^settings_open()/!p}' scripts/m3e-shots.sh)
 fail=0
+# 戻るでキーボードが閉じたときに出し直す
+reopen() { shown | grep -q shown && return; local xy; for t in 1 2 3; do xy=$(dump | grep 'class="android.widget.EditText"' | center); [ -n "$xy" ] && adb shell input tap $xy; sleep 3; shown | grep -q shown && return; done; }
 echo "navigation_mode=$(adb shell settings get secure navigation_mode)"
 shown() { adb shell dumpsys input_method | grep -q 'mInputShown=true' && echo shown || echo hidden; }
 check() { local got; got=$(shown); echo "$1: $got（期待 $2）"; [ "$got" = "$2" ] || fail=1; }
@@ -25,5 +27,5 @@ for how in key gesture; do
     sleep 2; check "$how ${panel%:*} 2回目" hidden
   done
 done
-adb logcat -d | grep -E 'KanadeBack|OnBackInvokedCallback is not enabled|OnBackInvokedDispatcher' | tail -40
+adb logcat -d | grep -E 'KanadeBack|OnBackInvoked|OnBackDispatcher|ImeBack|BackNavigation' | tail -80
 [ $fail = 0 ] && echo BACK-OK || echo BACK-NG
