@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-10 昼）
+# 引き継ぎ（今の状態、2026-12-10 午後）
 
 前の経過の日誌（各セッションの詳しい結果・仮決定）は git の `25946be` の `docs/HANDOFF.md` にある。
 
@@ -6,6 +6,10 @@
 Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人の依頼 REQ-31「アプリごとに打ち始め（英字／日本語）を選びたい。ターミナルは英字、その中の Claude Code は日本語」は作って配布した（12-09）。長い仕事は Rust への書き直し（`docs/REWRITE-PLAN.md`。まだ配布していない。配布しているエンジンは Kotlin の `desktop/`）。
 
 ## 今どこまでできたか
+- **REQ-141 の学習停止は済み**（8e4c92e）。PC の版でも、秘密の欄と学習しない欄（InPrivate など）で変換を学習しない。試験 304 件すべて通過、Rust の試験と golden も一致（未対応 24 場面は前から）
+  - appshelf: Windows 202612101423・macOS 2026.12.10.1425（公証済み）。戻すとき: `appshelf remove -app kanade -os windows -id 20261210-142450-x86_64`・`-os macos -id 20261210-142900-aarch64`。前の版のファイルは `.trash/req141/` にもある
+  - Windows は TSF・設定の画面が前の版から変わっていないので、202612091123 の zip の `lib/` だけを差し替えた（to-fu を使っていない）。確かめたのは、差し替えた jar と辞書で手元で変換できることまで。Windows・Mac の実機の InPrivate の欄では見ていない
+  - **Linux の配布物はまだ**（下の「残っていること」の 3）
 - **REQ-129（アプリごとの打ち始めを画面キーボードにも）は済み**（12-10、18a1002）。Android 0.4.1 build 11 を appshelf に載せた（戻すとき: `appshelf remove -app kanade -os android -id 20261210-110647-11-aarch64`）
   - 既定の設定なら 0.4.0 でも効いていた。効かないのは配列ごとの言語を絞っているときで、使える配列へ移るように直した。パスワード欄で画面キーボードがかな漢字の入力中になるのも直した（理由は decisions の 12-10）
   - claude-lab の Android 16 のエミュレーターで、指で打つ経路を確認: テンキー・グライド・フルキー、日本語と英字の規則、ホームや別のアプリから戻る、同じアプリの手動の切り替えを保つ、配列を絞った設定、設定の画面（日英）。試験 303 件すべて通過
@@ -28,10 +32,10 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
    - Rust のエンジンは `app_rules` を読み書きするだけ（切り替えは未対応）
    - 画面の小さい点（直していない）: Mac の追加の小窓の下の余白と、アプリもタイトルも未指定だと「追加」が押せない理由が出ない。Linux の「Kanade に切り替えると、いつも日本語から始まります」は新しい項目と食い違って読める
 2. Windows の小さい点（前回から）:
-   - デスクトップ版のエンジンは nolearn の欄（InPrivate など）でも変換の学習を止めない（SPEC 1-4 は Android だけ満たす）。`EngineHost.useField` で `learningPaused` を立てればよいはず
+   - 学習しない欄（`nolearn`）を知らせるのは Windows だけ。Linux・macOS は秘密の欄だけで学習が止まる
    - 再起動の直後に install.ps1 を走らせると、起動し直したエンジンが jvm.dll をつかんで失敗することがある（もう一度で通る）。jar の差し替え中にエンジンが起きると、壊れたまま動き続ける
    - デスクトップ（入力欄の無い所）で打つと、左上に小さい変換の窓が出る
-3. Linux の配布物（aarch64、cramgent で組む）: cramgent は本人がほぼ使っていないので起こすよう頼まない。起きていたら `scripts/linux.sh build cramgent` → `fetch` → appshelf
+3. **REQ-141 の残り: Linux の配布物**（aarch64、cramgent で組む）。2026-12-10 は cramgent が offline（最後に見えたのは 3 日前）。本人がほぼ使っていないので起こすよう頼まない。起きていたら: claude-lab の job で `:desktop:installDist -Pkanade.target=linux-aarch64` → `desktop/build/pkg/linux-aarch64/` へ写して `--pull` → `KANADE_ENGINE_DIR=… scripts/linux.sh build cramgent` → `fetch` → `appshelf publish -app kanade -os linux -arch aarch64` → `relay.py done REQ-141`。載せれば、アプリごとの打ち始め・再変換・学習停止がまとめて Linux に入る
 4. Rust: 3b の手順 6（本人の Mac の前での確かめ）→ 手順 7。再変換・typo の 24 場面は Rust 未対応
 5. DeX のキー表（`docs/DEX-KEYS.md`。CLAUDE.md の本人の指示。本人の DeX の操作が要る）、日英混在 P0（`docs/MIXED-INPUT.md`）
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
@@ -51,7 +55,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 - Mac の `~/kanade-build/dist` はほかのセッションと共有。組む前に他に組んでいないか確かめる
 - 自分のプロセスは PID で止める
 - `passwordless-sudo on` は使わない。壊れたモデルの再現実験は `ulimit -v` を付ける
-- 未 commit のまま: `.claude/`（手元の設定。commit しない）。`.cache/`・`dist/`・`.trash/` は git の外。裏で動かしている作業は無い
+- 未 commit のまま: `.claude/`（手元の設定。commit しない）と、REQ-153 の `app/`・`.m3e-ignore`（下の節。PC の版を組むときは混ざらない写しから。claude-lab は作業ツリーを丸ごと送る）。`.cache/`・`dist/`・`.trash/` は git の外。裏で動かしている作業は無い
 
 ## 試し方
 - Kotlin と Android: claude-lab の job。辞書の要る試験は VM で `:app:assembleDebug` → `scripts/rust-dict-prepare.sh /tmp/kd` → `KANADE_DICT_DIR=/tmp/kd ./gradlew :core:test :desktop:test :app:testDebugUnitTest`（`.cache/ui/lab-retry-long.sh build . --mem 6G … -- bash -lc '…'`）
@@ -67,3 +71,16 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 
 ## 資料
 SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめたこと）、docs/PLAN.md・STATUS.md、docs/WINDOWS-PROTOCOL.md、docs/REWRITE-PLAN.md・RUST-PHASE{1,2,3A,3B}*.md、docs/GOLDEN.md、docs/FCITX5-TEST.md、docs/ui-wording/、Vault の `Human/Projects/Kanade.md`
+
+## REQ-153（Android の M3E 監査。2026-12-10、使用量の上限で中断）
+- 済み: 監査の表 `docs/m3e-audit.md`（C1〜C34・V1〜V30・共通化の候補）、撮影の台本 `scripts/m3e-shots.sh`、検査 `scripts/check_m3e*.sh`
+- 直しは `app/` に**未 commit・未コンパイル**で入っている（`git status` の app/ と `.m3e-ignore`。新規は `ImeStyle.kt`、`res/values*-v31`・`-v34` の themes.xml）。REQ-141 の未 commit と混ぜない
+  - 直していない: C15・C19・V25。一部だけ: C11・C13・C27・V8・V24
+- 残り（順に）:
+  1. `claude-lab job build . --on tofu --wait 3600 --pull app/build/outputs/apk -- './gradlew -q :app:assembleDebug :app:testDebugUnitTest :app:lintDebug -Pkanade.abis=x86_64'`（Theme.kt の Typography・Button の shapes・SegmentedListItem の引数は API 未照合）
+  2. `scripts/m3e-shots.sh` で撮影と gfxinfo（keyboard の場面は押下・払い・パネル・戻る・候補の窓を足す）。直す前と比べるなら 950a3ad の clone で回す。screen-auditor に回す
+  3. SPEC.md と docs/decisions.md に動きの変化と仮決定を書く（下の要点）、`docs/m3e-audit.md` の「撮影と計測」「直したもの」を埋めて commit
+  4. 版を上げて appshelf、`relay.py done REQ-153`
+- 動きの変化（SPEC へ）: 一覧↔詳細は横の軸＋予測型戻る・一覧の位置を保つ／辞書などの1件削除は「元に戻す」、キー記録の消去とクリップの一括削除は確認／モデル取得・バックアップの結果は画面下の知らせ／パネルは戻るで1層ずつ閉じる／候補の窓は幅が広がるだけで上下を固定、選択は地の色／QWERTY と機能キーの払いは離す前に表示／「アニメーションを削除」で押下とフロートの投げを止める／明暗の切り替えで浮く窓を作り直す
+- 仮決定（decisions へ）: 角丸はキーと小窓 10・面 16・中央の欄 28・選択は錠剤形（`ImeStyle`）、選択色は `modOnce`、浮く窓は影の代わりに 1dp の線、主役でないボタンは tonal、候補の行 36dp と浮く窓のつまみは 48dp にしない、共有の受け口の追加中は回転で復元しない（二重追加の可能性）
+- 注意: `git worktree add` は auto mode の判定で拒否された（作っていない）
