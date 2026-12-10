@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-11 朝。REQ-269 フェーズ 4 まで）
+# 引き継ぎ（今の状態、2026-12-11 朝。REQ-269 フェーズ 5 の準備まで）
 
 前の経過の日誌（各セッションの詳しい結果・仮決定）は git の `25946be` の `docs/HANDOFF.md` にある。
 
@@ -35,7 +35,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
    - 再起動の直後に install.ps1 を走らせると、起動し直したエンジンが jvm.dll をつかんで失敗することがある（もう一度で通る）。jar の差し替え中にエンジンが起きると、壊れたまま動き続ける
    - デスクトップ（入力欄の無い所）で打つと、左上に小さい変換の窓が出る
 3. **REQ-141 の残り: Linux の配布物**（aarch64、cramgent で組む）。2026-12-10 は cramgent が offline（最後に見えたのは 3 日前）。本人がほぼ使っていないので起こすよう頼まない。起きていたら: claude-lab の job で `:desktop:installDist -Pkanade.target=linux-aarch64` → `desktop/build/pkg/linux-aarch64/` へ写して `--pull` → `KANADE_ENGINE_DIR=… scripts/linux.sh build cramgent` → `fetch` → `appshelf publish -app kanade -os linux -arch aarch64` → `relay.py done REQ-141`。載せれば、アプリごとの打ち始め・再変換・学習停止がまとめて Linux に入る
-4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節（フェーズ 4 まで済、次はフェーズ 5）。3b の手順 6（本人の Mac の前での確かめ）は確認一覧。**REQ-153・REQ-240** の残り（描画の比較）は下の節
+4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節（フェーズ 5 の準備まで済。残りは本人が Mac・Windows で使うことと切り替え）。3b の手順 6（本人の Mac の前での確かめ）は確認一覧。**REQ-153・REQ-240** の残り（描画の比較）は下の節
 5. DeX のキー表（`docs/DEX-KEYS.md`。CLAUDE.md の本人の指示。本人の DeX の操作が要る）、日英混在 P0（`docs/MIXED-INPUT.md`）
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
@@ -45,7 +45,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 3. 本人が試した結果（アプリごとの打ち始め・画面の直し。Android は 0.4.2）があれば聞く
 
 ## 本人の判断待ち（確認一覧）
-決めてもらうことは無い。試してもらうこと: アプリごとの打ち始め（2026-12-09 の項目と、画面キーボードの 12-10 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.2 でまとめて試せる。
+決めてもらうことは無い。試してもらうこと: Rust 版を Mac で使う（12-11 の項目）、アプリごとの打ち始め（2026-12-09 の項目と、画面キーボードの 12-10 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.2 でまとめて試せる。
 未 push の commit がある（Windows の直し dcf8eaf 以降すべて。push は本人の確認のあと。アプリごとの打ち始めは change-reviewer を 12-09 に通して指摘を直した。TSF の DLL は全アプリに読み込まれる）。
 
 ## 触ってはいけないもの・注意
@@ -56,6 +56,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 - Mac の `~/kanade-build/dist` はほかのセッションと共有。組む前に他に組んでいないか確かめる
 - 自分のプロセスは PID で止める
 - `passwordless-sudo on` は使わない。壊れたモデルの再現実験は `ulimit -v` を付ける
+- Rust 版を試す順は Mac → Windows（本人、12-11。decisions）
 - 未 commit のまま: `.claude/`（手元の設定。commit しない）。claude-lab は作業ツリーを丸ごと送る。`.cache/`・`dist/`・`.trash/` は git の外。裏で動かしている作業は無い
 
 ## 試し方
@@ -106,10 +107,15 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
   - **macOS で Rust 版が zenz と音声のモデルを一度も読めなかった**のを直した（`modelguard.rs`）。change-reviewer 2 本の指摘も直した
   - 結果: Linux で 234 件通過・clippy（`-D warnings`）無警告・golden engine 398/398・host 307/307。Mac は 232 件通過・失敗 1（`lm_replay_matches_kotlin`。持ち込んだ写しに llama.cpp の版の情報が無いため）。Windows は `cargo check --target x86_64-pc-windows-gnu` だけ
   - Mac の作業フォルダー `~/kanade-rust-bench` は消した。本人の Kanade と設定には触れていない
-- 次（フェーズ 5）: 配布の切り替えの準備と本人の判断。利用中の Kotlin の版はまだ替えない
-  - 起動の命令（`windows/installer/install.ps1`・`scripts/win.sh`・`mac/build.sh`・`linux/build.sh`）を Rust の実行ファイル向けにする: `-Dkanade.settings` → `KANADE_SETTINGS`、native は実行ファイルの隣の `../native`、sherpa-onnx の C API の共有ライブラリを同梱、`--features audio`
-  - Windows の実機（claude-lab の win VM か to-fu）で初めて動かす: 起動→終了→再起動、窓が出ない、試験
-  - 本人の判断: 関門B の「使って困らない」を試す機械（確認一覧にある）、Mac のマイクの許可の確かめ（確認一覧にある）
+- **フェーズ 5 の準備（済、REQ-308 → REQ-326、12-11 朝）**: 本人の使っている Kotlin 版は替えていない。`KANADE_FLAVOR=rust` を付けたときだけ Rust 版を組む（`scripts/mac.sh build <host>`・`scripts/linux.sh build <host>`・`scripts/win.sh package`）
+  - 配布物（git の外。どこにも載せていない）: worktree の `dist/Kanade-windows-x64-rust.zip`、`dist/rust/Kanade-mac-aarch64.{pkg,tar.gz,version}`（2026.12.11.0739、Developer ID で署名、**公証していない**）。Mac の `~/kanade-build-rust/dist/` にも展開した形がある
+  - Mac: 配布物のエンジンを入れずに `scripts/smoke-rust-engine.py` で確認（変換・zenz・2 つ目は起きない・強制終了の後の再起動・終了）。`cargo test --workspace --release --no-fail-fast` 234 件通過・失敗 1（`lm_replay_matches_kotlin`。写しに llama.cpp の版の情報が無い）
+  - Windows（claude-lab の win VM。組んだのは to-fu で、to-fu には入れていない）: install.ps1 で入る・ログオンでエンジンが起きる・コンソールの窓が出ない・メモ帳で変換・zenz を読む・強制終了のあと打つと起き直す・タスクバーのメニューと設定の画面（アプリごとの打ち始めの欄を含む）。画面の操作の詳細: 設定の画面は初回の表示に十数秒かかった
+  - Linux: 236 件通過・clippy（`-D warnings`、audio も）無警告・golden engine 398/398・host 307/307。**Linux の配布物は Rust 版も組んでいない**（cramgent が offline）
+  - 見えた点（未調査）: Windows で入れて再起動した直後の最初の打鍵で、頭の 3 文字（kyo）が英字のまま入った（2 回目からは起きない。Kotlin 版でも同じかは見ていない）／Mac の pkg を作る段で `write: Permission denied` が 4 行出る（出力はできる）
+  - 未確認: 音声（両 OS とも）、Mac の入力方式からの打鍵、Windows の外し（uninstall.ps1）
+- **次**: 本人が Mac の前にいるときに Rust 版を入れて使ってもらう（確認一覧）。次に Windows（to-fu）。使って困らなければ切り替え（REWRITE-PLAN の 4）。push の前に change-reviewer（6fbcaed 以降の台本とインストーラー）
+  - Mac に入れる（本人がいるときだけ）: 先に `ditto` で `~/Library/Input Methods/Kanade.app` と `~/Library/Application Support/Kanade` を退避 → `KANADE_FLAVOR=rust scripts/mac.sh install mac`。戻すとき: 退避した 2 つを戻し、`pkill -f 'bin/kanade-engine serve'; pkill -x Kanade`。入っているのは 11/18 の版なので、その後の機能もまとめて入る
 
 ## REQ-277（取りまとめ役: Android 0.4.2 を appshelf へ。2026-12-11 02 時台）
 - 済み: REQ-153 の担当が Android 0.4.2 build 12 を 05:04 に載せた（commit 7a455a0、REQ-263 の直しを含む）。戻すとき: `appshelf remove -app kanade -os android -id 20261211-050403-12-aarch64`
