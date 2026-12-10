@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-09 昼）
+# 引き継ぎ（今の状態、2026-12-10 昼）
 
 前の経過の日誌（各セッションの詳しい結果・仮決定）は git の `25946be` の `docs/HANDOFF.md` にある。
 
@@ -6,7 +6,11 @@
 Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人の依頼 REQ-31「アプリごとに打ち始め（英字／日本語）を選びたい。ターミナルは英字、その中の Claude Code は日本語」は作って配布した（12-09）。長い仕事は Rust への書き直し（`docs/REWRITE-PLAN.md`。まだ配布していない。配布しているエンジンは Kotlin の `desktop/`）。
 
 ## 今どこまでできたか
-- **appshelf に載せた**（12-09）: Android 0.4.0 build 10（efc4f6f）、Windows 202612091123・macOS 2026.12.09.1124（公証済み。どちらも 6d22841）。Linux は 2026.12.06.2347 のまま（この機能も再変換も無い）。GitHub の Release と Homebrew の tap には出さない（本人、12-08）
+- **REQ-129（アプリごとの打ち始めを画面キーボードにも）は済み**（12-10、18a1002）。Android 0.4.1 build 11 を appshelf に載せた（戻すとき: `appshelf remove -app kanade -os android -id 20261210-110647-11-aarch64`）
+  - 既定の設定なら 0.4.0 でも効いていた。効かないのは配列ごとの言語を絞っているときで、使える配列へ移るように直した。パスワード欄で画面キーボードがかな漢字の入力中になるのも直した（理由は decisions の 12-10）
+  - claude-lab の Android 16 のエミュレーターで、指で打つ経路を確認: テンキー・グライド・フルキー、日本語と英字の規則、ホームや別のアプリから戻る、同じアプリの手動の切り替えを保つ、配列を絞った設定、設定の画面（日英）。試験 303 件すべて通過
+  - 本人の端末の設定は見ていない。本人が見た「効かない」が上の原因かは未確認。直っていなければ、配列の設定と、どのアプリでどうなったかを聞く
+- **appshelf に載せた**（12-09）: Android 0.4.0 build 10（efc4f6f。今の最新は上の 0.4.1）、Windows 202612091123・macOS 2026.12.09.1124（公証済み。どちらも 6d22841）。Linux は 2026.12.06.2347 のまま（この機能も再変換も無い）。GitHub の Release と Homebrew の tap には出さない（本人、12-08）
   - 戻すとき: `appshelf remove -app kanade -os android -id 20261209-121830-10-aarch64`・`-os windows -id 20261209-115515-x86_64`・`-os macos -id 20261209-115517-aarch64`
 - **アプリごとの打ち始め**（SPEC 2-6、理由は decisions の 12-09）。確かめたこと:
   - Android 16 のエミュレーター: 日本語の規則・英字の規則・戻ったとき・同じアプリの中の手動の切り替えを保つ。設定の画面（日英）
@@ -33,10 +37,10 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
 ## 次のセッションが最初にやること
-本人が試した結果（アプリごとの打ち始め）を聞く。無ければ「残っていること」から。
+本人が試した結果（アプリごとの打ち始め。Android は 0.4.1）を聞く。無ければ「残っていること」から。
 
 ## 本人の判断待ち（確認一覧）
-決めてもらうことは無い。試してもらうこと: アプリごとの打ち始め（2026-12-09 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.0 でまとめて試せる。
+決めてもらうことは無い。試してもらうこと: アプリごとの打ち始め（2026-12-09 の項目と、画面キーボードの 12-10 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.1 でまとめて試せる。
 未 push の commit がある（Windows の直し dcf8eaf 以降すべて。push は本人の確認のあと。アプリごとの打ち始めは change-reviewer を 12-09 に通して指摘を直した。TSF の DLL は全アプリに読み込まれる）。
 
 ## 触ってはいけないもの・注意
@@ -53,6 +57,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 - Kotlin と Android: claude-lab の job。辞書の要る試験は VM で `:app:assembleDebug` → `scripts/rust-dict-prepare.sh /tmp/kd` → `KANADE_DICT_DIR=/tmp/kd ./gradlew :core:test :desktop:test :app:testDebugUnitTest`（`.cache/ui/lab-retry-long.sh build . --mem 6G … -- bash -lc '…'`）
 - 配布物のエンジン: VM で `:desktop:installDist -Pkanade.target=<osx-aarch64|win-x64|linux-x64>` を `desktop/build/pkg/<target>/` へ写して `--pull` し、`KANADE_ENGINE_DIR=desktop/build/pkg/<target>/kanade-engine` で `scripts/mac.sh build mac`・`scripts/win.sh package`。辞書は手元の `app/build/generated/kanadeAssets`
 - Mac の公証: `KANADE_NOTARY_PROFILE=kanade` を付ける
+- 画面キーボードは指で打つ経路で確かめる（`input keyevent` は物理キーの経路）。台本は `.cache/ui/req129-*.sh`（`soft_keyboard=ALWAYS` にして `input tap`）。`adb shell` は台本の標準入力を食うので、ファイルに置いて `</dev/null` で走らせる。パスワードの画面は撮ると黒い
 - claude-lab のエミュレーターで IME を試すとき: `am force-stop` のあとは `ime enable` と `ime set` をやり直し、`settings get secure default_input_method` が Kanade かを確かめてから打つ（外れると Gboard で打ったまま通ったように見える）
 - Windows の画面: `device-lease acquire clab-win` → `claude-lab win reset --start` → `windows/tools/clab-cu.py`（撮る・キー・クリック）。配布物は ssh（鍵 `~/.ssh/id_ed25519_clab`、`-F none`・`HostKeyAlias=clab-7600`・`UserKnownHostsFile=~/.config/claude-lab/known_hosts`、既定のシェルは cmd）で送って `install.ps1`、入力方式は `Set-WinDefaultInputMethodOverride` と再起動で Kanade にする。キーは `computer_press_key` で 1 つずつ（`computer_type` は IME を通らないおそれ。key_down は無い）。メモリの枠（10GiB）を job と分け合うので、使い終わったら `claude-lab win stop`
 - TSF の DLL だけ組み直すとき（to-fu が使えないとき）: win-vm の自分用のフォルダーへ `windows/tsf` を送り `build.cmd Release`・`build.cmd Release x86`
