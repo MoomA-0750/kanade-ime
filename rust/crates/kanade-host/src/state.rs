@@ -36,6 +36,14 @@ pub(crate) struct Env {
     pub listener: RwLock<Option<RequestListener>>,
 }
 
+/// 打っている途中に別のつなぎ（`taker`）へ移って、エンジンから捨てた文字。`owner` の欄には未確定のまま残っているかもしれない（SPEC 8-19）
+pub(crate) struct Orphan {
+    pub(crate) owner: Arc<dyn Client>,
+    pub(crate) taker: Arc<dyn Client>,
+    pub(crate) text: U16String,
+    pub(crate) at: i64,
+}
+
 /// host の錠の中の、音声以外の状態（エンジン・つなぎ・`active` など）。VoiceSession には `VoiceHost` 越しに渡す
 pub struct Core {
     engine: Engine,
@@ -43,6 +51,7 @@ pub struct Core {
     sink: Option<LogSink>,
     pub(crate) mapper: WinKeyMapper,
     pub(crate) active: Option<Arc<dyn Client>>,
+    pub(crate) orphan: Option<Orphan>,
     pub(crate) fields: HashMap<u32, LogField>,
     /// fcitx5・macOS のつなぎ（録音キーを教える相手。入った順）
     pub(crate) fcitx: Vec<Arc<dyn Client>>,
@@ -67,6 +76,7 @@ impl Core {
             sink: None,
             mapper: WinKeyMapper::new(),
             active: None,
+            orphan: None,
             fields: HashMap::new(),
             fcitx: Vec::new(),
             esc_taken: false,

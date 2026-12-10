@@ -13,6 +13,9 @@ use std::sync::Arc;
 /// 録音キー（Windows の DLL から F12 がキーとして届く。Android 版と同じ）
 pub const VOICE_KEY: i32 = 0x7B;
 
+/// 相手を取ってから録音を始めるまでがこれより長ければ、別の操作とみなして確定させない
+const ORPHAN_MS: i64 = 2_000;
+
 impl VoiceHost for Core {
     type Client = Arc<dyn Client>;
 
@@ -24,8 +27,24 @@ impl VoiceHost for Core {
         crate::host::activate(self, c);
     }
 
-    fn commit_all(&mut self) -> Vec<ImeCommand> {
-        Core::commit_all(self)
+    fn commit_typing(&mut self, target: &Self::Client) -> Vec<ImeCommand> {
+        if let Some(left) = self.orphan.take_if(|o| same(&o.taker, target)) {
+            if self.voice_now() - left.at <= ORPHAN_MS {
+                left.owner.send(reply(0, &[ImeCommand::Commit(left.text), ImeCommand::HideCandidates], false));
+            }
+        }
+        if !self.engine().is_composing() {
+            return Vec::new();
+        }
+        let owner = self.active.clone();
+        let commands = Core::commit_all(self);
+        match owner {
+            Some(o) if !same(&o, target) => {
+                o.send(reply(0, &commands, false));
+                Vec::new()
+            }
+            _ => commands,
+        }
     }
 
     fn is_composing(&self) -> bool {

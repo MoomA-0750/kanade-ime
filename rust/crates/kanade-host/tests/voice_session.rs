@@ -601,3 +601,21 @@ fn events_after_close_are_dropped() {
     }
     assert_eq!(d.text(), "");
 }
+
+/// SPEC 8-19: フォーカスを動かさず別のつなぎ（visor）が録音を始めても、打っていた欄の文字はそこに確定する
+#[test]
+fn voice_from_another_client_commits_the_typing_where_it_was() {
+    let t = T::new();
+    let app = t.dll(1, "windows");
+    let overlay = t.dll(2, "windows");
+    t.japanese(&app);
+    t.typ(&app, "ka");
+    assert_eq!(app.text(), "[か]");
+    t.send(&overlay, &["focus", "1"]);
+    t.key(&overlay, true, 0x7B, 0);
+    t.advance(1000);
+    t.key(&overlay, false, 0x7B, 0);
+    assert_eq!(overlay.text(), "長押しの文。");
+    assert_eq!(app.text(), "か");
+    assert_eq!(app.document(), "か");
+}

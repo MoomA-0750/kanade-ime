@@ -1482,6 +1482,7 @@ class KanadeInputMethodService : InputMethodService() {
         pendingVoice.clear()
         voiceSegments.clear()
         voiceInField = false
+        partialInField = false
         main.removeCallbacks(reconvertChipTick)
         engine.reset()
         // 入力の記録: 溜まっているものを書き、入力欄の種類は「分からない」に戻す
@@ -2106,6 +2107,21 @@ class KanadeInputMethodService : InputMethodService() {
             showBar { it.showPreview("🎤 $text") }
         } else {
             currentInputConnection?.setComposingText(text, 1)
+            partialInField = true
+        }
+    }
+
+    /** 入力欄の未確定文字列が、押している間の録音の途中の文字か */
+    private var partialInField = false
+
+    /** 押している間の録音の途中の文字を入力欄から消す。打っている途中なら、未確定文字列は打った文字なので触らない */
+    private fun clearPartialInField() {
+        if (!partialInField) return
+        partialInField = false
+        if (engine.isComposing) return
+        currentInputConnection?.let {
+            it.setComposingText("", 1)
+            it.finishComposingText()
         }
     }
 
@@ -2133,6 +2149,8 @@ class KanadeInputMethodService : InputMethodService() {
     private fun clearVoiceInField() {
         if (!voiceInField) return
         voiceInField = false
+        // 打ち始めていたら、未確定文字列はもう打った文字に置き換わっている（消すと打った文字が消える）
+        if (engine.isComposing) return
         currentInputConnection?.let {
             it.setComposingText("", 1)
             it.finishComposingText()
@@ -2179,6 +2197,7 @@ class KanadeInputMethodService : InputMethodService() {
 
     /** 音声の文を確定して入れる。[alternatives]（確定の文と整える前の文）が2つ以上なら候補の窓に出して選び直せるようにする */
     private fun commitVoice(text: String, alternatives: List<String> = emptyList()) {
+        partialInField = false
         currentInputConnection?.commitText(text, 1)
         engine.logVoice(voiceLogMode, voiceLogModel, text, voiceLogAudioMs)
         lastCommitAt = android.os.SystemClock.uptimeMillis()
@@ -2225,13 +2244,8 @@ class KanadeInputMethodService : InputMethodService() {
         if (settings.voiceSounds) earcons.play(VoiceEarcon.Kind.DONE_EMPTY)
         main.removeCallbacks(partialTick)
         if (partialStreaming) StreamingRecognizer.finishStream()
-        if (partialText != null || !previewInBar) {
-            currentInputConnection?.let {
-                it.setComposingText("", 1)
-                it.finishComposingText()
-            }
-        }
-        if (previewInBar) hideBar()
+        clearPartialInField()
+        if (previewInBar && !engine.isComposing) hideBar()
         partialText = null
         voiceStreaming = false
         showIndicatorText(getString(R.string.ime_voice_cancelled), 1200)
@@ -2369,14 +2383,9 @@ class KanadeInputMethodService : InputMethodService() {
             return false
         }
         /** 押している間の録音の、途中の文字（未確定文字列・帯）を片付ける */
-        fun clearPartial(typing: Boolean) {
-            if (!typing && (partialText != null || !previewInBar)) {
-                currentInputConnection?.let {
-                    it.setComposingText("", 1)
-                    it.finishComposingText()
-                }
-            }
-            if (previewInBar) hideBar()
+        fun clearPartial() {
+            clearPartialInField()
+            if (previewInBar && !engine.isComposing) hideBar()
             partialText = null
             voiceStreaming = false
         }
@@ -2403,9 +2412,8 @@ class KanadeInputMethodService : InputMethodService() {
                 }
                 if (settings.voiceSounds) earcons.play(if (final != null) VoiceEarcon.Kind.DONE_TEXT else VoiceEarcon.Kind.DONE_EMPTY)
                 // 認識しているあいだに打ち始めていたら、その文字を先に確定する（未確定を上書きしないため）
-                val typing = engine.isComposing
-                if (typing && final != null) apply(engine.commitAll())
-                clearPartial(typing)
+                if (engine.isComposing && final != null) apply(engine.commitAll())
+                clearPartial()
                 // 整える前の文字（話している途中に出していた文）も候補に出し、選び直せるようにする
                 if (final != null) commitVoice(final, listOfNotNull(final, partialAtStart))
             }
@@ -2425,9 +2433,8 @@ class KanadeInputMethodService : InputMethodService() {
                     voiceLogModel = model.id
                     log("voice: ${model.id} ${(System.nanoTime() - started) / 1_000_000}ms $parts")
                     if (settings.voiceSounds) earcons.play(if (parts.any { it is String && spoken(it).isNotEmpty() }) VoiceEarcon.Kind.DONE_TEXT else VoiceEarcon.Kind.DONE_EMPTY)
-                    val typing = engine.isComposing
-                    if (typing) apply(engine.commitAll())
-                    clearPartial(typing)
+                    if (engine.isComposing) apply(engine.commitAll())
+                    clearPartial()
                     for (p in parts) when (p) {
                         is String -> spoken(p).takeIf { it.isNotEmpty() }?.let { commitVoice(it) }
                         is VoiceCommand -> runVoiceCommand(p)
