@@ -192,7 +192,7 @@ S3 を推す理由: 本人が「本命か実験か」をまだ決めていない
 | 0 | 物差しを作る（Kotlin だけ） | dictool に1コマンド、testdata/golden/、docs/GOLDEN.md、（提案を採るなら）SPEC の番号 | 6（形を決める、記録を作る、単体テストを場面に直す、でたらめな列、評価セット、基準値を測る） | 非同期の id 0 の行の並び方 | 共通試験ができて Kotlin で全部通る。基準値が decisions に残っている | Sonnet | **形と一致の基準**（以後の契約になるため） |
 | 1 | 辞書・ローマ字・ラティス | クレート 4（text・dict・convert・tool） | 5 | UTF-16 の並び、同じコストのときの並び、mmap | 辞書だけの N-best が全件一致 | Opus | — |
 | 2 | エンジンと zenz（**関門A**） | クレート 3（lm・engine・log）、zenz_bridge.cpp に C の口 | 7 | 確かめて直すの呼び返し、再生の粒度 | 5.3 の上から4行と速さ（手元）を満たす | Opus | **エンジンの API と状態の型（作り始める前）**、**関門A の判断** |
-| 3 | デスクトップのエンジンを置き換える（**関門B**） | クレート 4（settings・voice・host・server）、whisper の C の口 | 3a 入力 6、3b 音声 6 | cpal の録音（mac のマイクの許可は子のプロセスに付くか）、sherpa の C API の版 | FakeDll の流れが全部一致。cramgent で本人が使って困らない | Sonnet（VoiceSession とスレッドは Opus） | 関門B の前に差分の見直し（change-reviewer） |
+| 3 | デスクトップのエンジンを置き換える（**関門B**） | クレート 4（settings・voice・host・server）、whisper の C の口 | 3a 入力 6、3b 音声 6 | cpal の録音（mac のマイクの許可は子のプロセスに付くか）、sherpa の C API の版 | FakeDll の流れが全部一致。Mac（先）・Windows（次）で本人が使って困らない | Sonnet（VoiceSession とスレッドは Opus） | 関門B の前に差分の見直し（change-reviewer） |
 | 4 | 配布を切り替える（Linux → macOS → Windows） | linux/build.sh・install.sh、mac/build.sh・pkg の scripts、windows/installer、scripts/*.sh | OS ごとに 3〜4 | mac の Hardened Runtime と公証、Windows の MSVC と cmake | 3つの OS で入れ直し・取り除くができる。入力の速さの基準を満たす | Sonnet | 公証の設定を変える前 |
 | 5 | Android をつなぐ（**関門C**） | kanade-android、app の build.gradle.kts、KanadeInputMethodService.kt（段取りを外す） | 7 | UniFFI と主スレッド、`_v80`、APK の大きさ | 共通試験を手元の JVM から JNI で流して一致。Fold 7 の評価のボタンで速さの基準。Pixel 3 で落ちない | Opus | **UniFFI の口の形（作り始める前）** |
 | 6 | Kotlin のエンジンを退役させる | core・desktop・zenz・whisper の各モジュール、dictool | 4 | 画面に残る Kotlin（グライドなど）が core のどこを使っているか | Gradle から core が外れる（または画面用だけ残る） | Sonnet | — |
@@ -214,7 +214,7 @@ S3 を推す理由: 本人が「本命か実験か」をまだ決めていない
 |---|---|---|
 | N-best の並びが合わない | Phase 1 の全件一致 | 2回直しても理由が分からなければ、Phase 1 で止める |
 | エンジンが一致しない・遅い | 関門A | 5.3 を満たさず、2回直しても届かなければ Rust を止め、実験として残す（Kotlin を本命のまま） |
-| デスクトップで使い心地が悪くなる | 関門B（本人が cramgent で使う） | Kotlin のエンジンの配布物に戻す（フロントは同じなので、入れ替えるだけ） |
+| デスクトップで使い心地が悪くなる | 関門B（本人が Mac、次に Windows で使う） | Kotlin のエンジンの配布物に戻す（フロントは同じなので、入れ替えるだけ） |
 | Android が遅い・落ちる | 関門C | Android は Kotlin のエンジンのまま、デスクトップだけ Rust にする |
 | 二重の保守が膨らむ | 移植待ちの件数 | 5.5 の 6 |
 | ライセンスが混ざる | cargo-deny（許すライセンスの一覧） | 一覧にない依存は入れない |
