@@ -1353,3 +1353,9 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - macOS の試し読みの子のメモリの上限は、親が footprint を見張る形にした（`RLIMIT_AS` は macOS で下げられない）。20ms ごとの見張りなので、一瞬の超過は通る
 - ソケットは `<ソケット>.lock` の錠の中で確かめ・削除・bind する。`File::lock` を使うので rust-version を 1.89 に上げた
 - 教訓: OS ごとの分かれ道があるクレートは、その OS で `cargo test --workspace` を通してから「写した」と言う。Windows はまだ型検査だけ
+
+## 2026-12-11 Rust 版を使って試す機械は Mac が先、次に Windows（本人、REQ-326）
+
+- 問い「Rust 版を試す機械を omarchy でなく、Mac を先、次に Windows にしてよいか」に、本人「kanade、それで良いです」。計画（docs/REWRITE-PLAN.md 5.4・5.6）の「cramgent で本人が使って困らない」はこの順に読み替える
+- Mac・to-fu に入れるのは、本人がその前にいるときだけ
+- 戻し方: 計画の読み替えだけ。コードは変えていない
