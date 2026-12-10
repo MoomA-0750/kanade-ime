@@ -18,6 +18,8 @@ mkdir -p "$CACHE"
 # エンジン: kotlin（既定）か rust。rust は cargo と ALSA の開発用のファイル（pkg-config の alsa）も要る
 FLAVOR=${KANADE_FLAVOR:-kotlin}
 case "$FLAVOR" in kotlin|rust) ;; *) echo "KANADE_FLAVOR は kotlin か rust"; exit 2 ;; esac
+# CMake の中間物はソースの場所を覚える。Rust 版は組む場所（~/kanade-build-rust）が違うので、置き場も分ける
+BUILD=$CACHE; [ "$FLAVOR" = rust ] && BUILD=$CACHE/rust
 
 # JNI のヘッダーと jlink に使う JDK（Temurin 21）。JAVA_HOME に jlink があればそれを使う
 if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jlink" ]; then
@@ -39,9 +41,9 @@ fi
 echo "zenz・whisper のネイティブをビルドする"
 for lib in zenz whisper; do
   src=native; [ "$lib" = whisper ] && src=native/whisper
-  cmake -S "$src" -B "$CACHE/build-$lib" -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" >/dev/null
-  cmake --build "$CACHE/build-$lib" --target "kanade_$lib" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade" || true
-  test -f "$CACHE/build-$lib/libkanade_$lib.so"
+  cmake -S "$src" -B "$BUILD/build-$lib" -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" >/dev/null
+  cmake --build "$BUILD/build-$lib" --target "kanade_$lib" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade" || true
+  test -f "$BUILD/build-$lib/libkanade_$lib.so"
 done
 
 if [ "$FLAVOR" = rust ]; then
@@ -51,17 +53,17 @@ if [ "$FLAVOR" = rust ]; then
 fi
 
 echo "fcitx5 のアドオンをビルドする"
-cmake -S linux/fcitx5 -B "$CACHE/build-fcitx5" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null
-cmake --build "$CACHE/build-fcitx5" -j"$JOBS" 2>&1 | grep -E "error|Built target" || true
-test -f "$CACHE/build-fcitx5/kanade.so"
+cmake -S linux/fcitx5 -B "$BUILD/build-fcitx5" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null
+cmake --build "$BUILD/build-fcitx5" -j"$JOBS" 2>&1 | grep -E "error|Built target" || true
+test -f "$BUILD/build-fcitx5/kanade.so"
 
 python3 linux/settings/tests/check-i18n.py
 
 QT_BUILT=0
-if cmake -S linux/settings/qt -B "$CACHE/build-settings-qt" -DCMAKE_BUILD_TYPE=Release -DKANADE_TESTS=OFF >/dev/null 2>&1; then
+if cmake -S linux/settings/qt -B "$BUILD/build-settings-qt" -DCMAKE_BUILD_TYPE=Release -DKANADE_TESTS=OFF >/dev/null 2>&1; then
   echo "設定の画面の QML 版をビルドする"
-  cmake --build "$CACHE/build-settings-qt" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade-settings-qt" || true
-  [ -x "$CACHE/build-settings-qt/kanade-settings-qt" ] && QT_BUILT=1
+  cmake --build "$BUILD/build-settings-qt" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade-settings-qt" || true
+  [ -x "$BUILD/build-settings-qt/kanade-settings-qt" ] && QT_BUILT=1
 else
   echo "Qt 6 の開発用のファイルがないので、設定の画面の QML 版は組まない（GTK 版だけ）"
 fi
@@ -80,10 +82,10 @@ else
   strip -S "$D/bin/kanade-engine"
   bash scripts/sherpa-capi.sh "linux-$ARCH" "$D/native"
 fi
-cp "$CACHE/build-zenz/libkanade_zenz.so" "$CACHE/build-whisper/libkanade_whisper.so" "$D/native/"
-cp "$CACHE/build-fcitx5/kanade.so" linux/fcitx5/kanade.conf "$D/fcitx5/"
+cp "$BUILD/build-zenz/libkanade_zenz.so" "$BUILD/build-whisper/libkanade_whisper.so" "$D/native/"
+cp "$BUILD/build-fcitx5/kanade.so" linux/fcitx5/kanade.conf "$D/fcitx5/"
 # アドオンの日本語の訳（.so の隣の locale/ から読む）
-cp -r "$CACHE/build-fcitx5/locale" "$D/fcitx5/"
+cp -r "$BUILD/build-fcitx5/locale" "$D/fcitx5/"
 cp linux/fcitx5/kanade-addon.conf "$D/fcitx5/"
 cp linux/settings/kanade-settings-gtk.py linux/settings/dev.mooma.kanade.Settings.desktop "$D/settings/"
 # GTK 版の日本語の訳（kanade-settings-gtk.py の隣の locale/ から読む）
@@ -92,7 +94,7 @@ msgfmt --check -o "$D/settings/locale/ja/LC_MESSAGES/kanade-settings.mo" linux/s
 cp linux/settings/kanade-settings "$D/bin/kanade-settings"
 if [ "$QT_BUILT" = 1 ]; then
   mkdir -p "$D/qt"
-  install -m755 "$CACHE/build-settings-qt/kanade-settings-qt" "$D/qt/kanade-settings-qt"
+  install -m755 "$BUILD/build-settings-qt/kanade-settings-qt" "$D/qt/kanade-settings-qt"
 fi
 cp data/* "$D/data/"
 cp linux/install.sh linux/uninstall.sh docs/THIRD-PARTY.md "$D/"

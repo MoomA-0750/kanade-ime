@@ -36,7 +36,7 @@ bundle() { # <kanade.target>
   A=app/build/generated/kanadeAssets
   mkdir -p "$tmp/b/data" "$tmp/b/docs" .cache
   if [ "$FLAVOR" = rust ]; then
-    parts=(); extra=(--exclude=rust/target rust resources/strings scripts/sherpa-capi.sh)
+    parts=(); extra=(--exclude=rust/target rust resources/strings core/src/main/resources/dev/mooma/kanade/core/dict/emoji-shortcodes.tsv scripts/sherpa-capi.sh)
   else
     [ -n "${KANADE_ENGINE_DIR:-}" ] || ./gradlew -q :desktop:installDist -Pkanade.target="$target"
     mkdir -p "$tmp/b/engine"
@@ -69,7 +69,7 @@ case "${1:-}" in
       ssh -o BatchMode=yes "$HOST" "mkdir -p ~/.cache/kanade-build"
       scp -q -o BatchMode=yes ".cache/jdk/$JDK" "$HOST:.cache/kanade-build/jdk.tar.gz"
     fi
-    ssh -o BatchMode=yes "$HOST" "mkdir -p ~/$REMOTE && cd ~/$REMOTE && rm -rf native third_party linux engine data docs rust resources scripts"
+    ssh -o BatchMode=yes "$HOST" "mkdir -p ~/$REMOTE && cd ~/$REMOTE && rm -rf native third_party linux engine data docs rust resources core scripts"
     scp -q -o BatchMode=yes .cache/linux-bundle.tgz "$HOST:$REMOTE/bundle.tgz"
     ssh -o BatchMode=yes "$HOST" "cd ~/$REMOTE && tar -xzf bundle.tgz && rm bundle.tgz && KANADE_FLAVOR=$FLAVOR bash linux/build.sh" ;;
   install)

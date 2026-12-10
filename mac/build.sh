@@ -20,13 +20,15 @@ test -x "$CMAKE" || { echo "cmake がない"; exit 1; }
 # エンジン: kotlin（既定）か rust（rust は cargo も要る）
 FLAVOR=${KANADE_FLAVOR:-kotlin}
 case "$FLAVOR" in kotlin|rust) ;; *) echo "KANADE_FLAVOR は kotlin か rust"; exit 2 ;; esac
+# CMake の中間物はソースの場所を覚える。Rust 版は組む場所（~/kanade-build-rust）が違うので、置き場も分ける
+BUILD=$CACHE; [ "$FLAVOR" = rust ] && BUILD=$CACHE/rust
 
 echo "zenz・whisper のネイティブをビルドする"
 for lib in zenz whisper; do
   src=native; [ "$lib" = whisper ] && src=native/whisper
-  "$CMAKE" -S "$src" -B "$CACHE/build-$lib" -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" >/dev/null
-  "$CMAKE" --build "$CACHE/build-$lib" --target "kanade_$lib" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade" || true
-  test -f "$CACHE/build-$lib/libkanade_$lib.dylib"
+  "$CMAKE" -S "$src" -B "$BUILD/build-$lib" -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" >/dev/null
+  "$CMAKE" --build "$BUILD/build-$lib" --target "kanade_$lib" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade" || true
+  test -f "$BUILD/build-$lib/libkanade_$lib.dylib"
 done
 
 NAME="Kanade-mac-$ARCH"
@@ -48,7 +50,7 @@ else
   strip -S "$E/bin/kanade-engine"
   bash scripts/sherpa-capi.sh "osx-$ARCH" "$E/native"
 fi
-cp "$CACHE/build-zenz/libkanade_zenz.dylib" "$CACHE/build-whisper/libkanade_whisper.dylib" "$E/native/"
+cp "$BUILD/build-zenz/libkanade_zenz.dylib" "$BUILD/build-whisper/libkanade_whisper.dylib" "$E/native/"
 cp data/* "$E/data/"
 [ "$FLAVOR" = rust ] || cat > "$E/bin/kanade-engine" <<'SH'
 #!/bin/sh

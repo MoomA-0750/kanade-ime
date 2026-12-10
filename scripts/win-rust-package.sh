@@ -42,9 +42,9 @@ tar -czf "$TMP/src.tgz" --exclude=.git --exclude=rust/target \
   --exclude='third_party/llama.cpp/models' --exclude='third_party/llama.cpp/docs' \
   --exclude='third_party/whisper.cpp/models' --exclude='third_party/whisper.cpp/examples' \
   --exclude='third_party/whisper.cpp/bindings' --exclude='third_party/whisper.cpp/samples' \
-  rust resources/strings native third_party/llama.cpp third_party/whisper.cpp -C "$TMP/src" jni
+  rust resources/strings core/src/main/resources/dev/mooma/kanade/core/dict/emoji-shortcodes.tsv native third_party/llama.cpp third_party/whisper.cpp -C "$TMP/src" jni
 # 組み立ての中間物（build-zenz・build-whisper・target）は残して使い回し、送ったソースだけ入れ替える
-ssh_ps '$d="$env:USERPROFILE\kanade-rust"; New-Item -ItemType Directory -Force $d | Out-Null; foreach ($n in "rust","resources","native","third_party","jni") { if (Test-Path "$d\$n") { Remove-Item -Recurse -Force "$d\$n" } }'
+ssh_ps '$d="$env:USERPROFILE\kanade-rust"; New-Item -ItemType Directory -Force $d | Out-Null; foreach ($n in "rust","resources","core","native","third_party","jni") { if (Test-Path "$d\$n") { Remove-Item -Recurse -Force "$d\$n" } }'
 scp -q -o BatchMode=yes "$TMP/src.tgz" "$HOST:kanade-rust/src.tgz"
 ssh_ps 'Set-Location "$env:USERPROFILE\kanade-rust"; tar -xzf src.tgz; Remove-Item src.tgz'
 for lib in zenz whisper; do

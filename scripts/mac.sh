@@ -38,7 +38,7 @@ bundle() { # <kanade.target>
   A=app/build/generated/kanadeAssets
   mkdir -p "$tmp/b/data" "$tmp/b/docs" .cache
   if [ "$FLAVOR" = rust ]; then
-    parts=(); extra=(--exclude=rust/target rust resources/strings scripts/sherpa-capi.sh)
+    parts=(); extra=(--exclude=rust/target rust resources/strings core/src/main/resources/dev/mooma/kanade/core/dict/emoji-shortcodes.tsv scripts/sherpa-capi.sh)
   else
     [ -n "${KANADE_ENGINE_DIR:-}" ] || ./gradlew -q :desktop:installDist -Pkanade.target="$target"
     mkdir -p "$tmp/b/engine"
@@ -83,7 +83,7 @@ case "${1:-}" in
     bundle "$TARGET"
     ARCH=${TARGET#osx-}
     send_tools "$HOST" "$ARCH"
-    ssh -o BatchMode=yes "$HOST" "mkdir -p ~/$REMOTE && cd ~/$REMOTE && rm -rf native third_party mac engine data docs rust resources scripts"
+    ssh -o BatchMode=yes "$HOST" "mkdir -p ~/$REMOTE && cd ~/$REMOTE && rm -rf native third_party mac engine data docs rust resources core scripts"
     scp -q -o BatchMode=yes .cache/mac-bundle.tgz "$HOST:$REMOTE/bundle.tgz"
     ssh -o BatchMode=yes "$HOST" "cd ~/$REMOTE && tar -xzf bundle.tgz && rm bundle.tgz && KANADE_SIGN_ID='${KANADE_SIGN_ID:-}' KANADE_NOTARY_PROFILE='${KANADE_NOTARY_PROFILE:-}' KANADE_FLAVOR=$FLAVOR bash mac/build.sh" ;;
   install)
