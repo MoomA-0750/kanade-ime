@@ -1114,6 +1114,14 @@ class KanadeInputMethodService : InputMethodService() {
     private var backCallback: Any? = null
 
     /**
+     * 戻るの「キー」（3ボタンのナビ・物理キー）は、IME に届いたうえで、アプリが離したときに一番上の受け口も呼ぶ。
+     * 受け口があるあいだはキーでは閉じない（押した時点で閉じると受け口が外れ、IME 標準の「キーボードを閉じる」が呼ばれる）。
+     * [backKeyDownAt] は押した時刻、[backInvokedAt] は受け口が呼ばれた時刻
+     */
+    private var backKeyDownAt = 0L
+    private var backInvokedAt = 0L
+
+    /**
      * Android 16（targetSdk 36）では戻る操作がキーとして届かないので、パネルや一覧を出している間は受け口を登録し、
      * 1つずつ閉じる。何も開いていないときは登録せず、戻るでキーボードを閉じる動きはシステムに任せる
      */
@@ -1125,8 +1133,8 @@ class KanadeInputMethodService : InputMethodService() {
         val current = backCallback as android.window.OnBackInvokedCallback?
         if (need && current == null) {
             val callback = android.window.OnBackInvokedCallback {
-                if (host?.mode == InputViewHost.Mode.GROUP_NAME && sourceMenu == null) endGroupName()
-                else if (!closeLayer()) requestHideSelf(0)
+                backInvokedAt = android.os.SystemClock.uptimeMillis()
+                goBack()
             }
             dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
             backCallback = callback
@@ -1134,6 +1142,12 @@ class KanadeInputMethodService : InputMethodService() {
             dispatcher.unregisterOnBackInvokedCallback(current)
             backCallback = null
         }
+    }
+
+    /** 戻るを1段分。閉じるものがなければキーボードを閉じる */
+    private fun goBack() {
+        if (host?.mode == InputViewHost.Mode.GROUP_NAME && sourceMenu == null) endGroupName()
+        else if (!closeLayer()) requestHideSelf(0)
     }
 
     /** 戻るの受け口は入力の接続ごとにアプリへ中継されるので、パネルを出したまま接続が替わったら登録し直す */
@@ -1522,6 +1536,11 @@ class KanadeInputMethodService : InputMethodService() {
             if (event.repeatCount > 0) return true
             closingKey = 0
         }
+        if (keyCode == KeyEvent.KEYCODE_BACK && backCallback != null) {
+            if (event.repeatCount == 0) backKeyDownAt = android.os.SystemClock.uptimeMillis()
+            consumedDown += keyCode
+            return true
+        }
         if (keyCode == KeyEvent.KEYCODE_BACK && naming == null && event.repeatCount == 0 && closeLayer()) {
             consumedDown += keyCode
             return true
@@ -1653,7 +1672,13 @@ class KanadeInputMethodService : InputMethodService() {
 
     private fun handleKeyUp(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
-        if (keyCode == KeyEvent.KEYCODE_BACK && consumedDown.remove(keyCode)) return true
+        if (keyCode == KeyEvent.KEYCODE_BACK && consumedDown.remove(keyCode)) {
+            val downAt = backKeyDownAt
+            backKeyDownAt = 0L
+            // 受け口を呼ばないアプリでは、少し待ってからここで閉じる
+            if (downAt != 0L) main.postDelayed({ if (backInvokedAt < downAt) goBack() }, BACK_CALLBACK_WAIT_MS)
+            return true
+        }
         if (naming != null || secureField) {
             // 押したときに IME が使ったキーは、離すのもアプリへ渡さない（右 Alt の単押しの切り替えも通す）
             if (naming != null) mapper.onKeyUp(event)?.let { handle(it) }
@@ -2537,6 +2562,8 @@ class KanadeInputMethodService : InputMethodService() {
     }
 
     private companion object {
+        /** 戻るのキーを離してから、受け口が呼ばれるのを待つ時間 */
+        const val BACK_CALLBACK_WAIT_MS = 300L
         /** グライドの候補の数（候補の窓に出す） */
         const val GLIDE_CANDIDATES = 9
         /** グライドの語を並べ直すときに使う、入力中の読みの終わりの文字数 */
