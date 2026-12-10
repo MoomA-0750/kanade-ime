@@ -136,6 +136,12 @@ zenz の置き場所は `KANADE_ZENZ_LIB`・`KANADE_ZENZ_MODEL` で変えられ�
 - 日付は (1) の前半で済み。Rust はこれらを「未対応 150」に数える（host の 126＋新しい 24。合格に含めない）。engine 層 373/373 は変わらず、既存の記録は 1 行も変わらない
 - host の層の答えのステップは、フェーズ 3a で kanade-host を作るときに足す（engine の層には `rerank`・`predRank` の答えが既にある）。記録の口は GOLDEN.md「答えのステップ」
 
+## 再変換と打ち間違いの直しを Rust へ（2026-12-11、REQ-269 フェーズ 2）
+- `kanade-engine` に `reconvert.rs`（`reconvert`・`reading_of`・`can_reconvert`、`pieces_of` の区切りの少ない分け方）、`kanade-convert` に `typo.rs`（`FlickTypos` の表と `typo_corrections`）を足した。`DictSource` は `typo_correction` が立っていれば、文全体の N-best と文節の候補に直した候補を Kotlin と同じ位置に混ぜる（上位 3 件に打ったままの 1 位を残す、文節の読みは打った読みから切り出し直す）
+- typo の同じコストの並びは Kotlin の `HashMap<String, Int>` を回した順に依存する。Rust は Java の `String.hashCode` と箱の数（16 から 0.75 で倍）で箱の順を求め、同じ箱の中は入れた順にして写した（1 つの箱が木になる場合は写していない。直しの候補は多くて数十なので起きない）。`typo-*.tsv` 5 本（661 読み）が全件一致
+- 結果: `golden check` は engine 398/398（engine-reconv 24 を含む）・host 294/294・未対応 0。`golden_match` の試験は未対応 0 を求める形に替えた
+- この決定は docs/decisions.md にも載せる（main の作業ツリーで REQ-263 が decisions.md を編集中だったので、merge を止めないようここに置いた。REQ-263 の commit の後に写す）
+
 ## フェーズ 3 の入口の宿題 (4)（2026-11-30）: 速さの本来の物差し（全体 − ネイティブ）
 
 - 測り方: 文ごとに「全体の時間 − ネイティブ（kz_score・kz_verify・kz_greedy / JNI の同名）の呼び出しの時間の合計」を出し、方式ごとの中央値を比べる。Kotlin は `ZenzModel.nativeNanos`、Rust は `NativeZenz::native_ns`。`eval-zenzai` が「ネイティブの外 <方式>」の行を出す。辞書の最初の探索（10 件）は Rust が方式ごとに計測の中で行うので、Kotlin も文ごとにその時間を足してそろえた（最初の測定は Kotlin が辞書の探索を計測の外に置いていて不公平だった。直した）。順は Rust → Kotlin → Kotlin → Rust、この PC（x86 Linux）、daily 102 文・daily2 100 文、7 方式
