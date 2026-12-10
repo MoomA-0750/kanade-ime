@@ -73,8 +73,9 @@ pub trait VoiceHost {
     fn same(&self, a: &Self::Client, b: &Self::Client) -> bool;
     /// このつなぎを入力の相手にする（別のつなぎで打っている途中なら捨てる）
     fn activate(&mut self, c: &Self::Client);
-    /// 打っている途中の文字を確定する命令（依頼は片付けた後のもの。Kotlin の `runCommands(engine.commitAll())`）
-    fn commit_all(&mut self) -> Vec<ImeCommand>;
+    /// 声の結果などを `target` へ入れる前に、打っている途中の文字を打っていた欄に確定する（SPEC 8-19。Kotlin の `host.commitTyping`）。
+    /// `target` の欄の分は命令で返し、ほかのつなぎの欄の分はそのつなぎへ送る
+    fn commit_typing(&mut self, target: &Self::Client) -> Vec<ImeCommand>;
     fn is_composing(&self) -> bool;
     fn left_context(&self) -> U16String;
     fn set_left_context(&mut self, left: U16String);
@@ -393,7 +394,7 @@ impl<C: Clone> VoiceSession<C> {
     /// 録音を始める（打っている途中の文字は確定する。その命令と、録音を始められたか）
     fn begin<H: VoiceHost<Client = C>>(&mut self, h: &mut H, c: &C, english: bool) -> (Vec<ImeCommand>, bool) {
         h.activate(c);
-        let commands = h.commit_all();
+        let commands = h.commit_typing(c);
         self.recording += 1;
         let started = self.service.start(english, self.recording);
         if !started {
@@ -481,7 +482,7 @@ impl<C: Clone> VoiceSession<C> {
         h.earcon(if empty { Kind::DoneEmpty } else { Kind::DoneText });
         let (Some(text), Some(target)) = (text.filter(|t| !t.is_empty()), hold.target) else { return };
         // 認識しているあいだに打ち始めていたら、その文字を先に確定する
-        let mut commands = h.commit_all();
+        let mut commands = h.commit_typing(&target);
         commands.push(ImeCommand::Commit(u16s(&text)));
         let model = self.service.model_name(hold.english);
         let ms = h.now_ms() - self.down_at;
@@ -666,7 +667,7 @@ impl<C: Clone> VoiceSession<C> {
             VoiceCommand::Send => {
                 // 打っている途中の文字と、待たせていた文を先に入れてから送る
                 if let Some(target) = self.client.clone() {
-                    let mut commands = h.commit_all();
+                    let mut commands = h.commit_typing(&target);
                     commands.extend(self.flush_pending(h, &target));
                     if !commands.is_empty() {
                         h.send(&target, commands);

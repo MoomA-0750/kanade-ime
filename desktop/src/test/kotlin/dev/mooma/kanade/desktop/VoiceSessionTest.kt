@@ -353,4 +353,70 @@ class VoiceSessionTest {
         d.key(WinKey(down = false, vk = VK.ESCAPE, char = 0x1B, mods = 0))
         assertEquals("", d.toString())
     }
+
+    /** visor の声: PC のアプリで打っている途中に、フォーカスを動かさず別の相手が録音を始める（focus 1 → F12） */
+    private fun typingThenOverlayVoice(h: EngineHost): Pair<FakeDll, FakeDll> {
+        val app = FakeDll.inProcess(h).apply { hello() }
+        val overlay = FakeDll.inProcess(h).apply { hello() }
+        app.type("{Ctrl+Space}ka")
+        assertEquals("か", app.composition)
+        overlay.send("focus", "1")
+        overlay.key(WinKey(down = true, vk = VK.F12, char = 0, mods = 0))
+        return app to overlay
+    }
+
+    private fun FakeDll.releaseF12() = key(WinKey(down = false, vk = VK.F12, char = 0, mods = 0))
+
+    /** 打っていた欄の文字はそこに確定し、声の結果は録音した相手へ（SPEC 8-19） */
+    @Test
+    fun voiceFromAnotherClientCommitsTheTypingWhereItWas() {
+        val (app, overlay) = typingThenOverlayVoice(host)
+        assertEquals("", app.composition)
+        assertEquals("か", app.document.toString())
+        advance(1000)
+        overlay.releaseF12()
+        assertEquals("長押しの文。", overlay.document.toString())
+        assertEquals("か", app.toString())
+    }
+
+    /** 録音を取り消しても、確定した文字は残る */
+    @Test
+    fun canceledOverlayVoiceKeepsTheTyping() {
+        val (app, overlay) = typingThenOverlayVoice(host)
+        overlay.send("voice", "cancel")
+        assertEquals("か", app.toString())
+        assertEquals("", overlay.toString())
+    }
+
+    /** マイクが使えなくても、打っていた欄の文字は確定する */
+    @Test
+    fun overlayVoiceWithoutMicrophoneKeepsTheTyping() {
+        val broken = object : VoiceService {
+            override fun start(english: Boolean, onPartial: (String) -> Unit, onAudio: ((FloatArray) -> Unit)?) = false
+            override fun stop(onText: (String?) -> Unit) = onText(null)
+            override fun cancel() {}
+        }
+        val (app, _) = typingThenOverlayVoice(EngineHost(InputEngine(), voice = broken))
+        assertEquals("か", app.document.toString())
+        assertEquals("", app.composition)
+    }
+
+    /** 打っていた欄が自分で片付けた（reset）あとは、重ねて確定させない。時間がたってからの録音も同じ */
+    @Test
+    fun noSecondCommitAfterResetOrLater() {
+        for (cleared in listOf(true, false)) {
+            // 日本語のオン/オフが前の回から残らないように、回ごとに作り直す
+            val host = EngineHost(InputEngine(), voice = FakeVoice(), clock = { now }, schedule = { _, _ -> {} })
+            val app = FakeDll.inProcess(host).apply { hello() }
+            val overlay = FakeDll.inProcess(host).apply { hello() }
+            app.type("{Ctrl+Space}ka")
+            overlay.send("focus", "1")
+            if (cleared) app.send("reset") else advance(5000)
+            app.received.clear()
+            overlay.key(WinKey(down = true, vk = VK.F12, char = 0, mods = 0))
+            assertEquals("", app.document.toString())
+            overlay.send("voice", "cancel")
+            overlay.releaseF12()
+        }
+    }
 }

@@ -4,7 +4,7 @@
 
 ## REQ-263: 声の前に、打っている途中の文字を確定する（SPEC 8-19。2026-12-11）
 - Rust にも同じ動きを入れた: `Core::orphan`（`state.rs`）・`activate`/`on_line`/`disconnected`（`host.rs`）・`VoiceHost::commit_typing`（`commit_all` を置き換え。`kanade-host/src/voice.rs`・`kanade-voice/src/session.rs`）。試験は `voice_from_another_client_commits_the_typing_where_it_was`
-- **共通の見本の録り直しが要る**: `testdata/golden/host-voice.jsonl` は直す前の Kotlin の記録なので、`golden check` で声の場面 6 つ（`voice-fuzz-*`。別のつなぎが打っている途中に録音を始める）が食い違う。直した Kotlin で `golden record` してから `golden check` が通ることを確かめる（`build/req263-job.sh`。録り直しが commit に入ったら、この項の「要る」を消す）
+- 共通の見本は録り直し済み（`testdata/golden/host-voice.jsonl`、声の場面が変わった。Rust の `golden check` は host の層 294/294 一致）
 
 ## 宿題 (5) sherpa-probe（済。2026-12-01）
 - sherpa-onnx 1.13.8 の C API を libloading で開き、ReazonSpeech の wav 2 つを Kotlin と同じ文字にできた（Linux・mac M1）。詳細と配布物の大きさは decisions.md 2026-12-01

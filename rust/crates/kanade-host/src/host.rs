@@ -7,7 +7,7 @@
 
 use crate::jobs::{Deliver, Jobs, OpenModel, WorkerConfig};
 use crate::protocol::{self, java_str, Mods};
-use crate::state::{Clock, Core, DiagLog, EarconSink, Env, HostState, LogSink, RequestListener};
+use crate::state::{Clock, Core, DiagLog, EarconSink, Env, HostState, LogSink, Orphan, RequestListener};
 use crate::voice::VOICE_KEY;
 use crate::winkey::{vk, KeyStyle, WinKey, WinToggle};
 use kanade_engine::{app_rules, has_japanese_text, AppStart, AppRule, Engine, FieldKind, ImeCommand, KeyInput, LogField, MAX_CONTEXT};
@@ -323,6 +323,11 @@ impl Host {
     pub fn on_line(&self, client: &Arc<dyn Client>, line: &str) {
         let f = protocol::decode(line);
         let arg = |i: usize| f.get(i).map(String::as_str);
+        // 元の欄が自分で片付けた（reset・commitall）か、打ち続けた・切り替えたら、捨てた文字はもう確定させない
+        if matches!(f[0].as_str(), "reset" | "commitall" | "select" | "mode" | "bye") || (f[0] == "key" && arg(2) == Some("d")) {
+            let mut st = self.lock();
+            st.orphan.take_if(|o| same(&o.owner, client));
+        }
         match f[0].as_str() {
             "hello" => {
                 let mut st = self.lock();
@@ -560,6 +565,7 @@ impl Host {
         if st.start.focused == Some(id) {
             st.start.focused = None;
         }
+        st.orphan.take_if(|o| same(&o.owner, client) || same(&o.taker, client));
         {
             let HostState { core, voice } = &mut *st;
             if let Some(v) = voice {
@@ -625,6 +631,10 @@ impl Host {
 pub(crate) fn activate(st: &mut Core, client: &Arc<dyn Client>) {
     if !st.active.as_ref().is_some_and(|a| same(a, client)) {
         if st.engine().is_composing() {
+            if let Some(owner) = st.active.clone() {
+                let (text, at) = (st.engine().composing_text(), st.voice_now());
+                st.orphan = Some(Orphan { owner, taker: client.clone(), text, at });
+            }
             st.reset();
         }
         st.active = Some(client.clone());

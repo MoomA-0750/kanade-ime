@@ -197,7 +197,7 @@ internal class VoiceSession(
     /** 録音を始める（打っている途中の文字は確定する。その命令と、録音を始められたか） */
     private fun begin(c: Client, english: Boolean): Pair<List<ImeCommand>, Boolean> {
         host.activateClient(c)
-        val commands = host.runCommands(engine.commitAll())
+        val commands = host.commitTyping(c)
         val id = ++recording
         val started = voice.start(
             english,
@@ -269,7 +269,7 @@ internal class VoiceSession(
                 host.voiceEarcon(if (text.isNullOrEmpty()) VoiceEarcon.Kind.DONE_EMPTY else VoiceEarcon.Kind.DONE_TEXT)
                 if (text.isNullOrEmpty() || target == null) return@synchronized
                 // 認識しているあいだに打ち始めていたら、その文字を先に確定する
-                val commands = host.runCommands(engine.commitAll()) + ImeCommand.Commit(text)
+                val commands = host.commitTyping(target) + ImeCommand.Commit(text)
                 engine.logVoice("hold", voice.modelName(english), text, clock() - downAt)
                 if (!english) addContext(text)
                 lastVoice = text
@@ -400,7 +400,7 @@ internal class VoiceSession(
                 // 打っている途中の文字と、待たせていた文を先に入れてから送る
                 val target = client
                 if (target != null) {
-                    val commands = host.runCommands(engine.commitAll()) + flushPending(target)
+                    val commands = host.commitTyping(target) + flushPending(target)
                     if (commands.isNotEmpty()) target.send(host.replyLines(commands))
                 }
                 action("send")

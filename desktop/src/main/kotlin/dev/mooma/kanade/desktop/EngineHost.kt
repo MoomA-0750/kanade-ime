@@ -40,10 +40,18 @@ fun interface RerankService {
 
 private val SHELL_APPS = setOf("searchhost", "startmenuexperiencehost", "shellexperiencehost", "shellhost")
 
+/** 元の欄からこれが届いたら、捨てた文字（[EngineHost] の Orphan）は忘れる */
+private val ORPHAN_ENDS = setOf("reset", "commitall", "select", "mode", "bye")
+
+/** 相手を取ってから録音を始めるまでがこれより長ければ、別の操作とみなして確定させない */
+private const val ORPHAN_MS = 2_000L
+
 /**
  * 1つの [InputEngine] を、すべての DLL で共有して動かす（日本語のオン/オフもアプリをまたいで共通。Android 版の IME と同じ）。
  * 入力中の文字は、いまフォーカスのある DLL（[active]）だけが持つ。別の DLL からキーが来たら、前の入力は捨てる
  * （前のアプリでは、フォーカスが外れたときに TSF が入力中の文字をそのまま確定させている）。
+ * ただし、フォーカスを動かさずに相手だけを取る前面（visor の声の入力）では、前の欄に未確定の文字が残る。
+ * 移った先がすぐ録音を始めたら、捨てた文字を元の欄に確定させる（[Orphan]）。
  *
  * 命令の形は docs/WINDOWS-PROTOCOL.md。
  */
@@ -61,6 +69,7 @@ class EngineHost(
     schedule: (Long, () -> Unit) -> (() -> Unit) = ::scheduleLater,
 ) {
     private val lock = Any()
+    private val now = clock
 
     /** 録音キーの押し方と音声入力の回（長押し・聞き続けるモード） */
     private val voiceSession = voice?.let { VoiceSession(this, it, lock, clock, schedule) }
@@ -116,6 +125,10 @@ class EngineHost(
     /** DLL から届いた1行を処理する。返事が要るものは [client] に送る */
     fun onLine(client: Client, line: String) {
         val f = Protocol.decode(line)
+        // 元の欄が自分で片付けた（reset・commitall）か、打ち続けた・切り替えたら、捨てた文字はもう確定させない
+        if (f[0] in ORPHAN_ENDS || (f[0] == "key" && f.getOrNull(2) == "d")) {
+            synchronized(lock) { if (orphan?.owner === client) orphan = null }
+        }
         when (f[0]) {
             "hello" -> synchronized(lock) {
                 client.send(reply(0, listOf(ImeCommand.ModeChanged(engine.japanese)), false))
@@ -284,6 +297,7 @@ class EngineHost(
         if (focused === client) focused = null
         if (lateStart?.first === client) lateStart = null
         voiceSession?.disconnected(client)
+        if (orphan?.owner === client || orphan?.taker === client) orphan = null
         if (active === client) {
             resetEngine()
             active = null
@@ -301,9 +315,16 @@ class EngineHost(
         engineTap?.invoke(EngineCall.Reset)
     }
 
+    /** 打っている途中に別の相手（[taker]）へ移って、エンジンから捨てた文字。[owner] の欄には未確定のまま残っているかもしれない */
+    private class Orphan(val owner: Client, val taker: Client, val text: String, val at: Long)
+    private var orphan: Orphan? = null
+
     private fun activate(client: Client) {
         if (active !== client) {
-            if (engine.isComposing) resetEngine()
+            if (engine.isComposing) {
+                active?.let { orphan = Orphan(it, client, engine.composingText, now()) }
+                resetEngine()
+            }
             active = client
             useField(fields[client] ?: LogField())
         }
@@ -563,6 +584,26 @@ class EngineHost(
     internal fun activateClient(client: Client) = activate(client)
 
     internal fun runCommands(commands: List<ImeCommand>) = run(commands)
+
+    /**
+     * 声の結果などを [target] へ入れる前に、打っている途中の文字を打っていた欄に確定させる（SPEC 8-19）。
+     * [target] の欄の分は命令として返し、ほかの相手の欄の分はその相手へ送る。
+     */
+    internal fun commitTyping(target: Client): List<ImeCommand> {
+        val left = orphan
+        if (left != null && left.taker === target) {
+            orphan = null
+            if (now() - left.at <= ORPHAN_MS) {
+                left.owner.send(reply(0, listOf(ImeCommand.Commit(left.text), ImeCommand.HideCandidates), false))
+            }
+        }
+        if (!engine.isComposing) return emptyList()
+        val owner = active
+        val commands = run(engine.commitAll())
+        if (owner === target) return commands
+        owner?.send(reply(0, commands, false))
+        return emptyList()
+    }
 
     /** エンジンから自分から送る命令の行 */
     internal fun replyLines(commands: List<ImeCommand>) = reply(0, commands, false)
