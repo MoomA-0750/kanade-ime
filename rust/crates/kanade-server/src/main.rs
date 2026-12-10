@@ -106,7 +106,7 @@ fn main() -> ExitCode {
         },
         Some(_) => usage(),
         None => {
-            usage();
+            let _ = usage();
             ExitCode::SUCCESS
         }
     }

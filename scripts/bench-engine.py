@@ -2,36 +2,69 @@
 """Kotlin 版と Rust 版のエンジン（kanade-engine serve）を同じ操作で測る（フェーズ 3a 手順 6）。
 
 起動から最初のキーの返事まで・常駐メモリ（RSS）・1 キーあたりの CPU 時間。
-使い方: scripts/bench-engine.py kotlin|rust [--zenz on|off] [--runs N] [--latency]
+使い方: scripts/bench-engine.py kotlin|rust [--zenz on|off] [--runs N] [--latency | --paced]
+       [--engine 起動するもの] [--data 辞書のフォルダ] [--native zenz のフォルダ]
+--paced: 熱の基準の打ち方（0.15 秒に 1 キーを 30 秒）で、エンジンの CPU 時間の合計を出す
+Linux と macOS で動く。macOS の CPU 時間と常駐メモリは proc_pid_rusage（footprint はアクティビティモニタの「メモリ」）。
+macOS の Kotlin は配布物の engine/bin/kanade-engine を --engine で渡す。
 --latency: 起動から zenz の並べ替えが届くまで・打ち終えてから（最後のキーの done から）予測・並べ替えが届き終えるまで
-前提: リポジトリの直下で実行。Kotlin は desktop/build/install、Rust は rust/target/release/kanade-engine。
+前提: 引数が無ければリポジトリの組み立て結果を使う。Kotlin は desktop/build/install、Rust は rust/target/release/kanade-engine。
 設定・状態は使い捨てのフォルダに閉じ込める（普段の設定に触らない）。
 """
-import argparse, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
+import argparse, ctypes, json, os, shutil, socket, subprocess, sys, tempfile, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(ROOT, "app/build/generated/kanadeAssets")
 JDK = os.path.expanduser("~/.local/opt/jdk-21.0.12.1+1")
 ZENZ_LIB = os.path.join(ROOT, ".cache/host-zenz")
 TICK = os.sysconf("SC_CLK_TCK")
+MAC = sys.platform == "darwin"
+OPT = {"engine": None, "data": DATA, "native": ZENZ_LIB}
 
 # 打つ文（ローマ字）。変換して確定する
 PHRASES = ["kyouhatenkigaiidesune", "watashiwagakkouniikimasu", "arigatougozaimasu",
            "kinounoyorugohanwotabemashita", "kaigiwashichijikaraharimasu"]
 
 
+def mac_rusage(pid):
+    """proc_pid_rusage(RUSAGE_INFO_V2) の uuid の後の欄"""
+    class Info(ctypes.Structure):
+        _fields_ = [("uuid", ctypes.c_uint8 * 16), ("v", ctypes.c_uint64 * 18)]
+    info = Info()
+    if ctypes.CDLL("/usr/lib/libproc.dylib").proc_pid_rusage(pid, 2, ctypes.byref(info)) != 0:
+        raise SystemExit("proc_pid_rusage が失敗した")
+    return info.v
+
+
+def timebase():
+    class T(ctypes.Structure):
+        _fields_ = [("numer", ctypes.c_uint32), ("denom", ctypes.c_uint32)]
+    t = T()
+    ctypes.CDLL("/usr/lib/libSystem.dylib").mach_timebase_info(ctypes.byref(t))
+    return t.numer / t.denom
+
+
 def cpu_s(pid):
     """プロセス全体（全スレッド）の user+sys 秒"""
+    if MAC:
+        v = mac_rusage(pid)
+        return (v[0] + v[1]) * timebase() / 1e9
     with open(f"/proc/{pid}/stat") as f:
         p = f.read().rsplit(")", 1)[1].split()
     return (int(p[11]) + int(p[12])) / TICK
 
 
 def rss_mb(pid):
+    if MAC:
+        return mac_rusage(pid)[6] / 1048576
     with open(f"/proc/{pid}/status") as f:
         for l in f:
             if l.startswith("VmRSS:"):
                 return int(l.split()[1]) / 1024
+
+
+def footprint_mb(pid):
+    return round(mac_rusage(pid)[7] / 1048576) if MAC else None
 
 
 def child_pid(proc):
@@ -104,19 +137,75 @@ def start(kind, zenz, tmp):
         d = os.path.join(tmp, k)
         os.makedirs(d, exist_ok=True)
         env[k] = d
+    # macOS はホームの下の Library に設定・学習を置くので、ホームごと使い捨てにする
+    if MAC:
+        env["HOME"] = tmp
     sock = os.path.join(tmp, "e.sock")
+    data, native = OPT["data"], OPT["native"]
+    lib = "libkanade_zenz.dylib" if MAC else "libkanade_zenz.so"
     if kind == "rust":
-        cmd = [os.path.join(ROOT, "rust/target/release/kanade-engine"), "serve", "--socket", sock]
-        env["KANADE_DATA"] = DATA
-        env["KANADE_ZENZ_LIB"] = os.path.join(ZENZ_LIB, "libkanade_zenz.so") if zenz else "/nonexistent"
+        engine = OPT["engine"] or os.path.join(ROOT, "rust/target/release/kanade-engine")
+        cmd = [engine, "serve", "--data", data, "--socket", sock]
+        env["KANADE_ZENZ_LIB"] = os.path.join(native, lib) if zenz else "/nonexistent"
     else:
-        cmd = [os.path.join(ROOT, "desktop/build/install/kanade-engine/bin/kanade-engine"),
-               "--data", DATA, "--socket", sock, "serve"]
-        env["JAVA_HOME"] = JDK
-        env["JAVA_OPTS"] = f"-Dkanade.native={ZENZ_LIB if zenz else '/nonexistent'}"
+        engine = OPT["engine"] or os.path.join(ROOT, "desktop/build/install/kanade-engine/bin/kanade-engine")
+        cmd = [engine, "--data", data, "--socket", sock, "serve"]
+        opts = f"-Dkanade.native={native if zenz else '/nonexistent'}"
+        if MAC:
+            opts += f" -Duser.home={tmp}"
+        env["KANADE_JAVA_OPTS" if MAC else "JAVA_OPTS"] = opts
+        if not MAC:
+            env["JAVA_HOME"] = JDK
     t0 = time.perf_counter()
-    p = subprocess.Popen(cmd, env=env, cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = subprocess.Popen(cmd, env=env, cwd=tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return p, sock, t0
+
+
+def run_paced(kind, zenz):
+    """0.15 秒に 1 キーを 30 秒（200 キー）。起こして 3 秒待ってからの CPU 時間の合計"""
+    tmp = tempfile.mkdtemp(prefix="kbench")
+    try:
+        p, sock, t0 = start(kind, zenz, tmp)
+        c = open_client(sock)
+        time.sleep(3.0)
+        seq = []
+        for ph in PHRASES:
+            seq += [(ch, None) for ch in ph] + [(" ", 32), ("\r", 13)]
+        a = cpu_s(p.pid)
+        t = time.perf_counter()
+        for i in range(200):
+            ch, vk = seq[i % len(seq)]
+            time.sleep(max(0.0, t + i * 0.15 - time.perf_counter()))
+            c.key(ch, vk=vk)
+        time.sleep(max(0.0, t + 30.0 - time.perf_counter()))
+        r = {"kind": kind, "zenz": zenz, "keys": 200, "wall_s": round(time.perf_counter() - t, 1),
+             "cpu_s_30s": round(cpu_s(p.pid) - a, 2), "rss_mb": round(rss_mb(p.pid)), "footprint_mb": footprint_mb(p.pid),
+             "commits": sum(1 for _, l in c.lines if "\tcommit\t" in l)}
+        stop(p)
+        return r
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def open_client(sock):
+    c = Conn(sock, time.time() + 60)
+    c.send("hello", "1", str(os.getpid()), "fcitx5")
+    c.send("focus", "1")
+    c.send("field", "normal", "", "")
+    c._wait("c\t0\tmode", 20)
+    mode = [l for _, l in c.lines if l.startswith("c\t0\tmode")][0]
+    if mode.endswith("\t0"):  # 日本語オフなら Ctrl+Space で入れる
+        c.key(" ", vk=32, mods=2)
+    return c
+
+
+def stop(p):
+    p.terminate()
+    try:
+        p.wait(10)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
 
 
 def run(kind, zenz):
@@ -165,6 +254,7 @@ def run(kind, zenz):
             "first_key_reply_ms": round(dt * 1000, 1),
             "startup_cpu_s": round(cpu_start, 2),
             "rss_after_start_mb": round(rss0), "rss_after_typing_mb": round(rss1),
+            "footprint_after_typing_mb": footprint_mb(pid),
             "keys": keys, "idle_cpu_s_per_s": round(idle, 3),
             "cpu_ms_per_key": round(net / keys * 1000, 1),
             "key_reply_median_ms": round(lat[len(lat) // 2] * 1000, 2),
@@ -248,7 +338,12 @@ if __name__ == "__main__":
     ap.add_argument("--zenz", choices=["on", "off"], default="on")
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--latency", action="store_true")
+    ap.add_argument("--paced", action="store_true")
+    ap.add_argument("--engine")
+    ap.add_argument("--data")
+    ap.add_argument("--native")
     a = ap.parse_args()
-    f = run_latency if a.latency else run
+    OPT.update({k: os.path.abspath(v) for k, v in (("engine", a.engine), ("data", a.data), ("native", a.native)) if v})
+    f = run_latency if a.latency else run_paced if a.paced else run
     for _ in range(a.runs):
         print(json.dumps(f(a.kind, a.zenz == "on"), ensure_ascii=False), flush=True)
