@@ -110,3 +110,6 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
   - 移植待ち（docs/REWRITE-PLAN.md 付録）の 1 を消した。残りは 2〜4
 - 次（フェーズ 3。REQ-276 として 12-11 に次のセッションを立てた）: PC の再変換の host（key の 8 欄目の選んでいる文字で始める・Ctrl+Shift+R・始められないときは日本語オンにせずアプリへ渡す。Kotlin の ded573a・ace5071・ce8375d、EngineHostTest の再変換の試験を写す）、アプリごとの打ち始め（`AppRules`。efc4f6f・6d22841、AppRulesTest・EngineHostTest の打ち始めの試験）、REQ-263 の見本（REQ-263 が commit して host-voice を録り直したら全件一致を確かめる。まだなら待つ）。エンジン側の `reconvert`・`can_reconvert` は今回できたので、host から呼ぶだけ
 - 関門B の基準のうち「cramgent で本人が使って困らない」は、本人が今 cramgent をほぼ使っていないので、使う機械（Windows・Mac）に置き換えるかを本人に聞く（フェーズ 5 で確認一覧へ）
+
+## REQ-277（取りまとめ役: Android 0.4.2 を appshelf へ。2026-12-11 02 時台）
+- 02:00 の時点で appshelf の最新は 0.4.1。0.4.2（versionCode 12）は REQ-153 の担当の受け持ちなので、どちらが組むかを問い合わせ中。REQ-263 の Android の直しは HEAD（b7e0ae1）にある。載ったら `relay.py done REQ-277`
