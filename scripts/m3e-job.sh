@@ -1,6 +1,6 @@
 #!/bin/bash
 # REQ-153 の確認を 1 回の job で通す: 組み立て・単体試験・lint → 直す前（950a3ad）の組み立て → エミュレーターで戻る・撮影・gfxinfo
-#   claude-lab job build . --mem 6G --wait 14400 --pull build/m3eshots -- 'bash scripts/m3e-job.sh'
+#   claude-lab job build . --mem 7G --wait 14400 --pull build/m3eshots -- 'bash scripts/m3e-job.sh'
 # gradle とエミュレーターを同時に動かすと小さい VM が固まるので、組み終えて daemon を止めてから起こす
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -19,10 +19,12 @@ say lint
 cp app/build/reports/lint-results-debug.txt "$O/lint-results.txt" 2>/dev/null
 
 say base-build
-rm -rf /tmp/base && git clone -q . /tmp/base && git -C /tmp/base checkout -q $BASE
-(cd /tmp/base && git submodule update --init -q && ./gradlew -q :app:prepareKanadeAssets --rerun && ./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64) >"$O/base-build.log" 2>&1
+./gradlew --stop -q
+B=$HOME/base   # /tmp はメモリ上なので置かない
+rm -rf "$B" && git clone -q . "$B" && git -C "$B" checkout -q $BASE && cp -a .cache "$B/"
+(cd "$B" && git submodule update --init -q && ./gradlew -q :app:prepareKanadeAssets --rerun && ./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64) >"$O/base-build.log" 2>&1
 echo "base rc=$?"
-cp /tmp/base/app/build/outputs/apk/debug/app-debug.apk /tmp/base.apk
+cp "$B"/app/build/outputs/apk/debug/app-debug.apk "$HOME/base.apk"
 ./gradlew --stop -q
 
 say emulator
@@ -40,7 +42,7 @@ bash scripts/m3e-shots.sh settings keyboard transitions 2>&1 | tee "$O/shots.log
 # 同じ順で 直す前 → 直した後 をもう 2 回ずつ測る（ばらつきを見る）
 for n in 1 2; do
   say gfx-$n
-  [ -f /tmp/base.apk ] && APK=/tmp/base.apk S=$O/base$n bash scripts/m3e-shots.sh settings keyboard >"$O/gfx-base$n.log" 2>&1
+  [ -f "$HOME/base.apk" ] && APK="$HOME/base.apk" S=$O/base$n bash scripts/m3e-shots.sh settings keyboard >"$O/gfx-base$n.log" 2>&1
   S=$O/new$n bash scripts/m3e-shots.sh settings keyboard >"$O/gfx-new$n.log" 2>&1
 done
 for f in "$O"/gfx-*.log; do echo "# $f"; grep -A3 '^== gfx' "$f"; done
