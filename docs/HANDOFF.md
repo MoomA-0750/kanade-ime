@@ -41,7 +41,9 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
 ## 次のセッションが最初にやること
-本人が試した結果（アプリごとの打ち始め。Android は 0.4.1）を聞く。無ければ「残っていること」から。
+1. `git status` と下の REQ-153 の節を見る（別のセッションが `app/`・`SPEC.md`・`docs/decisions.md`・`scripts/m3e-shots.sh` を作業中のことがある。動いていれば触らない）
+2. `tailscale status` で cramgent が起きていれば、REQ-141 の Linux の版（「残っていること」の 3）
+3. 本人が試した結果（アプリごとの打ち始め。Android は 0.4.1）があれば聞く
 
 ## 本人の判断待ち（確認一覧）
 決めてもらうことは無い。試してもらうこと: アプリごとの打ち始め（2026-12-09 の項目と、画面キーボードの 12-10 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.1 でまとめて試せる。
@@ -58,8 +60,9 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 - 未 commit のまま: `.claude/`（手元の設定。commit しない）と、REQ-153 の `app/`・`.m3e-ignore`（下の節。PC の版を組むときは混ざらない写しから。claude-lab は作業ツリーを丸ごと送る）。`.cache/`・`dist/`・`.trash/` は git の外。裏で動かしている作業は無い
 
 ## 試し方
-- Kotlin と Android: claude-lab の job。辞書の要る試験は VM で `:app:assembleDebug` → `scripts/rust-dict-prepare.sh /tmp/kd` → `KANADE_DICT_DIR=/tmp/kd ./gradlew :core:test :desktop:test :app:testDebugUnitTest`（`.cache/ui/lab-retry-long.sh build . --mem 6G … -- bash -lc '…'`）
+- Kotlin と Android: claude-lab の job。辞書の要る試験は VM で `:app:assembleDebug` → `scripts/rust-dict-prepare.sh /tmp/kd` → `KANADE_DICT_DIR=/tmp/kd ./gradlew :core:test :desktop:test :app:testDebugUnitTest`（`claude-lab job build <最上位> --mem 8G … -- '…'`。VM の枠が無ければ `--on tofu --wait 3600`。`.cache/ui/lab-retry-long.sh` は終わるまで出力を抱え込み、上限で打ち切られると記録が残らないので使わない）。作業ツリーに他の人の書きかけがあるときは、`rsync` で写し（`build/`・`.cache/`・`dist/`・`.claude/` を除く）を作り、そこの該当箇所を `git checkout HEAD --` で戻してから送る
 - 配布物のエンジン: VM で `:desktop:installDist -Pkanade.target=<osx-aarch64|win-x64|linux-x64>` を `desktop/build/pkg/<target>/` へ写して `--pull` し、`KANADE_ENGINE_DIR=desktop/build/pkg/<target>/kanade-engine` で `scripts/mac.sh build mac`・`scripts/win.sh package`。辞書は手元の `app/build/generated/kanadeAssets`
+- Windows で変わるのがエンジンの jar だけ（`windows/` に差分が無い）なら、to-fu で組まずに前の `Kanade-windows-x64.zip` の `Kanade/lib/` を差し替えて載せられる。差し替えた jar は手元の JDK の `java -cp 'lib/*' dev.mooma.kanade.desktop.MainKt --data <data> type '{Ctrl+Space}…{Space}{Enter}'` で動くか確かめる
 - Mac の公証: `KANADE_NOTARY_PROFILE=kanade` を付ける
 - 画面キーボードは指で打つ経路で確かめる（`input keyevent` は物理キーの経路）。台本は `.cache/ui/req129-*.sh`（`soft_keyboard=ALWAYS` にして `input tap`）。`adb shell` は台本の標準入力を食うので、ファイルに置いて `</dev/null` で走らせる。パスワードの画面は撮ると黒い
 - claude-lab のエミュレーターで IME を試すとき: `am force-stop` のあとは `ime enable` と `ime set` をやり直し、`settings get secure default_input_method` が Kanade かを確かめてから打つ（外れると Gboard で打ったまま通ったように見える）
