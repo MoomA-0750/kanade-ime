@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-11 朝）
+# 引き継ぎ（今の状態、2026-12-11 朝。REQ-269 フェーズ 4 まで）
 
 前の経過の日誌（各セッションの詳しい結果・仮決定）は git の `25946be` の `docs/HANDOFF.md` にある。
 
@@ -29,14 +29,13 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
    - 本人の実機で試してもらう（下の判断待ち）。macOS の切り替えと、Windows の設定の画面は未確認
    - Claude Code の本物のタイトルの記号が `AppRules.CLAUDE_MARK` から漏れると、動いている間にモードが行き来する。出たら記号を足す
    - herdr の中の Claude Code は、`~/.config/herdr/config.toml` の `window_title` に `{terminal_title}` を入れないと見分けられない（本人の設定は変えていない）
-   - Rust のエンジンは `app_rules` を読み書きするだけ（切り替えは未対応）
    - 画面の小さい点（直していない）: Mac の追加の小窓の下の余白と、アプリもタイトルも未指定だと「追加」が押せない理由が出ない。Linux の「Kanade に切り替えると、いつも日本語から始まります」は新しい項目と食い違って読める
 2. Windows の小さい点（前回から）:
    - 学習しない欄（`nolearn`）を知らせるのは Windows だけ。Linux・macOS は秘密の欄だけで学習が止まる
    - 再起動の直後に install.ps1 を走らせると、起動し直したエンジンが jvm.dll をつかんで失敗することがある（もう一度で通る）。jar の差し替え中にエンジンが起きると、壊れたまま動き続ける
    - デスクトップ（入力欄の無い所）で打つと、左上に小さい変換の窓が出る
 3. **REQ-141 の残り: Linux の配布物**（aarch64、cramgent で組む）。2026-12-10 は cramgent が offline（最後に見えたのは 3 日前）。本人がほぼ使っていないので起こすよう頼まない。起きていたら: claude-lab の job で `:desktop:installDist -Pkanade.target=linux-aarch64` → `desktop/build/pkg/linux-aarch64/` へ写して `--pull` → `KANADE_ENGINE_DIR=… scripts/linux.sh build cramgent` → `fetch` → `appshelf publish -app kanade -os linux -arch aarch64` → `relay.py done REQ-141`。載せれば、アプリごとの打ち始め・再変換・学習停止がまとめて Linux に入る
-4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節（フェーズ 3 まで済、次はフェーズ 4）。3b の手順 6（本人の Mac の前での確かめ）は確認一覧
+4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節（フェーズ 4 まで済、次はフェーズ 5）。3b の手順 6（本人の Mac の前での確かめ）は確認一覧。**REQ-153・REQ-240** の残り（描画の比較）は下の節
 5. DeX のキー表（`docs/DEX-KEYS.md`。CLAUDE.md の本人の指示。本人の DeX の操作が要る）、日英混在 P0（`docs/MIXED-INPUT.md`）
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
@@ -98,13 +97,19 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
   - 測り直し（HEAD ba51292）: `golden check` は engine 374/374・host 294/294・log-json 583 行一致、未対応は engine-reconv の 24 だけ。`cargo test --workspace --release` 53 組すべて通過、clippy（`-D warnings`）無警告
 - **フェーズ 2（済、REQ-272、12-11）**: 再変換（`kanade-engine/src/reconvert.rs`: `reconvert`・`reading_of`・`can_reconvert`）と打ち間違いの直し（`kanade-convert/src/typo.rs`: `typo_corrections`・フリックの表。`DictSource.typo_correction` で N-best と文節の候補に混ぜる）を写した。golden の `reconvert`・`readingOf` の op と `dict.reverse`・`dict.typo` を流せる
   - 結果: `golden check` engine 398/398（engine-reconv 24 を含む）・host 294/294・log-json 583 行一致・**未対応 0**。`kanade-tool check` で `typo-*.tsv` 5 本 661 読み・`reverse-*.tsv` 234 文が全件一致。`cargo test --workspace --release` 214 件通過、clippy（`-D warnings`）無警告。`golden_match` は未対応 0 を求める形に替えた
-  - typo の同じコストの並びは Java の HashMap の箱の順を写した（理由は docs/RUST-PHASE2.md「再変換と打ち間違いの直しを Rust へ」）。**この決定は docs/decisions.md にまだ写していない**: main の作業ツリーで REQ-263 が decisions.md を編集中だったため。REQ-263 の commit の後に同じ文を decisions.md へ足す
-  - 移植待ち（docs/REWRITE-PLAN.md 付録）の 1 を消した。残りは 2〜4
+  - typo の同じコストの並びは Java の HashMap の箱の順を写した（理由は decisions の 12-11）
 - **フェーズ 3（済、REQ-276、12-11）**: PC の再変換の host（選んでいる文字で始める・Ctrl+Shift+R・始められないときはアプリへ渡す）とアプリごとの打ち始め（`kanade-engine/src/app_rules.rs`、`title`・`enter`・`field` の行、最近のアプリの保存）を写した。`kanade-server` が逆引きの辞書 `reverse.kdic` を読む。REQ-263 の見本は main の merge で入り、host-voice 86/86 一致
   - Kotlin 側に足したのは記録の道具だけ（`Golden.kt`・`GoldenHost.kt`）。`testdata/golden/host-front.jsonl` 13 場面を録った。claude-lab で `:core:test :desktop:test` 通過
   - 結果: `golden check` engine 398/398・host 307/307・log-json 583 行一致・未対応 0。`cargo test --workspace --release` 234 件通過、clippy（`-D warnings`）無警告。決定は docs/decisions.md の 2026-12-11。移植待ち（docs/REWRITE-PLAN.md 付録）は無し
-- 次（フェーズ 4）: 関門B の数（docs/REWRITE-PLAN.md の関門B。M1 の CPU 時間・メモリ・起動を Kotlin と比べる）と change-reviewer（Rust への移植の差分 11/30 以降を、目的と受け入れ条件だけ渡して見てもらう）。そのあとフェーズ 5（配布の切り替えの準備と本人の判断）。利用中の Kotlin の版はまだ替えない
-- 関門B の基準のうち「cramgent で本人が使って困らない」は、本人が今 cramgent をほぼ使っていないので、使う機械（Windows・Mac）に置き換えるかを本人に聞く（フェーズ 5 で確認一覧へ）
+- **フェーズ 4（済、REQ-303、12-11 朝）**: 数と指摘の扱いは `docs/RUST-GATE-B.md`
+  - M1（本人の MacBook Air、`ssh mac`）で CPU 時間・メモリ・起動はすべて Kotlin 以下。中断の繰り返しも合格
+  - **macOS で Rust 版が zenz と音声のモデルを一度も読めなかった**のを直した（`modelguard.rs`）。change-reviewer 2 本の指摘も直した
+  - 結果: Linux で 234 件通過・clippy（`-D warnings`）無警告・golden engine 398/398・host 307/307。Mac は 232 件通過・失敗 1（`lm_replay_matches_kotlin`。持ち込んだ写しに llama.cpp の版の情報が無いため）。Windows は `cargo check --target x86_64-pc-windows-gnu` だけ
+  - Mac の作業フォルダー `~/kanade-rust-bench` は消した。本人の Kanade と設定には触れていない
+- 次（フェーズ 5）: 配布の切り替えの準備と本人の判断。利用中の Kotlin の版はまだ替えない
+  - 起動の命令（`windows/installer/install.ps1`・`scripts/win.sh`・`mac/build.sh`・`linux/build.sh`）を Rust の実行ファイル向けにする: `-Dkanade.settings` → `KANADE_SETTINGS`、native は実行ファイルの隣の `../native`、sherpa-onnx の C API の共有ライブラリを同梱、`--features audio`
+  - Windows の実機（claude-lab の win VM か to-fu）で初めて動かす: 起動→終了→再起動、窓が出ない、試験
+  - 本人の判断: 関門B の「使って困らない」を試す機械（確認一覧にある）、Mac のマイクの許可の確かめ（確認一覧にある）
 
 ## REQ-277（取りまとめ役: Android 0.4.2 を appshelf へ。2026-12-11 02 時台）
 - 済み: REQ-153 の担当が Android 0.4.2 build 12 を 05:04 に載せた（commit 7a455a0、REQ-263 の直しを含む）。戻すとき: `appshelf remove -app kanade -os android -id 20261211-050403-12-aarch64`
