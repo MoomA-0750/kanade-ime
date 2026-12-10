@@ -627,9 +627,7 @@ object GoldenHost {
     }
 
     fun record(dir: File) {
-        File(dir, "host-front.jsonl").writeText(GoldenSeeds.recordLines(fronts()).joinToString("
-", postfix = "
-"))
+        File(dir, "host-front.jsonl").writeText(GoldenSeeds.recordLines(fronts()).joinToString("\n", postfix = "\n"))
         File(dir, "host-special.jsonl").writeText(GoldenSeeds.recordLines(specials()).joinToString("\n", postfix = "\n"))
         File(dir, "host-afuzz.jsonl").writeText(GoldenSeeds.recordLines(fuzz()).joinToString("\n", postfix = "\n"))
         File(dir, "host-voice.jsonl").writeText(GoldenVoice.recordAll().joinToString("\n", postfix = "\n"))
