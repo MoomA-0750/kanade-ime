@@ -81,8 +81,9 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
 - **直っていない**: パネル（絵文字・クリップボード）で戻ると、キーボードごと閉じる（V17）。`updateBackCallback`（OnBackInvokedCallback、PRIORITY_OVERLAY）を入れたが Android 16 のエミュレーターで効かない。次は一時ログ（登録の有無・呼ばれるか・onKeyDown に届くか）を取る
 - 12-11 夜: Android 10 に無い画面の大きさの API（`CursorAnchor`・`OverlayBar` も `screenBounds()` に）と使い方の「左の一番上」を直し、`docs/m3e-audit.md` の「直したもの」を書いた。**この直しも未組み立て**。VM の空きが無く（lpve は他の job で埋まり、to-fu は VR 中）、戻るの調べは始められていない
   - 戻るの調べ方の当て: 登録先を `window.window?.onBackInvokedDispatcher` から AOSP の InputMethodService と同じ `window.onBackInvokedDispatcher`（Dialog の方）に替えてみる。ログは `updateBackCallback`・受け口・`onKeyDown` に入れ、絵文字（☺ を上へ払う: `input swipe 196 2198 196 2050 150`）→ `input keyevent BACK` と左端からの払いの両方で見る
-- 残り:
-  1. V17、組み立て・試験
+- 12-11 未明（REQ-240 のセッション）: V17 の直しを入れた（マニフェストの `enableOnBackInvokedCallback="true"` と、入力の接続が替わったときの登録し直し。**まだ確かめていない**。一時ログ `KanadeBack` が `KanadeInputMethodService.kt` に残っているので、確かめたら消す）。確認は `scripts/m3e-job.sh`（組み立て・試験・lint・直す前の組み立て・`scripts/m3e-back.sh`・撮影・gfxinfo を 1 回の job で）。記録は `.cache/ui/req153-job.log`、撮ったものは `build/m3eshots/`
+- 残り（REQ-153・REQ-240）:
+  1. V17 の確認、組み立て・試験
   2. 直す前（950a3ad の clone。サブモジュールを `submodule update --init` する）との gfxinfo の比較。直す前の job はエミュレーターが起動せず撮れていない。直した版（to-fu の swiftshader、参考値）: 設定 Janky 64%・打鍵とグライド 48〜63%・パネル 37%
   3. `docs/m3e-audit.md` の「撮影と計測」「直したもの」を埋める
   4. 版を上げて appshelf、`relay.py done REQ-153`

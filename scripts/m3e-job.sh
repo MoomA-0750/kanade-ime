@@ -1,0 +1,47 @@
+#!/bin/bash
+# REQ-153 の確認を 1 回の job で通す: 組み立て・単体試験・lint → 直す前（950a3ad）の組み立て → エミュレーターで戻る・撮影・gfxinfo
+#   claude-lab job build . --mem 6G --wait 14400 --pull build/m3eshots -- 'bash scripts/m3e-job.sh'
+# gradle とエミュレーターを同時に動かすと小さい VM が固まるので、組み終えて daemon を止めてから起こす
+set -uo pipefail
+cd "$(dirname "$0")/.."
+O=$PWD/build/m3eshots; mkdir -p "$O"
+BASE=950a3ad
+say() { echo "== $* ($(date +%T))"; }
+
+say build
+./gradlew -q :app:prepareKanadeAssets --rerun || exit 1
+./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64 || exit 1
+say test
+scripts/rust-dict-prepare.sh /tmp/kd >"$O/dict.log" 2>&1
+KANADE_DICT_DIR=/tmp/kd ./gradlew :core:test :desktop:test :app:testDebugUnitTest >"$O/test.log" 2>&1; echo "test rc=$?"
+say lint
+./gradlew :app:lintDebug >"$O/lint.log" 2>&1; echo "lint rc=$?"
+cp app/build/reports/lint-results-debug.txt "$O/lint-results.txt" 2>/dev/null
+
+say base-build
+rm -rf /tmp/base && git clone -q . /tmp/base && git -C /tmp/base checkout -q $BASE
+(cd /tmp/base && git submodule update --init -q && ./gradlew -q :app:prepareKanadeAssets --rerun && ./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64) >"$O/base-build.log" 2>&1
+echo "base rc=$?"
+cp /tmp/base/app/build/outputs/apk/debug/app-debug.apk /tmp/base.apk
+./gradlew --stop -q
+
+say emulator
+emulator -avd clab36 -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect >"$HOME/clab-emulator.log" 2>&1 &
+trap 'adb -s emulator-5554 emu kill >/dev/null 2>&1' EXIT
+export ANDROID_SERIAL=emulator-5554
+timeout 180 adb wait-for-device || { echo "エミュレーターが見えない"; exit 96; }
+i=0; until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do i=$((i+1)); [ $i -gt 150 ] && exit 96; sleep 2; done
+sleep 30
+
+say back
+bash scripts/m3e-back.sh 2>&1 | tee "$O/back.log"
+say shots
+bash scripts/m3e-shots.sh settings keyboard transitions 2>&1 | tee "$O/shots.log"
+# 同じ順で 直す前 → 直した後 をもう 2 回ずつ測る（ばらつきを見る）
+for n in 1 2; do
+  say gfx-$n
+  [ -f /tmp/base.apk ] && APK=/tmp/base.apk S=$O/base$n bash scripts/m3e-shots.sh settings keyboard >"$O/gfx-base$n.log" 2>&1
+  S=$O/new$n bash scripts/m3e-shots.sh settings keyboard >"$O/gfx-new$n.log" 2>&1
+done
+for f in "$O"/gfx-*.log; do echo "# $f"; grep -A3 '^== gfx' "$f"; done
+say done

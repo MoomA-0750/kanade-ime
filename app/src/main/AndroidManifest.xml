@@ -20,7 +20,9 @@
         </intent>
     </queries>
 
+    <!-- enableOnBackInvokedCallback: IME が戻るの受け口を登録するのに要る（無いと登録が黙って捨てられ、パネルで戻るとキーボードごと閉じる） -->
     <application
+        android:enableOnBackInvokedCallback="true"
         android:localeConfig="@xml/locales_config"
         android:label="@string/app_name"
         android:icon="@drawable/ic_mode_ja"

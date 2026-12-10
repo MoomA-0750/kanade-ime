@@ -5,7 +5,8 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 P=dev.mooma.kanade; IME=$P/.KanadeInputMethodService
-S=build/m3eshots; mkdir -p $S
+S=${S:-build/m3eshots}; mkdir -p $S
+APK=${APK:-app/build/outputs/apk/debug/app-debug.apk}
 CONTACTS=com.google.android.contacts
 
 adb() { command adb "$@" </dev/null; }
@@ -21,7 +22,7 @@ gfx() { echo "== gfx $1"; adb shell dumpsys gfxinfo $P | grep -E 'Total frames r
 rec() { local n=$1 t=$2; shift 2; adb shell screenrecord --time-limit $t --bit-rate 8000000 /sdcard/$n.mp4 & local r=$!; sleep 1; "$@"; wait $r; adb pull /sdcard/$n.mp4 $S/$n.mp4 >/dev/null; echo "rec $n"; }
 prefs() { adb shell am force-stop $P; printf '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map><string name="soft_keyboard">ALWAYS</string>%s</map>\n' "${1:-}" | command adb shell "run-as $P sh -c 'mkdir -p shared_prefs; cat > shared_prefs/kanade.xml'"; adb shell ime enable $IME >/dev/null; adb shell ime set $IME >/dev/null; sleep 2; }
 
-adb install -r app/build/outputs/apk/debug/app-debug.apk >/dev/null
+adb install -r "$APK" >/dev/null
 adb shell cmd locale set-app-locales $P --locales ja-JP
 adb shell wm size; adb shell wm density
 prefs

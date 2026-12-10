@@ -1125,15 +1125,26 @@ class KanadeInputMethodService : InputMethodService() {
         val current = backCallback as android.window.OnBackInvokedCallback?
         if (need && current == null) {
             val callback = android.window.OnBackInvokedCallback {
+                android.util.Log.i("KanadeBack", "invoked mode=${host?.mode}")
                 if (host?.mode == InputViewHost.Mode.GROUP_NAME && sourceMenu == null) endGroupName()
                 else if (!closeLayer()) requestHideSelf(0)
             }
             dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
             backCallback = callback
+            android.util.Log.i("KanadeBack", "register mode=$mode")
         } else if (!need && current != null) {
             dispatcher.unregisterOnBackInvokedCallback(current)
             backCallback = null
         }
+    }
+
+    /** 戻るの受け口は入力の接続ごとにアプリへ中継されるので、パネルを出したまま接続が替わったら登録し直す */
+    private fun rebindBackCallback() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        val current = backCallback as android.window.OnBackInvokedCallback? ?: return
+        window.window?.onBackInvokedDispatcher?.unregisterOnBackInvokedCallback(current)
+        backCallback = null
+        updateBackCallback()
     }
 
     /** 戻る操作で、開いているものを1つ閉じる。閉じるものがなければ false（キーボードを閉じる） */
@@ -1433,6 +1444,7 @@ class KanadeInputMethodService : InputMethodService() {
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         applyKeyboardSettings()
+        rebindBackCallback()
         // 新しい入力欄に入ったら、設定のモード（日本語・英字）から始める。LAST は前のまま。
         // アプリごとの打ち始めがあるアプリは、アプリに入ったとき（enterApp）だけそろえる
         applyPendingAppStart()
@@ -1511,6 +1523,7 @@ class KanadeInputMethodService : InputMethodService() {
             if (event.repeatCount > 0) return true
             closingKey = 0
         }
+        if (keyCode == KeyEvent.KEYCODE_BACK) android.util.Log.i("KanadeBack", "onKeyDown mode=${host?.mode}")
         if (keyCode == KeyEvent.KEYCODE_BACK && naming == null && event.repeatCount == 0 && closeLayer()) {
             consumedDown += keyCode
             return true
