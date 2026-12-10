@@ -89,3 +89,10 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
   4. 版を上げて appshelf、`relay.py done REQ-153`
 - 撮影: `claude-lab job build . --on tofu --wait 7200 --mem 7G --emulator --pull build/m3eshots -- '<:app:prepareKanadeAssets --rerun → :app:assembleDebug -Pkanade.abis=x86_64 → bash scripts/m3e-shots.sh [settings|keyboard|transitions]>'`（「エミュレーターが見えない」はもう一度）
 - appshelf への配布は夜間モードの間は積むだけ（朝の確認一覧）。昼に引き継いだら、試験が通れば確認なしで載せて戻し方を記録する
+
+## REQ-263（音声入力で未確定の文字が消える。2026-12-11 01 時台、作業中）
+- 本人は Windows の visor 経由で使っていた。原因と直しは `docs/decisions.md` の 12-11、仕様は SPEC 8-19
+- 直しと試験は作業ツリーにあり未 commit（desktop/・rust/・SPEC.md・decisions・`KanadeInputMethodService.kt` の音声の部分）。Rust の試験は通過。Kotlin の試験と共通試験の記録の作り直しは claude-lab の job（`build/req263-job.sh`、結果は `build/req263/`）の VM の空き待ち
+- 残り: 記録を `testdata/golden` へ戻す（`tar xzf build/req263/golden.tgz`）→ `cargo run -p kanade-tool -- golden check` → commit → Windows の版を `dist/Kanade-windows-x64.zip` の `Kanade/lib/` 差し替えで appshelf へ → `relay.py done REQ-263`。Android は REQ-153 の次の版に含まれる
+- to-fu に入っている Kanade は 11/18 の版。直りを確かめるには本人が新しい版を入れる必要がある（本人は VR 中のことがあるので勝手に入れない）
+- この作業で to-fu の `%LOCALAPPDATA%\visor\companion.1.log` を誤って消した（PowerShell の `rd` は `Remove-Item` の別名。戻せない）
