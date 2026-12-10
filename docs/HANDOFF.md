@@ -36,7 +36,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
    - 再起動の直後に install.ps1 を走らせると、起動し直したエンジンが jvm.dll をつかんで失敗することがある（もう一度で通る）。jar の差し替え中にエンジンが起きると、壊れたまま動き続ける
    - デスクトップ（入力欄の無い所）で打つと、左上に小さい変換の窓が出る
 3. **REQ-141 の残り: Linux の配布物**（aarch64、cramgent で組む）。2026-12-10 は cramgent が offline（最後に見えたのは 3 日前）。本人がほぼ使っていないので起こすよう頼まない。起きていたら: claude-lab の job で `:desktop:installDist -Pkanade.target=linux-aarch64` → `desktop/build/pkg/linux-aarch64/` へ写して `--pull` → `KANADE_ENGINE_DIR=… scripts/linux.sh build cramgent` → `fetch` → `appshelf publish -app kanade -os linux -arch aarch64` → `relay.py done REQ-141`。載せれば、アプリごとの打ち始め・再変換・学習停止がまとめて Linux に入る
-4. Rust: 3b の手順 6（本人の Mac の前での確かめ）→ 手順 7。再変換・typo の 24 場面は Rust 未対応
+4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節。3b の手順 6（本人の Mac の前での確かめ）は確認一覧
 5. DeX のキー表（`docs/DEX-KEYS.md`。CLAUDE.md の本人の指示。本人の DeX の操作が要る）、日英混在 P0（`docs/MIXED-INPUT.md`）
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
@@ -97,3 +97,12 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
 - to-fu に入っている Kanade は 11/18 の版。直りを確かめるには本人が新しい版を入れる必要がある（本人は VR 中のことがあるので勝手に入れない）
 - REQ-268（取りまとめ役: Rust への反映と見本の録り直しの記録）は済み（docs/RUST-PHASE3B.md の先頭）。Rust のコードは REQ-263 と一緒に commit する
 - この作業で to-fu の `%LOCALAPPDATA%\visor\companion.1.log` を誤って消した（PowerShell の `rd` は `Remove-Item` の別名。戻せない）
+
+## REQ-269（Rust コアへの移行の続き。2026-12-11 未明に再開）
+- 作業は worktree `~/Documents/git-cloned/kanade-ime-rust`（ブランチ `rust-catchup`）。main の作業ツリーには REQ-263 の未 commit の Rust があるので、Rust のコードはそちらで触らない。区切りで main へ merge する
+  - worktree の準備: `app/build` は main の `app/build` への symlink（`.git/info/exclude` で外した）、辞書は `scripts/rust-dict-prepare.sh $PWD/.cache/kd`、サブモジュールは init 済み
+- フェーズ（phase-board）: 1 洗い出しと測り直し → 2 再変換・typo の 24 場面 → 3 PC の再変換の host・アプリごとの打ち始め・REQ-263 の見本 → 4 関門B の数（M1 の CPU 時間・メモリ・起動）と change-reviewer → 5 配布の切り替えの準備と本人の判断
+- **フェーズ 1（済）**: 11/30 以降の Kotlin の commit を照らし、Rust に無いものを `docs/REWRITE-PLAN.md` の付録「移植待ち」に 4 件書いた（再変換と typo／PC の再変換の host／アプリごとの打ち始め／REQ-263）。言語の資源（085bf2d）・1 文字のライブ変換（eec0da5）・REQ-141（8e4c92e）・plain の欄（de03754）・focus で文脈を捨てる（81c1652）は Rust にも入っていた
+  - 測り直し（HEAD ba51292）: `golden check` は engine 374/374・host 294/294・log-json 583 行一致、未対応は engine-reconv の 24 だけ。`cargo test --workspace --release` 53 組すべて通過、clippy（`-D warnings`）無警告
+- 次（フェーズ 2）: Kotlin の `InputEngine.reconvert`・`reconvertByDictionary`・`piecesOf`・`readingOf`・`canReconvert`（core の InputEngine.kt 490〜605 行）と `KanaKanjiConverter.typoCorrections`・`FlickTypos` を kanade-engine・kanade-convert へ写す。Rust に既にあるもの: `committed_readings`・`segment_readings`・`remember_readings`・`convert_with_prefix`・`reverse_reading`・`reconvert_original`。正本は engine-reconv 24 場面と `testdata/nbest/typo-*.tsv`・`reverse-*.tsv`。`kanade-tool/src/golden.rs` 329 行の「未対応」を外す
+- 関門B の基準のうち「cramgent で本人が使って困らない」は、本人が今 cramgent をほぼ使っていないので、使う機械（Windows・Mac）に置き換えるかを本人に聞く（フェーズ 5 で確認一覧へ）
