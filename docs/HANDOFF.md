@@ -79,10 +79,12 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
 - 済み: 監査 `docs/m3e-audit.md`、直し（commit 済み）。to-fu で組み立て・単体試験・lint が通り、設定と画面キーボードを撮って screen-auditor の指摘も直した。SPEC 7-20・9-6、decisions
   - 最後の小さい直し（音声の札の色・画面の切り替えの fadeOut・一時ログの除去）は組み立てていない
 - **直っていない**: パネル（絵文字・クリップボード）で戻ると、キーボードごと閉じる（V17）。`updateBackCallback`（OnBackInvokedCallback、PRIORITY_OVERLAY）を入れたが Android 16 のエミュレーターで効かない。次は一時ログ（登録の有無・呼ばれるか・onKeyDown に届くか）を取る
+- 12-11 夜: Android 10 に無い画面の大きさの API（`CursorAnchor`・`OverlayBar` も `screenBounds()` に）と使い方の「左の一番上」を直し、`docs/m3e-audit.md` の「直したもの」を書いた。**この直しも未組み立て**。VM の空きが無く（lpve は他の job で埋まり、to-fu は VR 中）、戻るの調べは始められていない
+  - 戻るの調べ方の当て: 登録先を `window.window?.onBackInvokedDispatcher` から AOSP の InputMethodService と同じ `window.onBackInvokedDispatcher`（Dialog の方）に替えてみる。ログは `updateBackCallback`・受け口・`onKeyDown` に入れ、絵文字（☺ を上へ払う: `input swipe 196 2198 196 2050 150`）→ `input keyevent BACK` と左端からの払いの両方で見る
 - 残り:
   1. V17、組み立て・試験
   2. 直す前（950a3ad の clone。サブモジュールを `submodule update --init` する）との gfxinfo の比較。直す前の job はエミュレーターが起動せず撮れていない。直した版（to-fu の swiftshader、参考値）: 設定 Janky 64%・打鍵とグライド 48〜63%・パネル 37%
   3. `docs/m3e-audit.md` の「撮影と計測」「直したもの」を埋める
   4. 版を上げて appshelf、`relay.py done REQ-153`
 - 撮影: `claude-lab job build . --on tofu --wait 7200 --mem 7G --emulator --pull build/m3eshots -- '<:app:prepareKanadeAssets --rerun → :app:assembleDebug -Pkanade.abis=x86_64 → bash scripts/m3e-shots.sh [settings|keyboard|transitions]>'`（「エミュレーターが見えない」はもう一度）
-- 前からの小さい点（直していない）: `CursorAnchor`・`OverlayBar` の `currentWindowMetrics` は Android 10 に無い／使い方の「左の一番上」は1列の画面に合わない
+- appshelf への配布は夜間モードの間は積むだけ（朝の確認一覧）。昼に引き継いだら、試験が通れば確認なしで載せて戻し方を記録する

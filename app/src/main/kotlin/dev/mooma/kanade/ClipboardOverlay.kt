@@ -59,7 +59,7 @@ class ClipboardOverlay(
      * 大きさを変えたことがあればその大きさ、なければ画面キーボードのパネルと同じくらいの幅で、高さは中身に合わせる
      */
     fun show() {
-        val screen = screenBounds()
+        val screen = wm.screenBounds()
         val w = settings.clipboardOverlayWidth.takeIf { it > 0 }?.let { clampWidth(it) }
             ?: minOf(screen.width() - dp(16), dp(720))
         panel.dismissLayers()
@@ -87,7 +87,7 @@ class ClipboardOverlay(
     fun ensureHeight(heightDp: Int) {
         val needed = clampHeight(dp(heightDp + HANDLE_DP))
         if (!added || params.height >= needed) return
-        val screen = screenBounds()
+        val screen = wm.screenBounds()
         params.height = needed
         params.y = params.y.coerceIn(0, maxOf(0, screen.height() - needed))
         wm.updateViewLayout(frame, params)
@@ -101,15 +101,10 @@ class ClipboardOverlay(
         }
     }
 
-    private fun clampWidth(w: Int) = w.coerceIn(dp(MIN_WIDTH_DP), maxOf(dp(MIN_WIDTH_DP), screenBounds().width()))
-    private fun clampHeight(h: Int) = h.coerceIn(dp(MIN_HEIGHT_DP), maxOf(dp(MIN_HEIGHT_DP), screenBounds().height()))
+    private fun clampWidth(w: Int) = w.coerceIn(dp(MIN_WIDTH_DP), maxOf(dp(MIN_WIDTH_DP), wm.screenBounds().width()))
+    private fun clampHeight(h: Int) = h.coerceIn(dp(MIN_HEIGHT_DP), maxOf(dp(MIN_HEIGHT_DP), wm.screenBounds().height()))
 
     private fun dp(v: Int) = (v * density).toInt()
-
-    /** 画面の大きさ。Android 10（minSdk 29）には WindowMetrics が無い */
-    private fun screenBounds(): android.graphics.Rect =
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) wm.currentWindowMetrics.bounds
-        else android.graphics.Point().let { @Suppress("DEPRECATION") wm.defaultDisplay.getRealSize(it); android.graphics.Rect(0, 0, it.x, it.y) }
 
     /** パネルの下のつまみ。真ん中をつまんで動かし、右下の角で大きさを変える。2回たたくと元に戻す */
     private inner class Handle : View(context) {
@@ -171,7 +166,7 @@ class ClipboardOverlay(
                     val dy = (e.rawY - startRawY).toInt()
                     if (!moved && kotlin.math.hypot(dx.toFloat(), dy.toFloat()) < 4 * density) return true
                     moved = true
-                    val screen = screenBounds()
+                    val screen = wm.screenBounds()
                     if (mode == 1) {
                         params.x = (startX + dx).coerceIn(0, maxOf(0, screen.width() - params.width))
                         params.y = (startY + dy).coerceIn(0, maxOf(0, screen.height() - params.height))

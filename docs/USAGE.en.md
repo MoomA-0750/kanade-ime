@@ -4,7 +4,7 @@ Kanade is a Japanese input method with voice typing, for physical and on-screen 
 
 ## Getting started
 
-1. Open Kanade's settings. If anything still needs setting up, a guide appears at the top left. Follow it to enable Kanade as an input method and switch to it
+1. Open Kanade's settings. If anything still needs setting up, a guide appears at the top of the list. Follow it to enable Kanade as an input method and switch to it
 2. Allow "Display over other apps". Kanade uses this to show conversion candidates and the "あ"/"A" indicator near the cursor (without it, candidates may not appear on Galaxy devices when you use a physical keyboard)
 3. If you want to use voice input, also allow the microphone
 

@@ -41,7 +41,7 @@ class CursorAnchor {
      * カーソルが分からなければ（Termux など）画面下の中央。画面キーボードを出していれば、その上端を画面の下として扱う
      */
     fun place(context: Context, wm: WindowManager, w: Int, h: Int, a: RectF?, preferAbove: Boolean = false): Pair<Int, Int> {
-        val screen = wm.currentWindowMetrics.bounds
+        val screen = wm.screenBounds()
         val density = context.resources.displayMetrics.density
         val gap = (4 * density).toInt()
         val keyboard = keyboardTop()
@@ -56,3 +56,8 @@ class CursorAnchor {
         return x to y
     }
 }
+
+/** 画面の大きさ。Android 10（minSdk 29）には WindowMetrics が無い */
+fun WindowManager.screenBounds(): android.graphics.Rect =
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) currentWindowMetrics.bounds
+    else android.graphics.Point().let { @Suppress("DEPRECATION") defaultDisplay.getRealSize(it); android.graphics.Rect(0, 0, it.x, it.y) }

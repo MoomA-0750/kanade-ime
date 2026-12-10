@@ -47,7 +47,7 @@ class OverlayBar(private val context: Context, private val anchor: CursorAnchor,
         update(bar)
         bar.measure(
             View.MeasureSpec.makeMeasureSpec(maxWidth(bar.previewOnly), View.MeasureSpec.AT_MOST),
-            View.MeasureSpec.makeMeasureSpec(wm.currentWindowMetrics.bounds.height(), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(wm.screenBounds().height(), View.MeasureSpec.AT_MOST),
         )
         if (!added || keptPreviewOnly != bar.previewOnly) {
             keptWidth = 0
@@ -78,7 +78,7 @@ class OverlayBar(private val context: Context, private val anchor: CursorAnchor,
 
     /** 候補の一覧は 480dp まで。入力中の文字だけ（音声入力の途中の長い文など）は画面の幅近くまで広げる */
     private fun maxWidth(wide: Boolean): Int {
-        val screen = wm.currentWindowMetrics.bounds
+        val screen = wm.screenBounds()
         val density = context.resources.displayMetrics.density
         return if (wide) minOf(screen.width() - (16 * density).toInt(), (900 * density).toInt())
         else minOf(screen.width(), (480 * density).toInt())
