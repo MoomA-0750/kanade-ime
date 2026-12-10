@@ -93,29 +93,13 @@ class FlickKeyboardView(
         textSize = 11 * resources.displayMetrics.scaledDensity
         color = palette.dim
     }
-    private val icons = HashMap<Int, android.graphics.drawable.Drawable>()
+    private val icons = HashMap<Long, android.graphics.drawable.Drawable>()
     private val handler = Handler(Looper.getMainLooper())
 
-    /** 押したときのピル型への変形（0: ふつうの角、1: ピル型）と、その動き（QWERTY と同じ） */
-    private val pill = HashMap<Cell, Float>()
-    private val pillAnimators = HashMap<Cell, android.animation.ValueAnimator>()
+    /** 押したときのピル型への変形（0: ふつうの角、1: ピル型。QWERTY と同じ） */
+    private val pill = PressShape<Cell> { invalidate() }
 
-    private fun animatePill(cell: Cell, pressed: Boolean) {
-        pillAnimators.remove(cell)?.cancel()
-        val from = pill[cell] ?: 0f
-        val to = if (pressed) 1f else 0f
-        if (from == to) return
-        pillAnimators[cell] = android.animation.ValueAnimator.ofFloat(from, to).apply {
-            duration = if (pressed) 90L else 280L
-            interpolator = if (pressed) android.view.animation.DecelerateInterpolator() else android.view.animation.OvershootInterpolator(1.2f)
-            addUpdateListener {
-                val v = it.animatedValue as Float
-                if (v <= 0f && !pressed) pill.remove(cell) else pill[cell] = v
-                invalidate()
-            }
-            start()
-        }
-    }
+    private fun animatePill(cell: Cell, pressed: Boolean) = pill.animate(cell, pressed)
 
     /** 高さの倍率（画面キーボードと同じ設定） */
     var heightPercent = 100
@@ -327,8 +311,6 @@ class FlickKeyboardView(
             else -> plain.map { (slot, rect) -> slot to (rect to rect) }
         }
         if (cells.map { it.slot } != next.map { it.first }) {
-            pillAnimators.values.forEach { it.cancel() }
-            pillAnimators.clear()
             pill.clear()
             cells.clear()
             for ((slot, _) in next) cells += Cell(slot, RectF())
@@ -362,12 +344,18 @@ class FlickKeyboardView(
         }
         keyPaint.color = fill
         // 押すとピル型に変わり、離すと弾むように戻る（画面キーボードの QWERTY と同じ）
-        val base = 10 * density
-        val r = base + (minOf(cell.rect.width(), cell.rect.height()) / 2 - base) * (pill[cell] ?: 0f).coerceAtLeast(0f)
+        val base = ImeStyle.KEY_RADIUS_DP * density
+        val r = base + (minOf(cell.rect.width(), cell.rect.height()) / 2 - base) * pill[cell].coerceAtLeast(0f)
         canvas.drawRoundRect(cell.rect, r, r, keyPaint)
         val cx = cell.rect.centerX()
         val cy = cell.rect.centerY()
         if (fn != null) {
+            // 払っている間は、離すと起きることを真ん中に大きく出す（文字のキーと同じ）
+            val swiped = touch?.let { swipedIcon(fn, it) }
+            if (swiped != null) {
+                drawIcon(canvas, swiped, cx, cy, minOf(22 * density, cell.rect.height() * 0.45f), palette.accent)
+                return
+            }
             val icon = when (fn) {
                 "undo" -> R.drawable.sym_undo
                 "tab" -> R.drawable.sym_keyboard_tab
@@ -447,6 +435,29 @@ class FlickKeyboardView(
         }
     }
 
+    private fun swipedIcon(fn: String, t: Touch): Int? {
+        if (fn == "tab") return if (t.tabCode == KeyEvent.KEYCODE_TAB || converting) null else arrowIcon(t.tabCode)
+        if (t.dir == FlickTables.Dir.TAP) return null
+        return when (fn) {
+            "undo" -> when (t.dir) {
+                FlickTables.Dir.LEFT -> R.drawable.sym_select_all
+                FlickTables.Dir.RIGHT -> R.drawable.sym_redo
+                FlickTables.Dir.UP -> R.drawable.sym_content_copy
+                else -> R.drawable.sym_content_paste
+            }
+            "emoji" -> R.drawable.sym_content_paste
+            "mode" -> when (t.dir) {
+                FlickTables.Dir.UP -> R.drawable.sym_keyboard
+                FlickTables.Dir.DOWN -> R.drawable.sym_picture_in_picture_alt
+                FlickTables.Dir.LEFT -> R.drawable.sym_settings
+                else -> null
+            }
+            // 払って離すと録音を捨てる
+            "voice" -> R.drawable.sym_close
+            else -> null
+        }
+    }
+
     /** 英字の大文字の状態を表示にも反映する */
     private fun shown(s: String) = if (layout == Layout.ALPHABET && upper && s.length == 1 && s[0].isLetter()) s.uppercase() else s
 
@@ -461,10 +472,11 @@ class FlickKeyboardView(
     }
 
     private fun drawIcon(canvas: Canvas, id: Int, cx: Float, cy: Float, size: Float, tint: Int) {
-        val d = icons.getOrPut(id) { context.getDrawable(id)!!.mutate() }
+        val d = icons.getOrPut((id.toLong() shl 32) or (tint.toLong() and 0xFFFFFFFFL)) {
+            context.getDrawable(id)!!.mutate().apply { setTint(tint) }
+        }
         val half = (size / 2).toInt()
         d.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
-        d.setTint(tint)
         d.draw(canvas)
     }
 
@@ -509,6 +521,7 @@ class FlickKeyboardView(
                         if (code != t.tabCode) {
                             t.tabCode = code
                             scheduleRepeat(pid, t)
+                            invalidate()
                         }
                     }
                     val dir = direction(t, event.getX(p), event.getY(p))

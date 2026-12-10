@@ -31,6 +31,9 @@ class KeyboardPalette(
     val voice: Int,
     val onVoice: Int,
 ) {
+    /** 浮く面の境目の線（影の代わり。outlineVariant にあたる） */
+    val outline: Int get() = mix(background, dim, 0.35f)
+
     companion object {
         /** [a] と [b] を [t] の割合で混ぜる */
         private fun mix(a: Int, b: Int, t: Float): Int = Color.rgb(

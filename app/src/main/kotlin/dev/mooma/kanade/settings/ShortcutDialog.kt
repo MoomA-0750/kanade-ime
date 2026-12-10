@@ -1,5 +1,8 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.material3.ButtonDefaults
 import android.view.KeyEvent
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Column
@@ -61,7 +64,7 @@ fun ShortcutDialog(
                 RadioRows(presets.map<KeyShortcut, Pair<KeyShortcut?, String>> { it to it.label() } + (null to none), current) { onPick(it) }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.voice_close)) } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.voice_close)) } },
     )
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

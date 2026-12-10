@@ -40,7 +40,7 @@ class CursorAnchor {
      * 大きさ [w]×[h] の窓の左上の位置。カーソルの行の下に出し、はみ出すなら行の上に出す。
      * カーソルが分からなければ（Termux など）画面下の中央。画面キーボードを出していれば、その上端を画面の下として扱う
      */
-    fun place(context: Context, wm: WindowManager, w: Int, h: Int, a: RectF?): Pair<Int, Int> {
+    fun place(context: Context, wm: WindowManager, w: Int, h: Int, a: RectF?, preferAbove: Boolean = false): Pair<Int, Int> {
         val screen = wm.currentWindowMetrics.bounds
         val density = context.resources.displayMetrics.density
         val gap = (4 * density).toInt()
@@ -52,7 +52,7 @@ class CursorAnchor {
         }
         val x = a.left.toInt().coerceIn(0, maxOf(0, screen.width() - w))
         val below = a.bottom.toInt() + gap
-        val y = if (below + h <= bottom) below else maxOf(0, minOf(a.top.toInt(), bottom) - h - gap)
+        val y = if (!preferAbove && below + h <= bottom) below else maxOf(0, minOf(a.top.toInt(), bottom) - h - gap)
         return x to y
     }
 }

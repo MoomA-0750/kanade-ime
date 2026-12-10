@@ -2,9 +2,7 @@ package dev.mooma.kanade
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.RippleDrawable
+import android.graphics.drawable.InsetDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.TextUtils
@@ -54,7 +52,7 @@ class GroupNameView(
         // 長い名前は、打っている末尾が見えるように頭を省く
         ellipsize = TextUtils.TruncateAt.START
         setPadding(dp(16), 0, dp(16), 0)
-        background = rounded(palette.key, 16)
+        background = ImeStyle.rounded(palette.key, ImeStyle.SURFACE_RADIUS_DP * density)
     }
     private val mode = TextView(context).apply {
         setTextColor(palette.dim)
@@ -74,9 +72,9 @@ class GroupNameView(
         isClickable = true
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            addView(button(context.getString(R.string.ime_clipboard_cancel), filled = false) { onCancel() }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(40)))
+            addView(button(context.getString(R.string.ime_clipboard_cancel), filled = false) { onCancel() }, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)))
             addView(title, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            addView(create, LayoutParams(LayoutParams.WRAP_CONTENT, dp(40)))
+            addView(create, LayoutParams(LayoutParams.WRAP_CONTENT, dp(48)))
         }, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
         addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -84,7 +82,7 @@ class GroupNameView(
             addView(mode, LayoutParams(dp(40), dp(44)))
         }, LayoutParams(LayoutParams.MATCH_PARENT, dp(44)))
         // 候補が無いときも高さは変えない（キーボードの位置が打つたびに動かないように）
-        addView(candidateScroll, LayoutParams(LayoutParams.MATCH_PARENT, dp(40)).apply { topMargin = dp(4) })
+        addView(candidateScroll, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)))
     }
 
     /** 空の欄にして出し直す */
@@ -124,12 +122,12 @@ class GroupNameView(
             val on = i == selected
             val view = TextView(context).apply {
                 text = word
-                setTextColor(if (on) palette.onAccent else palette.text)
+                setTextColor(if (on) palette.onModOnce else palette.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
                 gravity = Gravity.CENTER
-                setPadding(dp(14), 0, dp(14), 0)
                 minWidth = dp(48)
-                background = pressable(if (on) palette.accent else 0)
+                background = pressable(if (on) palette.modOnce else 0)
+                setPadding(dp(14), 0, dp(14), 0)
                 setOnClickListener { onCandidate(i) }
             }
             candidates.addView(view, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT).apply { marginEnd = dp(4) })
@@ -166,20 +164,16 @@ class GroupNameView(
         create.alpha = if (ready) 1f else 0.38f
     }
 
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        cornerRadius = dp(radius).toFloat()
-        setColor(color)
-    }
-
-    private fun pressable(color: Int) = RippleDrawable(ColorStateList.valueOf(palette.pressed), rounded(color, 20), rounded(-1, 20))
+    /** 見た目は 40dp の錠剤、押せるのは 48dp。余白は background を付けたあとに入れる（InsetDrawable が上書きするため） */
+    private fun pressable(color: Int) = InsetDrawable(ImeStyle.pressable(palette, color, ImeStyle.PILL_PX), 0, dp(4), 0, dp(4))
 
     private fun button(label: String, filled: Boolean, onClick: () -> Unit) = TextView(context).apply {
         text = label
         setTextColor(if (filled) palette.onAccent else palette.accent)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         gravity = Gravity.CENTER
-        setPadding(dp(18), 0, dp(18), 0)
         background = pressable(if (filled) palette.accent else 0)
+        setPadding(dp(18), 0, dp(18), 0)
         setOnClickListener {
             performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
             onClick()

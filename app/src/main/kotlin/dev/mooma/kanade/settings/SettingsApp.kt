@@ -1,5 +1,28 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -7,7 +30,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
-import androidx.activity.compose.BackHandler
+import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -83,6 +106,7 @@ private val LIST_PANE_WIDTH = 360.dp
  * 設定画面の全体。スマホの幅では1カラム（一覧→中身へ移る）、広い画面では2カラム。
  * 足りない権限・設定があるときだけ、一覧の一番上にその案内を出す。[resumeTick] は画面に戻るたびに増える（権限の状態を読み直す）
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SettingsApp(resumeTick: Int) {
     var selected by rememberSaveable { mutableStateOf<Category?>(null) }
@@ -90,20 +114,68 @@ fun SettingsApp(resumeTick: Int) {
         // 実際の幅（インチ）も見る（表示を小さくした細い画面では2カラムにしない。画面キーボードと同じ決まり）
         val context = LocalContext.current
         val px = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.roundToPx() }
+        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+        val scaleSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+        // 出ていく画面は先に薄くする（二つの画面の文字が重なって読めなくなる時間を短くする）
+        val fastEffects = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+        // 一覧のスクロール位置と上の帯の開き具合は、詳細へ移っても覚える
+        val listState = rememberSaveableStateHolder()
         if (maxWidth >= TWO_PANE_WIDTH && dev.mooma.kanade.ScreenWidth.isWide(context, px)) {
             val current = selected ?: Category.INPUT
             Row(Modifier.fillMaxSize()) {
-                ListPane(resumeTick, current, onSelect = { selected = it }, modifier = Modifier.width(LIST_PANE_WIDTH).fillMaxHeight())
+                listState.SaveableStateProvider("list") {
+                    ListPane(resumeTick, current, onSelect = { selected = it }, modifier = Modifier.width(LIST_PANE_WIDTH).fillMaxHeight())
+                }
                 VerticalDivider()
-                DetailPane(current, onBack = null, modifier = Modifier.weight(1f).fillMaxHeight())
+                // 同じ階層の切り替えはフェードスルー。区分ごとに別の中身にして、スクロール位置を持ち越さない
+                AnimatedContent(
+                    targetState = current,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    transitionSpec = { (fadeIn(effects) + scaleIn(scaleSpec, initialScale = 0.96f)) togetherWith fadeOut(effects) },
+                    label = "detail",
+                ) { category ->
+                    DetailPane(category, onBack = null, modifier = Modifier.fillMaxSize())
+                }
             }
         } else {
-            BackHandler(enabled = selected != null) { selected = null }
-            AnimatedContent(targetState = selected, label = "pane") { category ->
+            // 戻る操作の途中は、詳細が指に付いて縮む
+            val backProgress = remember { Animatable(0f) }
+            val scope = rememberCoroutineScope()
+            LaunchedEffect(selected) { if (selected != null) backProgress.snapTo(0f) }
+            PredictiveBackHandler(enabled = selected != null) { events ->
+                try {
+                    events.collect { backProgress.snapTo(it.progress) }
+                    selected = null
+                } catch (e: CancellationException) {
+                    scope.launch { backProgress.animateTo(0f, scaleSpec) }
+                    throw e
+                }
+            }
+            // 一覧↔詳細は共有の軸 X（深く入るときは右から、戻るときは左から）
+            AnimatedContent(
+                targetState = selected,
+                transitionSpec = {
+                    val sign = if (targetState != null) 1 else -1
+                    (slideInHorizontally(spatial) { sign * it / 6 } + fadeIn(effects)) togetherWith
+                        (slideOutHorizontally(spatial) { -sign * it / 6 } + fadeOut(fastEffects))
+                },
+                label = "pane",
+            ) { category ->
                 if (category == null) {
-                    ListPane(resumeTick, null, onSelect = { selected = it }, modifier = Modifier.fillMaxSize())
+                    listState.SaveableStateProvider("list") {
+                        ListPane(resumeTick, null, onSelect = { selected = it }, modifier = Modifier.fillMaxSize())
+                    }
                 } else {
-                    DetailPane(category, onBack = { selected = null }, modifier = Modifier.fillMaxSize())
+                    DetailPane(
+                        category,
+                        onBack = { selected = null },
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            val scale = 1f - 0.1f * backProgress.value
+                            scaleX = scale
+                            scaleY = scale
+                        },
+                    )
                 }
             }
         }
@@ -116,6 +188,7 @@ private fun ListPane(resumeTick: Int, selected: Category?, onSelect: (Category) 
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     Scaffold(
         modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.surface,
         topBar = {
             LargeFlexibleTopAppBar(
                 title = { Text("Kanade") },
@@ -241,13 +314,13 @@ private fun SetupCard(title: String, why: String, action: String, onClick: () ->
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         ),
     ) {
-        Column(Modifier.padding(KasaneSpace.s5), verticalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
+        Column(Modifier.padding(horizontal = KasaneSpace.s5, vertical = KasaneSpace.s4), verticalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.sym_warning), contentDescription = null, modifier = Modifier.size(20.dp))
                 Text(title, Modifier.padding(start = KasaneSpace.s2), style = MaterialTheme.typography.titleMedium)
             }
             Text(why, style = MaterialTheme.typography.bodyMedium)
-            Button(onClick = onClick, modifier = Modifier.align(Alignment.End)) { Text(action) }
+            Button(shapes = ButtonDefaults.shapes(), onClick = onClick, modifier = Modifier.align(Alignment.End)) { Text(action) }
         }
     }
 }
@@ -272,20 +345,26 @@ data class SetupState(val imeEnabled: Boolean, val imeSelected: Boolean, val ove
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailPane(category: Category, onBack: (() -> Unit)?, modifier: Modifier) {
+    val scroll = TopAppBarDefaults.pinnedScrollBehavior()
+    val snackbar = remember { SnackbarHostState() }
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scroll.nestedScrollConnection),
+        containerColor = MaterialTheme.colorScheme.surface,
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
+                scrollBehavior = scroll,
                 title = { Text(stringResource(category.title)) },
                 navigationIcon = {
                     if (onBack != null) {
-                        IconButton(onClick = onBack) { Icon(painterResource(R.drawable.sym_arrow_back), contentDescription = stringResource(R.string.app_back)) }
+                        IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) { Icon(painterResource(R.drawable.sym_arrow_back), contentDescription = stringResource(R.string.app_back)) }
                     }
                 },
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // 入力欄がキーボードに隠れないように、キーボードの分も空ける
+        Box(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
                     .widthIn(max = 840.dp)
@@ -294,18 +373,20 @@ private fun DetailPane(category: Category, onBack: (() -> Unit)?, modifier: Modi
                     .padding(horizontal = KasaneSpace.s4, vertical = KasaneSpace.s2),
                 verticalArrangement = Arrangement.spacedBy(KasaneSpace.s4),
             ) {
-                when (category) {
-                    Category.INPUT -> InputScreen()
-                    Category.KEYBOARD -> KeyboardScreen()
-                    Category.VOICE -> VoiceScreen()
-                    Category.DICTIONARY -> PairEditorScreen(PairKind.DICTIONARY)
-                    Category.SNIPPETS -> PairEditorScreen(PairKind.SNIPPETS)
-                    Category.SPOKEN_SYMBOLS -> PairEditorScreen(PairKind.SPOKEN_SYMBOLS)
-                    Category.BACKUP -> BackupScreen()
-                    Category.TOOLS -> ToolsScreen()
-                    Category.USAGE -> UsageScreen()
+                CompositionLocalProvider(LocalSnackbar provides snackbar) {
+                    when (category) {
+                        Category.INPUT -> InputScreen()
+                        Category.KEYBOARD -> KeyboardScreen()
+                        Category.VOICE -> VoiceScreen()
+                        Category.DICTIONARY -> PairEditorScreen(PairKind.DICTIONARY)
+                        Category.SNIPPETS -> PairEditorScreen(PairKind.SNIPPETS)
+                        Category.SPOKEN_SYMBOLS -> PairEditorScreen(PairKind.SPOKEN_SYMBOLS)
+                        Category.BACKUP -> BackupScreen()
+                        Category.TOOLS -> ToolsScreen()
+                        Category.USAGE -> UsageScreen()
+                    }
                 }
-                Spacer(Modifier.height(KasaneSpace.s8))
+                Spacer(Modifier.height(KasaneSpace.s6))
             }
         }
     }

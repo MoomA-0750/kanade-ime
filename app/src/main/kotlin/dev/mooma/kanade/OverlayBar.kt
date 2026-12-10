@@ -34,6 +34,11 @@ class OverlayBar(private val context: Context, private val anchor: CursorAnchor,
 
     val isShowing: Boolean get() = added
 
+    /** 出している間の窓の幅と向き。打つたびに伸び縮みや上下の反転をしないよう、閉じるまで広がるだけ・上に出たら上のまま */
+    private var keptWidth = 0
+    private var keptAbove = false
+    private var keptPreviewOnly = false
+
     /**
      * [anchorOffset] は、帯を合わせる文字が未確定文字列の何文字目か（変換中は選んでいる文節の先頭）。
      * [nearCursor] が false なら、カーソルに合わせず画面の下（画面キーボードがあればそのすぐ上）に出す
@@ -44,8 +49,16 @@ class OverlayBar(private val context: Context, private val anchor: CursorAnchor,
             View.MeasureSpec.makeMeasureSpec(maxWidth(bar.previewOnly), View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(wm.currentWindowMetrics.bounds.height(), View.MeasureSpec.AT_MOST),
         )
-        params.width = bar.measuredWidth
-        val (x, y) = anchor.place(context, wm, bar.measuredWidth, bar.measuredHeight, if (nearCursor) anchor.rect(anchorOffset) else null)
+        if (!added || keptPreviewOnly != bar.previewOnly) {
+            keptWidth = 0
+            keptAbove = false
+            keptPreviewOnly = bar.previewOnly
+        }
+        keptWidth = maxOf(keptWidth, bar.measuredWidth).coerceAtMost(maxWidth(bar.previewOnly))
+        params.width = keptWidth
+        val cursor = if (nearCursor) anchor.rect(anchorOffset) else null
+        val (x, y) = anchor.place(context, wm, keptWidth, bar.measuredHeight, cursor, keptAbove)
+        if (cursor != null && y < cursor.top) keptAbove = true
         params.x = x
         params.y = y
         if (!added) {

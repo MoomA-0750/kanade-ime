@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.size
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
@@ -46,7 +50,7 @@ fun ColumnScope.InputScreen() {
         for (t in ToggleTrigger.entries) {
             SwitchRow(stringResource(t.labelRes), t in triggers, { on -> triggers = if (on) triggers + t else triggers - t })
         }
-        OutlinedButton(onClick = { context.getSystemService(InputMethodManager::class.java).showInputMethodPicker() }) {
+        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { context.getSystemService(InputMethodManager::class.java).showInputMethodPicker() }) {
             Text(stringResource(R.string.input_switch_input_method))
         }
     }
@@ -64,8 +68,8 @@ fun ColumnScope.InputScreen() {
             stringResource(R.string.input_emoji_shortcodes_title), emojiShortcodes, { emojiShortcodes = it },
             stringResource(R.string.input_emoji_shortcodes_summary),
         )
-        if (emojiShortcodes) {
-            Text(stringResource(R.string.input_emoji_prefix_label))
+        Reveal(emojiShortcodes) {
+            SubHeading(stringResource(R.string.input_emoji_prefix_label))
             var emojiPrefix by rememberPref({ settings.emojiPrefix }, { settings.emojiPrefix = it })
             ConnectedChoices(EMOJI_PREFIXES.map { it to it }, emojiPrefix, { emojiPrefix = it })
             var emojiTwice by rememberPref({ settings.emojiPrefixTwice }, { settings.emojiPrefixTwice = it })
@@ -74,7 +78,7 @@ fun ColumnScope.InputScreen() {
                 stringResource(R.string.input_emoji_twice_summary, emojiPrefix),
             )
         }
-        Text(stringResource(R.string.input_punctuation_label))
+        SubHeading(stringResource(R.string.input_punctuation_label))
         var punctuation by rememberPref({ settings.punctuation }, { settings.punctuation = it })
         ConnectedChoices(listOf("、。", "，．", "、．", "，。").map { it to it }, punctuation, { punctuation = it })
     }
@@ -84,7 +88,7 @@ fun ColumnScope.InputScreen() {
         SwitchRow(stringResource(R.string.input_live_conversion_title), live, { live = it }, stringResource(R.string.input_live_conversion_summary))
         var prediction by rememberPref({ settings.prediction }, { settings.prediction = it })
         SwitchRow(stringResource(R.string.input_prediction_title), prediction, { prediction = it }, stringResource(R.string.input_prediction_summary))
-        Text(stringResource(R.string.input_start_mode_label))
+        SubHeading(stringResource(R.string.input_start_mode_label))
         var startMode by rememberPref({ settings.startMode }, { settings.startMode = it })
         ConnectedChoices(listOf(
             "LAST" to stringResource(R.string.input_start_mode_last),
@@ -92,7 +96,7 @@ fun ColumnScope.InputScreen() {
             "ENGLISH" to stringResource(R.string.input_start_mode_english),
         ), startMode, { startMode = it })
         Note(stringResource(R.string.input_start_mode_note))
-        Text(stringResource(R.string.input_zenz_mode_label))
+        SubHeading(stringResource(R.string.input_zenz_mode_label))
         var zenzMode by rememberPref({ settings.zenzMode }, { settings.zenzMode = it })
         ConnectedChoices(listOf(
             "CORRECT" to stringResource(R.string.input_zenz_mode_correct),
@@ -109,20 +113,20 @@ fun ColumnScope.InputScreen() {
         var learning by rememberPref({ settings.learningEnabled }, { settings.learningEnabled = it })
         SwitchRow(stringResource(R.string.input_learning_title), learning, { learning = it }, stringResource(R.string.input_learning_summary))
         var confirm by remember { mutableStateOf(false) }
-        OutlinedButton(onClick = { confirm = true }) { Text(stringResource(R.string.input_clear_learning)) }
+        OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { confirm = true }) { Text(stringResource(R.string.input_clear_learning)) }
         if (confirm) {
             AlertDialog(
                 onDismissRequest = { confirm = false },
                 title = { Text(stringResource(R.string.input_clear_learning)) },
                 text = { Text(stringResource(R.string.input_clear_learning_message)) },
                 confirmButton = {
-                    TextButton(onClick = {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         File(context.filesDir, "learning.tsv").delete()
                         settings.learningResetAt = System.currentTimeMillis()
                         confirm = false
-                    }) { Text(stringResource(R.string.input_clear)) }
+                    }) { Text(stringResource(R.string.input_clear), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.input_cancel)) } },
+                dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirm = false }) { Text(stringResource(R.string.input_cancel)) } },
             )
         }
     }
@@ -176,16 +180,16 @@ fun ColumnScope.KeyboardScreen() {
                     if (layout !in next) layout = LAYOUTS.first { it in next }
                 }
             }, descriptions.getValue(id))
-            if (id in enabled) LayoutModesRow(settings, id)
+            Reveal(id in enabled) { LayoutModesRow(settings, id) }
         }
-        if ("GLIDE" in enabled) {
+        Reveal("GLIDE" in enabled) {
             var glideZenz by rememberPref({ settings.glideZenz }, { settings.glideZenz = it })
             SwitchRow(
                 stringResource(R.string.input_glide_zenz_title), glideZenz, { glideZenz = it },
                 stringResource(R.string.input_glide_zenz_summary),
             )
         }
-        if ("FLICK" in enabled) {
+        Reveal("FLICK" in enabled) {
             var toggle by rememberPref({ settings.flickToggle }, { settings.flickToggle = it })
             SwitchRow(stringResource(R.string.input_flick_toggle_title), toggle, { toggle = it }, stringResource(R.string.input_flick_toggle_summary))
         }
@@ -200,7 +204,7 @@ fun ColumnScope.KeyboardScreen() {
         val shortcutTitle = stringResource(R.string.input_clipboard_shortcut)
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(shortcutTitle, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            FilledTonalButton(onClick = { shortcutDialog = true }) { Text(shortcut?.label() ?: stringResource(R.string.shortcut_none)) }
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { shortcutDialog = true }) { Text(shortcut?.label() ?: stringResource(R.string.shortcut_none)) }
         }
         Note(stringResource(R.string.input_clipboard_shortcut_note))
         if (shortcutDialog) {
@@ -218,9 +222,9 @@ fun ColumnScope.KeyboardScreen() {
                 onDismiss = { shortcutDialog = false },
             )
         }
-        if (on) {
+        Reveal(on) {
             var expiry by rememberPref({ settings.clipboardExpiryHours }, { settings.clipboardExpiryHours = it })
-            Text(stringResource(R.string.input_clipboard_expiry), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = KasaneSpace.s2))
+            SubHeading(stringResource(R.string.input_clipboard_expiry))
             RadioRows(
                 listOf(
                     0 to stringResource(R.string.input_clipboard_expiry_never),
@@ -243,7 +247,7 @@ fun ColumnScope.KeyboardScreen() {
         var bottom by rememberPref({ settings.softKeyboardBottom }, { settings.softKeyboardBottom = it })
         SliderRow(stringResource(R.string.input_bottom_margin), bottom, 0..64, 4, { bottom = it }) { "${it}dp" }
         Note(stringResource(R.string.input_size_note))
-        Text(stringResource(R.string.input_fold_split), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = KasaneSpace.s2))
+        SubHeading(stringResource(R.string.input_fold_split))
         val splitChoices = listOf(
             dev.mooma.kanade.FoldSplit.ALWAYS to stringResource(R.string.input_fold_split_always),
             dev.mooma.kanade.FoldSplit.FOLDED to stringResource(R.string.input_fold_split_folded),
@@ -316,6 +320,17 @@ private fun LayoutModesRow(settings: dev.mooma.kanade.KanadeSettings, layout: St
                     }
                 },
                 label = { Text(names.getValue(mode)) },
+                leadingIcon = if (mode in modes) {
+                    {
+                        androidx.compose.material3.Icon(
+                            androidx.compose.ui.res.painterResource(R.drawable.sym_check),
+                            contentDescription = null,
+                            modifier = Modifier.size(androidx.compose.material3.FilterChipDefaults.IconSize),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
         }
     }

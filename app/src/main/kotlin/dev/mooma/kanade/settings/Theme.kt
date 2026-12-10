@@ -37,14 +37,41 @@ fun KanadeTheme(content: @Composable () -> Unit) {
  * 日本語を文節で折り返す（「ライブ変／換」のように語の途中で切らない。Android 13 以降、日本語のときだけ効く）。
  * 見出しも本文も、行を埋めてから折り返す（行の長さをそろえる Heading は、カードの見出しが幅の途中で折れて見えたのでやめた）
  */
-private val PhraseTypography: Typography = Typography().run {
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private val PhraseTypography: Typography = run {
+    val b = Typography()
     val phrase = LineBreak.Paragraph.copy(wordBreak = LineBreak.WordBreak.Phrase)
     fun TextStyle.p() = copy(lineBreak = phrase)
-    copy(
-        displayLarge = displayLarge.p(), displayMedium = displayMedium.p(), displaySmall = displaySmall.p(),
-        headlineLarge = headlineLarge.p(), headlineMedium = headlineMedium.p(), headlineSmall = headlineSmall.p(),
-        titleLarge = titleLarge.p(), titleMedium = titleMedium.p(), titleSmall = titleSmall.p(),
-        bodyLarge = bodyLarge.p(), bodyMedium = bodyMedium.p(), bodySmall = bodySmall.p(),
-        labelLarge = labelLarge.p(), labelMedium = labelMedium.p(), labelSmall = labelSmall.p(),
+    Typography(
+        displayLarge = b.displayLarge.p(),
+        displayMedium = b.displayMedium.p(),
+        displaySmall = b.displaySmall.p(),
+        headlineLarge = b.headlineLarge.p(),
+        headlineMedium = b.headlineMedium.p(),
+        headlineSmall = b.headlineSmall.p(),
+        titleLarge = b.titleLarge.p(),
+        titleMedium = b.titleMedium.p(),
+        titleSmall = b.titleSmall.p(),
+        bodyLarge = b.bodyLarge.p(),
+        bodyMedium = b.bodyMedium.p(),
+        bodySmall = b.bodySmall.p(),
+        labelLarge = b.labelLarge.p(),
+        labelMedium = b.labelMedium.p(),
+        labelSmall = b.labelSmall.p(),
+        displayLargeEmphasized = b.displayLargeEmphasized.p(),
+        displayMediumEmphasized = b.displayMediumEmphasized.p(),
+        displaySmallEmphasized = b.displaySmallEmphasized.p(),
+        headlineLargeEmphasized = b.headlineLargeEmphasized.p(),
+        headlineMediumEmphasized = b.headlineMediumEmphasized.p(),
+        headlineSmallEmphasized = b.headlineSmallEmphasized.p(),
+        titleLargeEmphasized = b.titleLargeEmphasized.p(),
+        titleMediumEmphasized = b.titleMediumEmphasized.p(),
+        titleSmallEmphasized = b.titleSmallEmphasized.p(),
+        bodyLargeEmphasized = b.bodyLargeEmphasized.p(),
+        bodyMediumEmphasized = b.bodyMediumEmphasized.p(),
+        bodySmallEmphasized = b.bodySmallEmphasized.p(),
+        labelLargeEmphasized = b.labelLargeEmphasized.p(),
+        labelMediumEmphasized = b.labelMediumEmphasized.p(),
+        labelSmallEmphasized = b.labelSmallEmphasized.p(),
     )
 }

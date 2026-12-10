@@ -1,5 +1,15 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ProgressIndicatorDefaults
+import androidx.compose.ui.unit.IntSize
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -19,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -122,7 +131,7 @@ fun ColumnScope.VoiceScreen() {
         var voiceKey by rememberPref({ settings.voiceKey }, { settings.voiceKey = it })
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.voice_key_label), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            FilledTonalButton(onClick = { keyDialog = true }) { Text(keyName(voiceKey)) }
+            FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = { keyDialog = true }) { Text(keyName(voiceKey)) }
         }
         Note(stringResource(R.string.voice_key_note_soft_keyboard))
         if (keyDialog) VoiceKeyDialog(voiceKey, onPick = { voiceKey = it; keyDialog = false }, onDismiss = { keyDialog = false })
@@ -160,13 +169,13 @@ fun ColumnScope.VoiceScreen() {
             stringResource(R.string.voice_user_dictionary_title), userDict, { userDict = it },
             stringResource(R.string.voice_user_dictionary_summary),
         )
-        Text(stringResource(R.string.voice_continuous_idle_label), style = MaterialTheme.typography.labelLarge)
+        SubHeading(stringResource(R.string.voice_continuous_idle_label))
         var idle by rememberPref({ settings.continuousIdleSeconds }, { settings.continuousIdleSeconds = it })
         ConnectedChoices(listOf(
             30 to stringResource(R.string.voice_idle_30s), 60 to stringResource(R.string.voice_idle_1m),
             120 to stringResource(R.string.voice_idle_2m), 0 to stringResource(R.string.voice_idle_never),
         ), idle, { idle = it })
-        Text(stringResource(R.string.voice_threads_label), style = MaterialTheme.typography.labelLarge)
+        SubHeading(stringResource(R.string.voice_threads_label))
         var threads by rememberPref({ settings.voiceThreads }, { settings.voiceThreads = it })
         ConnectedChoices(listOf(2, 4, 6, 8).map { it to "$it" }, threads, { threads = it })
     }
@@ -202,7 +211,13 @@ private fun ModelsSection(tick: Int, onChanged: () -> Unit) {
             Note(stringResource(R.string.voice_models_fallback_note, inUse.name))
         }
         if (inUse == null) Note(stringResource(R.string.voice_models_none_note))
-        DownloadUi.message?.let { Note(it) }
+    }
+    // 終わりの知らせは下に出す（一覧の中に差し込むと下がずれる）
+    val snackbar = LocalSnackbar.current
+    LaunchedEffect(DownloadUi.message) {
+        val message = DownloadUi.message ?: return@LaunchedEffect
+        snackbar.showSnackbar(message)
+        DownloadUi.message = null
     }
     for (model in models) {
         ModelCard(
@@ -214,9 +229,10 @@ private fun ModelsSection(tick: Int, onChanged: () -> Unit) {
             onDelete = { confirmDelete = model },
         )
     }
-    OutlinedButton(onClick = { pick.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
-        Icon(painterResource(R.drawable.sym_upload_file), contentDescription = null, modifier = Modifier.size(20.dp))
-        Text(stringResource(R.string.voice_import_button), Modifier.padding(start = KasaneSpace.s2))
+    OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { pick.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+        Icon(painterResource(R.drawable.sym_upload_file), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.voice_import_button))
     }
 
     confirmDownload?.let { model ->
@@ -226,12 +242,12 @@ private fun ModelsSection(tick: Int, onChanged: () -> Unit) {
             title = { Text(stringResource(R.string.voice_metered_dialog_title)) },
             text = { Text(stringResource(R.string.voice_metered_dialog_text, model.name, mb)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     DownloadUi.start(context, model)
                     confirmDownload = null
                 }) { Text(stringResource(R.string.voice_metered_dialog_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { confirmDownload = null }) { Text(stringResource(R.string.voice_cancel)) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDownload = null }) { Text(stringResource(R.string.voice_cancel)) } },
         )
     }
     confirmDelete?.let { model ->
@@ -240,13 +256,13 @@ private fun ModelsSection(tick: Int, onChanged: () -> Unit) {
             title = { Text(stringResource(R.string.voice_delete_dialog_title, model.name)) },
             text = { Text(stringResource(if (model.custom) R.string.voice_delete_dialog_text_custom else R.string.voice_delete_dialog_text_downloaded)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     model.delete(context)
                     confirmDelete = null
                     onChanged()
                 }) { Text(stringResource(R.string.voice_delete_dialog_confirm), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.voice_cancel)) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmDelete = null }) { Text(stringResource(R.string.voice_cancel)) } },
         )
     }
     picked?.let { uris ->
@@ -264,14 +280,27 @@ private fun ModelsSection(tick: Int, onChanged: () -> Unit) {
 @Composable
 private fun ModelCard(model: VoiceModelSpec, ready: Boolean, applied: Boolean, onApply: () -> Unit, onDownload: () -> Unit, onDelete: () -> Unit) {
     val downloading = DownloadUi.id == model.id
+    val container by animateColorAsState(
+        if (applied && ready) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+        MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "card",
+    )
+    val progress by animateFloatAsState(
+        if (downloading && DownloadUi.total > 0) DownloadUi.done.toFloat() / DownloadUi.total else 0f,
+        ProgressIndicatorDefaults.ProgressAnimationSpec,
+        label = "progress",
+    )
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(
-            containerColor = if (applied && ready) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        colors = CardDefaults.cardColors(containerColor = container),
     ) {
-        Column(Modifier.padding(horizontal = KasaneSpace.s5, vertical = KasaneSpace.s4), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(
+            Modifier
+                .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec<IntSize>())
+                .padding(horizontal = KasaneSpace.s5, vertical = KasaneSpace.s4),
+            verticalArrangement = Arrangement.spacedBy(KasaneSpace.s2),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(model.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 if (applied && ready) {
@@ -286,21 +315,24 @@ private fun ModelCard(model: VoiceModelSpec, ready: Boolean, applied: Boolean, o
             if (downloading) {
                 Text("${DownloadUi.done / 1_000_000}MB / ${DownloadUi.total / 1_000_000}MB", style = MaterialTheme.typography.bodyMedium)
                 LinearWavyProgressIndicator(
-                    progress = { if (DownloadUi.total > 0) DownloadUi.done.toFloat() / DownloadUi.total else 0f },
+                    progress = { progress },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2), verticalAlignment = Alignment.CenterVertically) {
                 when {
-                    downloading -> OutlinedButton(onClick = onDownload) { Text(stringResource(R.string.voice_cancel)) }
-                    !ready -> Button(onClick = onDownload, enabled = DownloadUi.id == null) {
-                        Icon(painterResource(R.drawable.sym_download), contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(stringResource(R.string.voice_download_button), Modifier.padding(start = 6.dp))
+                    downloading -> OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = onDownload) { Text(stringResource(R.string.voice_cancel)) }
+                    !ready -> FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onDownload, enabled = DownloadUi.id == null) {
+                        Icon(painterResource(R.drawable.sym_download), contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(stringResource(R.string.voice_download_button))
                     }
-                    !applied -> Button(onClick = onApply) { Text(stringResource(R.string.voice_apply_button)) }
+                    !applied -> FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onApply) { Text(stringResource(R.string.voice_apply_button)) }
                 }
+                // 削除は右端に固定する（「使用中にする」が消えた場所に来ないように）
+                Spacer(Modifier.weight(1f))
                 if (ready && !downloading) {
-                    TextButton(onClick = onDelete) { Text(stringResource(R.string.voice_delete_button)) }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = onDelete) { Text(stringResource(R.string.voice_delete_button)) }
                 }
             }
         }
@@ -317,7 +349,7 @@ private fun Tag(tag: VoiceTag) {
         VoiceTag.Kind.ACCURACY -> scheme.primaryContainer to scheme.onPrimaryContainer
         VoiceTag.Kind.SPEED -> scheme.tertiaryContainer to scheme.onTertiaryContainer
         VoiceTag.Kind.PUNCTUATION -> scheme.surfaceContainerHighest to scheme.onSurface
-        VoiceTag.Kind.ROLE -> scheme.inversePrimary to scheme.onSurface
+        VoiceTag.Kind.ROLE -> scheme.tertiaryContainer to scheme.onTertiaryContainer
         VoiceTag.Kind.SIZE -> Color.Transparent to scheme.onSurfaceVariant
     }
     Surface(
@@ -351,14 +383,14 @@ private fun ImportDialog(uris: List<Uri>, onDone: (String?) -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
                 Note(stringResource(R.string.voice_import_selected_files, names.joinToString(separator)))
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.voice_import_name_label)) }, singleLine = true)
-                Text(stringResource(R.string.voice_import_format_label), style = MaterialTheme.typography.labelLarge)
+                SubHeading(stringResource(R.string.voice_import_format_label))
                 RadioRows(CustomModelType.entries.map { it to stringResource(it.labelRes) + "\n" + stringResource(it.helpRes) }, type, { type = it })
                 if (missing.isNotEmpty()) Note(stringResource(R.string.voice_import_missing_files, missing.joinToString(separator)))
                 error?.let { Note(it) }
             }
         },
         confirmButton = {
-            TextButton(
+            TextButton(shapes = ButtonDefaults.shapes(),
                 enabled = missing.isEmpty() && name.isNotBlank() && !copying,
                 onClick = {
                     copying = true
@@ -373,7 +405,7 @@ private fun ImportDialog(uris: List<Uri>, onDone: (String?) -> Unit) {
                 },
             ) { Text(stringResource(if (copying) R.string.voice_import_copying else R.string.voice_import_confirm)) }
         },
-        dismissButton = { TextButton(onClick = { onDone(null) }, enabled = !copying) { Text(stringResource(R.string.voice_cancel)) } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { onDone(null) }, enabled = !copying) { Text(stringResource(R.string.voice_cancel)) } },
     )
 }
 
@@ -385,11 +417,11 @@ private fun SampleBench(threads: Int, tick: Int) {
     var running by remember { mutableStateOf(false) }
     var lines by remember { mutableStateOf(listOf<String>()) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s3)) {
-        Button(onClick = {
+        FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = {
             val models = VoiceCatalog.all(context).filter { it.isReady(context) }
             if (models.isEmpty()) {
                 lines = listOf(context.getString(R.string.voice_bench_no_models))
-                return@Button
+                return@FilledTonalButton
             }
             running = true
             lines = listOf(context.resources.getQuantityString(R.plurals.voice_bench_threads, threads, threads))
@@ -461,7 +493,7 @@ private fun VoiceKeyDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () ->
                 RadioRows(choices.map { it to keyName(it) }, current, onPick)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.voice_close)) } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.voice_close)) } },
     )
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

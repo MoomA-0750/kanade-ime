@@ -1,5 +1,8 @@
 package dev.mooma.kanade
 
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.unit.IntOffset
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -14,8 +17,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -67,13 +68,16 @@ class ClipboardGroupsActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(KasaneSpace.s3),
                     ) {
                         Text(stringResource(R.string.ime_clipboard_groups_title), style = MaterialTheme.typography.titleLargeEmphasized)
-                        Column(
-                            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+                        val spatial = MaterialTheme.motionScheme.defaultSpatialSpec<IntOffset>()
+                        LazyColumn(
+                            Modifier.weight(1f),
                             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                         ) {
-                            if (groups.isEmpty()) Text(stringResource(R.string.ime_clipboard_groups_empty))
-                            groups.forEachIndexed { i, g ->
+                            if (groups.isEmpty()) item { Text(stringResource(R.string.ime_clipboard_groups_empty)) }
+                            itemsIndexed(groups, key = { _, it -> it.id }) { i, g ->
                                 SegmentedListItem(
+                                    modifier = Modifier.animateItem(fadeInSpec = effects, placementSpec = spatial, fadeOutSpec = effects),
                                     onClick = { renaming = g },
                                     shapes = ListItemDefaults.segmentedShapes(i, groups.size),
                                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -131,7 +135,7 @@ class ClipboardGroupsActivity : ComponentActivity() {
                             text = { Text(stringResource(R.string.ime_clipboard_group_delete_note)) },
                             confirmButton = {
                                 TextButton(onClick = { history.deleteGroup(g.id); deleting = null; reload() }, shapes = ButtonDefaults.shapes()) {
-                                    Text(stringResource(R.string.ime_clipboard_delete))
+                                    Text(stringResource(R.string.ime_clipboard_delete), color = MaterialTheme.colorScheme.error)
                                 }
                             },
                             dismissButton = {

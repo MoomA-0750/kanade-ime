@@ -96,7 +96,7 @@ Readings such as "きょう" (today), "あした" (tomorrow), and "きのう" (y
 
 ## Learning
 
-If you pick a candidate other than the first one and commit it, Kanade remembers it for that reading. Next time it appears higher in the list and is more likely to be used in live conversion. You can turn this off with "Learn" in settings, and clear what it has learned with "Clear learning" (your user dictionary is not affected).
+If you pick a candidate other than the first one and commit it, Kanade remembers it for that reading. Next time it appears higher in the list and is more likely to be used in live conversion. You can turn this off with "Learn" in settings, and clear what it has learned with "Reset learning" (your user dictionary is not affected).
 
 ## User dictionary
 

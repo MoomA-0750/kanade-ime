@@ -1,5 +1,6 @@
 package dev.mooma.kanade
 
+import dev.mooma.kanade.settings.SubHeading
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -150,7 +151,7 @@ class ClipboardEditActivity : ComponentActivity() {
 @Composable
 fun GroupChoice(groups: List<ClipGroup>, selected: String?, onSelect: (String?) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(KasaneSpace.s1)) {
-        Text(stringResource(R.string.ime_clipboard_group_label), style = MaterialTheme.typography.labelLarge)
+        SubHeading(stringResource(R.string.ime_clipboard_group_label))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
             ToggleButton(checked = selected == null, onCheckedChange = { onSelect(null) }) { Text(stringResource(R.string.ime_clipboard_group_none)) }
             for (g in groups) ToggleButton(checked = selected == g.id, onCheckedChange = { onSelect(g.id) }) { Text(g.name) }

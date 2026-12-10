@@ -42,7 +42,8 @@ class FloatingFrame(
             field = value
             handle.visibility = if (value) VISIBLE else GONE
             card.clipToOutline = value
-            card.elevation = if (value) 8 * density else 0f
+            // 影は使わず、境目は線で示す
+            card.foreground = if (value) ImeStyle.outline(KeyboardPalette.of(context), ImeStyle.SURFACE_RADIUS_DP * density, density) else null
             requestLayout()
         }
 
@@ -69,7 +70,7 @@ class FloatingFrame(
         handle.visibility = GONE
         card.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, 16 * density)
+                outline.setRoundRect(0, 0, view.width, view.height, ImeStyle.SURFACE_RADIUS_DP * density)
             }
         }
         addView(card)
@@ -238,8 +239,12 @@ class FloatingFrame(
         private val iconZone get() = 48 * density
 
         private var mode = 0 // 0: なし 1: 移動 2: 幅 3: 固定に戻す
-        private var lastX = 0f
-        private var lastY = 0f
+
+        /** 動かし始めたときの指の位置とキーボードの左上（毎回ここから求める。足していくと、端で止めた分だけ指からずれる） */
+        private var moveStartX = 0f
+        private var moveStartY = 0f
+        private var moveStartLeft = 0
+        private var moveStartTop = 0
         private var velocity: android.view.VelocityTracker? = null
 
         /** 幅を変えている間の、幅の目盛り（[RESIZE_STEP_DP] ごと）。変わるたびにカリカリと震わせる */
@@ -284,8 +289,12 @@ class FloatingFrame(
                         e.x > width - iconZone -> 2
                         else -> 1
                     }
-                    lastX = e.rawX
-                    lastY = e.rawY
+                    // どこを触っても、投げている途中なら止める（そのままだと幅や位置が上書きされる）
+                    stopFling()
+                    moveStartX = e.rawX
+                    moveStartY = e.rawY
+                    moveStartLeft = card.left
+                    moveStartTop = card.top
                     // つまみを触ったら、つかんだ手応えを返す
                     performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                     if (mode == 2) {
@@ -295,7 +304,6 @@ class FloatingFrame(
                         resizeStartWidth = card.width
                     }
                     if (mode == 1) {
-                        stopFling()
                         velocity?.recycle()
                         velocity = android.view.VelocityTracker.obtain()
                         track(e)
@@ -303,16 +311,12 @@ class FloatingFrame(
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (mode == 1) track(e)
-                    val dx = e.rawX - lastX
-                    val dy = e.rawY - lastY
-                    lastX = e.rawX
-                    lastY = e.rawY
                     val freeW = frame.width - card.width
                     val freeH = frame.height - safeTop - safeBottom - card.height
                     when (mode) {
                         1 -> {
-                            if (freeW > 0) posX = (posX + dx / freeW).coerceIn(0f, 1f)
-                            if (freeH > 0) posY = (posY + dy / freeH).coerceIn(0f, 1f)
+                            if (freeW > 0) posX = ((moveStartLeft + e.rawX - moveStartX) / freeW).coerceIn(0f, 1f)
+                            if (freeH > 0) posY = ((moveStartTop - safeTop + e.rawY - moveStartY) / freeH).coerceIn(0f, 1f)
                             frame.requestLayout()
                         }
                         2 -> {
@@ -346,7 +350,8 @@ class FloatingFrame(
                             val vx = vt?.xVelocity ?: 0f
                             val vy = vt?.yVelocity ?: 0f
                             // 勢いよく離したら投げる。そっと離したらその場に置く
-                            if (kotlin.math.hypot(vx, vy) > FLING_MIN_DP * density) fling(vx, vy)
+                            // 「アニメーションを削除」の端末では投げずに、離した所に置く
+                            if (android.animation.ValueAnimator.areAnimatorsEnabled() && kotlin.math.hypot(vx, vy) > FLING_MIN_DP * density) fling(vx, vy)
                             else onMoved(posX, posY, widthFraction)
                         }
                         2 -> onMoved(posX, posY, widthFraction)
@@ -380,9 +385,9 @@ class FloatingFrame(
         /** これより遅く離したら投げない（dp/秒） */
         const val FLING_MIN_DP = 400f
 
-        /** 壁でばねが戻す速さ（rad/秒）と減衰（1 未満で少しはみ出して戻る） */
-        const val SPRING_OMEGA = 18f
-        const val SPRING_DAMPING = 0.55f
+        /** 壁でばねが戻す速さ（rad/秒）と減衰。折り目の動きと同じ（硬さ 380・減衰 0.8） */
+        const val SPRING_OMEGA = 19.5f
+        const val SPRING_DAMPING = 0.8f
 
         /** 壁の外へはみ出すのは、おおよそこのくらいまで（dp） */
         const val BOUNCE_DP = 40f

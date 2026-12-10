@@ -1,8 +1,23 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,7 +28,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -84,6 +98,7 @@ private fun entries(text: String): List<Entry> = text.lines().mapIndexedNotNull 
  * 「一覧」（ダイアログで足す・直す・消す）と「テキスト」（まとめて書く・貼り付けで書き出す）を切り替えて編集する。
  * 一覧で直したときは、その行だけを書き換え、コメントなど他の行は残す
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ColumnScope.PairEditorScreen(kind: PairKind) {
     val context = LocalContext.current
@@ -95,6 +110,10 @@ fun ColumnScope.PairEditorScreen(kind: PairKind) {
     var textMode by remember(kind) { mutableStateOf(prefs.getBoolean(kind.prefKey, false)) }
     var editing by remember { mutableStateOf<Entry?>(null) }
     var adding by remember { mutableStateOf(false) }
+    val snackbar = LocalSnackbar.current
+    val scope = rememberCoroutineScope()
+    val deleted = stringResource(R.string.input_deleted)
+    val undo = stringResource(R.string.input_undo)
 
     fun write(entry: Entry?, line: String?) {
         val lines = store.read().lines().toMutableList()
@@ -116,60 +135,64 @@ fun ColumnScope.PairEditorScreen(kind: PairKind) {
         Note(stringResource(R.string.input_entry_count, list.size))
         kind.defaultText?.let { default ->
             var confirm by remember { mutableStateOf(false) }
-            androidx.compose.material3.OutlinedButton(onClick = { confirm = true }) { Text(stringResource(R.string.input_reset_to_default)) }
+            androidx.compose.material3.OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { confirm = true }) { Text(stringResource(R.string.input_reset_to_default)) }
             if (confirm) {
                 AlertDialog(
                     onDismissRequest = { confirm = false },
                     title = { Text(stringResource(R.string.input_reset_to_default)) },
                     text = { Text(stringResource(R.string.input_reset_to_default_message)) },
                     confirmButton = {
-                        TextButton(onClick = {
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                             store.write(default)
                             version++
                             confirm = false
-                        }) { Text(stringResource(R.string.input_reset)) }
+                        }) { Text(stringResource(R.string.input_reset), color = MaterialTheme.colorScheme.error) }
                     },
-                    dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.input_cancel)) } },
+                    dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirm = false }) { Text(stringResource(R.string.input_cancel)) } },
                 )
             }
         }
     }
 
-    if (!textMode) {
+    val effects = MaterialTheme.motionScheme.defaultEffectsSpec<Float>()
+    AnimatedContent(textMode, transitionSpec = { fadeIn(effects) togetherWith fadeOut(effects) }, label = "mode") { asText ->
+    if (!asText) {
         Section(stringResource(R.string.input_registered_title)) {
             // 列の見出し（登録したものと見分けられるよう、地の色を付けて小さく薄い字にする）
             Row(
                 Modifier
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small)
-                    .padding(horizontal = KasaneSpace.s3, vertical = 6.dp),
+                    .padding(horizontal = KasaneSpace.s4, vertical = 6.dp),
             ) {
                 val header = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(stringResource(kind.keyLabelRes), Modifier.width(128.dp), style = header)
-                Text(stringResource(kind.valueLabelRes), style = header)
+                Text(stringResource(kind.keyLabelRes), Modifier.weight(1f), style = header)
+                Text(stringResource(kind.valueLabelRes), Modifier.weight(1f), style = header)
             }
-            for (e in list) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clickable { editing = e }
-                        .padding(horizontal = KasaneSpace.s3, vertical = KasaneSpace.s3),
-                ) {
+            if (list.isEmpty()) Note(stringResource(R.string.input_none_yet))
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            list.forEachIndexed { i, e ->
+                SegmentedListItem(
+                    onClick = { editing = e },
+                    shapes = ListItemDefaults.segmentedShapes(i, list.size),
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                ) { Row {
                     // キーと値を2列に並べる（値に「→」のような記号があっても区切りと紛れないように）
                     Text(
-                        e.key, Modifier.width(128.dp), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace,
+                        e.key, Modifier.weight(1f).padding(end = KasaneSpace.s2), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         e.value.replace("\n", " ⏎ "), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
-                }
-                HorizontalDivider()
+                } }
             }
-            Button(onClick = { adding = true }) {
-                Icon(painterResource(R.drawable.sym_add), contentDescription = null)
-                Text(stringResource(R.string.input_add), Modifier.padding(start = KasaneSpace.s2))
+            }
+            Button(shapes = ButtonDefaults.shapes(), onClick = { adding = true }) {
+                Icon(painterResource(R.drawable.sym_add), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+                Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                Text(stringResource(R.string.input_add))
             }
         }
     } else {
@@ -183,11 +206,12 @@ fun ColumnScope.PairEditorScreen(kind: PairKind) {
                 Modifier.fillMaxWidth().heightIn(min = 200.dp),
                 textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             )
-            Button(onClick = {
+            Button(shapes = ButtonDefaults.shapes(), onClick = {
                 store.write(draft)
                 version++
             }, enabled = draft != text) { Text(stringResource(R.string.input_save)) }
         }
+    }
     }
 
     val target = editing
@@ -200,7 +224,22 @@ fun ColumnScope.PairEditorScreen(kind: PairKind) {
                 editing = null
                 adding = false
             },
-            onDelete = { target?.let { write(it, null) }; editing = null },
+            onDelete = {
+                editing = null
+                target?.let {
+                    val before = store.read()
+                    write(it, null)
+                    val after = store.read()
+                    scope.launch {
+                        val result = snackbar.showSnackbar(deleted, actionLabel = undo, duration = SnackbarDuration.Long)
+                        // その後にさらに書き換えていたら、戻すと消えるので何もしない
+                        if (result == SnackbarResult.ActionPerformed && store.read() == after) {
+                            store.write(before)
+                            version++
+                        }
+                    }
+                }
+            },
             onDismiss = { editing = null; adding = false },
         )
     }
@@ -220,11 +259,11 @@ private fun EntryDialog(kind: PairKind, entry: Entry?, onSave: (String, String) 
                 OutlinedTextField(value, { value = it }, label = { Text(stringResource(kind.valueLabelRes)) })
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(key, value) }, enabled = valid) { Text(stringResource(R.string.input_save)) } },
+        confirmButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { onSave(key, value) }, enabled = valid) { Text(stringResource(R.string.input_save)) } },
         dismissButton = {
             Row {
-                if (entry != null) TextButton(onClick = onDelete) { Text(stringResource(R.string.input_delete), color = MaterialTheme.colorScheme.error) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.input_cancel)) }
+                if (entry != null) TextButton(shapes = ButtonDefaults.shapes(), onClick = onDelete) { Text(stringResource(R.string.input_delete), color = MaterialTheme.colorScheme.error) }
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.input_cancel)) }
             }
         },
     )

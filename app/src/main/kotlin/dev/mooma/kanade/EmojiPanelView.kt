@@ -17,6 +17,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import dev.mooma.kanade.ImeStyle.onTap
 import dev.mooma.kanade.core.dict.EmojiPanelData
 
 /**
@@ -61,6 +62,28 @@ class EmojiPanelView(
             backLabel.text = if (value) "あ" else "ABC"
         }
     private val backLabel = TextView(context)
+    private lateinit var bottomKeys: LinearLayout
+
+    /** 下の行の高さと間は、画面キーボードのキーと同じにする（切り替えても位置が動かないように） */
+    var keyHeightPercent = 100
+        set(value) {
+            if (field == value) return
+            field = value
+            bottomKeys.layoutParams = bottomKeys.layoutParams.apply { height = bottomHeight() }
+        }
+
+    private fun bottomHeight() = (52 * density * keyHeightPercent / 100 + 3 * density).toInt()
+
+    private var prepared = false
+
+    /** 初めて開くときに一覧を読む（キーボードを作るときに読むと、最初の表示が遅れる） */
+    fun prepare() {
+        if (prepared) return
+        prepared = true
+        buildTabs()
+        // 最近使ったものがなければ、最初のグループから
+        selectTab(if (recent().isEmpty()) 1 else 0)
+    }
 
     /** 一覧を見ているときの部品（検索モードでは隠す） */
     private val browseViews = ArrayList<View>()
@@ -90,7 +113,8 @@ class EmojiPanelView(
                 setTextColor(palette.dim)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
             })
-            setOnClickListener { startSearch() }
+            foreground = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+            onTap { startSearch() }
         }
         val tabs = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -102,12 +126,12 @@ class EmojiPanelView(
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 addView(tabs, LayoutParams(LayoutParams.WRAP_CONTENT, dp(44)))
-                addView(searchPill, LayoutParams(0, dp(40), 1f).apply { setMargins(dp(8), 0, dp(8), 0) })
+                addView(searchPill, LayoutParams(0, dp(48), 1f).apply { setMargins(dp(8), 0, dp(8), 0) })
             }
             addView(row, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(0, dp(4), 0, 0) })
             browseViews += row
         } else {
-            addView(searchPill, LayoutParams(LayoutParams.MATCH_PARENT, dp(40)).apply { setMargins(dp(8), dp(6), dp(8), dp(2)) })
+            addView(searchPill, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(2), dp(8), 0) })
             browseViews += searchPill
             addView(tabs, LayoutParams(LayoutParams.MATCH_PARENT, dp(44)))
             browseViews += tabs
@@ -128,12 +152,15 @@ class EmojiPanelView(
         }
         addView(grid, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
         browseViews += grid
-        val bottom = bottomRow()
-        addView(bottom, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)))
-        browseViews += bottom
+        bottomKeys = bottomRow()
+        addView(bottomKeys, LayoutParams(LayoutParams.MATCH_PARENT, bottomHeight()))
+        browseViews += bottomKeys
         // 検索モード: 戻る・打った言葉・消す、その下に結果の1行
         val searchBar = pill().apply {
-            addView(icon(R.drawable.sym_arrow_back, palette.text).apply { setOnClickListener { endSearch() } }, LayoutParams(dp(40), LayoutParams.MATCH_PARENT))
+            addView(icon(R.drawable.sym_arrow_back, palette.text).apply {
+                foreground = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+                onTap { endSearch() }
+            }, LayoutParams(dp(48), LayoutParams.MATCH_PARENT))
             queryView.apply {
                 setTextColor(palette.text)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
@@ -141,13 +168,14 @@ class EmojiPanelView(
             }
             addView(queryView, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
             addView(icon(R.drawable.sym_close, palette.dim).apply {
-                setOnClickListener {
+                foreground = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+                onTap {
                     query = ""
                     refreshSearch()
                 }
-            }, LayoutParams(dp(40), LayoutParams.MATCH_PARENT))
+            }, LayoutParams(dp(48), LayoutParams.MATCH_PARENT))
         }
-        addView(searchBar, LayoutParams(LayoutParams.MATCH_PARENT, dp(44)).apply { setMargins(dp(8), dp(6), dp(8), dp(2)) })
+        addView(searchBar, LayoutParams(LayoutParams.MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(2)) })
         searchViews += searchBar
         val resultScroll = HorizontalScrollView(context).apply {
             isHorizontalScrollBarEnabled = false
@@ -156,19 +184,13 @@ class EmojiPanelView(
         addView(resultScroll, LayoutParams(LayoutParams.MATCH_PARENT, dp(52)))
         searchViews += resultScroll
         searchViews.forEach { it.visibility = GONE }
-        buildTabs()
-        // 最近使ったものがなければ、最初のグループから
-        selectTab(if (recent().isEmpty()) 1 else 0)
     }
 
     /** 角の丸い入力欄の形の行（検索の欄） */
     private fun pill() = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        background = GradientDrawable().apply {
-            cornerRadius = dp(22).toFloat()
-            setColor(palette.key)
-        }
+        background = ImeStyle.rounded(palette.key, ImeStyle.PILL_PX)
     }
 
     private fun icon(id: Int, tint: Int) = ImageView(context).apply {
@@ -256,8 +278,12 @@ class EmojiPanelView(
                     setTextColor(palette.text)
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
                     setPadding(dp(14), 0, dp(14), 0)
-                    if (i == selectedCandidate) background = GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(palette.modOnce) }
-                    setOnClickListener { onSearchCandidate(i) }
+                    if (i == selectedCandidate) {
+                        setTextColor(palette.onModOnce)
+                        background = ImeStyle.rounded(palette.modOnce, ImeStyle.PILL_PX)
+                    }
+                    foreground = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+                    onTap { onSearchCandidate(i) }
                 }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
             }
             return
@@ -276,6 +302,7 @@ class EmojiPanelView(
                 text = e
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 26f)
+                foreground = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
                 setOnClickListener {
                     onEmoji(e)
                     remember(e)
@@ -304,7 +331,8 @@ class EmojiPanelView(
                 }
             }
             view.contentDescription = if (i == 0) context.getString(R.string.ime_emoji_recent) else data.groups.getOrNull(i - 1)?.name
-            view.setOnClickListener { selectTab(i) }
+            view.foreground = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+            view.onTap { selectTab(i) }
             tabBar.addView(view, LayoutParams(dp(52), LayoutParams.MATCH_PARENT))
         }
     }
@@ -313,7 +341,7 @@ class EmojiPanelView(
         tab = i
         for (j in 0 until tabBar.childCount) {
             tabBar.getChildAt(j).background = if (j == i) {
-                GradientDrawable().apply { cornerRadius = dp(18).toFloat(); setColor(palette.modOnce) }
+                ImeStyle.rounded(palette.modOnce, ImeStyle.PILL_PX)
             } else {
                 null
             }
@@ -337,33 +365,31 @@ class EmojiPanelView(
 
     private fun bottomRow() = LinearLayout(context).apply {
         orientation = HORIZONTAL
-        setPadding(dp(3), dp(3), dp(3), dp(3))
+        // キーボードの並びと同じ: 間は 3dp、下の端は 4.5dp
+        setPadding((1.5f * density).toInt(), (1.5f * density).toInt(), (1.5f * density).toInt(), (4.5f * density).toInt())
         backLabel.apply {
             text = "ABC"
             gravity = Gravity.CENTER
             setTextColor(palette.text)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             background = keyBackground(palette.functionKey)
-            setOnClickListener { onClose() }
+            onTap { onClose() }
         }
         addView(backLabel, LayoutParams(0, LayoutParams.MATCH_PARENT, 1.5f).withMargin())
         addView(iconKey(R.drawable.sym_space_bar, palette.key) { onSpace() }, LayoutParams(0, LayoutParams.MATCH_PARENT, 5f).withMargin())
         addView(repeatingKey(R.drawable.sym_backspace, palette.functionKey, onBackspace), LayoutParams(0, LayoutParams.MATCH_PARENT, 1.5f).withMargin())
     }
 
-    private fun LayoutParams.withMargin() = apply { setMargins(dp(3), 0, dp(3), 0) }
+    private fun LayoutParams.withMargin() = apply { setMargins((1.5f * density).toInt(), 0, (1.5f * density).toInt(), 0) }
 
-    private fun keyBackground(color: Int) = GradientDrawable().apply {
-        cornerRadius = dp(10).toFloat()
-        setColor(color)
-    }
+    private fun keyBackground(color: Int) = ImeStyle.pressable(palette, color, ImeStyle.KEY_RADIUS_DP * density)
 
     private fun iconKey(icon: Int, color: Int, onClick: () -> Unit) = ImageView(context).apply {
         setImageResource(icon)
         setColorFilter(palette.text)
         scaleType = ImageView.ScaleType.CENTER
         background = keyBackground(color)
-        setOnClickListener { onClick() }
+        onTap(onClick)
     }
 
     /** 押し続けると繰り返すキー（Backspace） */
@@ -379,11 +405,17 @@ class EmojiPanelView(
         setOnTouchListener { v, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // 触ったイベントを使い切るので、押した見た目はここで付ける
+                    v.drawableHotspotChanged(e.x, e.y)
+                    v.isPressed = true
                     action()
                     v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                     handler.postDelayed(tick, KeyRepeat.delayMs)
                 }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> handler.removeCallbacks(tick)
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    handler.removeCallbacks(tick)
+                }
             }
             true
         }

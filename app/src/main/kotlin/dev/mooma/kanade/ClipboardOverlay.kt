@@ -6,7 +6,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.RectF
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -33,12 +32,9 @@ class ClipboardOverlay(
     private val handle = Handle()
     private val frame = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply {
-            setColor(KeyboardPalette.of(context).background)
-            cornerRadius = 16 * density
-        }
+        background = ImeStyle.rounded(KeyboardPalette.of(context).background, ImeStyle.SURFACE_RADIUS_DP * density)
         clipToOutline = true
-        elevation = 8 * density
+        foreground = ImeStyle.outline(KeyboardPalette.of(context), ImeStyle.SURFACE_RADIUS_DP * density, density)
         addView(panel, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(handle, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(HANDLE_DP)))
     }
@@ -63,9 +59,10 @@ class ClipboardOverlay(
      * 大きさを変えたことがあればその大きさ、なければ画面キーボードのパネルと同じくらいの幅で、高さは中身に合わせる
      */
     fun show() {
-        val screen = wm.currentWindowMetrics.bounds
+        val screen = screenBounds()
         val w = settings.clipboardOverlayWidth.takeIf { it > 0 }?.let { clampWidth(it) }
             ?: minOf(screen.width() - dp(16), dp(720))
+        panel.dismissLayers()
         panel.contentWidth = w
         panel.keyboardMode = true
         panel.refresh()
@@ -90,23 +87,29 @@ class ClipboardOverlay(
     fun ensureHeight(heightDp: Int) {
         val needed = clampHeight(dp(heightDp + HANDLE_DP))
         if (!added || params.height >= needed) return
-        val screen = wm.currentWindowMetrics.bounds
+        val screen = screenBounds()
         params.height = needed
         params.y = params.y.coerceIn(0, maxOf(0, screen.height() - needed))
         wm.updateViewLayout(frame, params)
     }
 
     fun hide() {
+        panel.dismissLayers()
         if (added) {
             wm.removeViewImmediate(frame)
             added = false
         }
     }
 
-    private fun clampWidth(w: Int) = w.coerceIn(dp(MIN_WIDTH_DP), maxOf(dp(MIN_WIDTH_DP), wm.currentWindowMetrics.bounds.width()))
-    private fun clampHeight(h: Int) = h.coerceIn(dp(MIN_HEIGHT_DP), maxOf(dp(MIN_HEIGHT_DP), wm.currentWindowMetrics.bounds.height()))
+    private fun clampWidth(w: Int) = w.coerceIn(dp(MIN_WIDTH_DP), maxOf(dp(MIN_WIDTH_DP), screenBounds().width()))
+    private fun clampHeight(h: Int) = h.coerceIn(dp(MIN_HEIGHT_DP), maxOf(dp(MIN_HEIGHT_DP), screenBounds().height()))
 
     private fun dp(v: Int) = (v * density).toInt()
+
+    /** 画面の大きさ。Android 10（minSdk 29）には WindowMetrics が無い */
+    private fun screenBounds(): android.graphics.Rect =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) wm.currentWindowMetrics.bounds
+        else android.graphics.Point().let { @Suppress("DEPRECATION") wm.defaultDisplay.getRealSize(it); android.graphics.Rect(0, 0, it.x, it.y) }
 
     /** パネルの下のつまみ。真ん中をつまんで動かし、右下の角で大きさを変える。2回たたくと元に戻す */
     private inner class Handle : View(context) {
@@ -168,7 +171,7 @@ class ClipboardOverlay(
                     val dy = (e.rawY - startRawY).toInt()
                     if (!moved && kotlin.math.hypot(dx.toFloat(), dy.toFloat()) < 4 * density) return true
                     moved = true
-                    val screen = wm.currentWindowMetrics.bounds
+                    val screen = screenBounds()
                     if (mode == 1) {
                         params.x = (startX + dx).coerceIn(0, maxOf(0, screen.width() - params.width))
                         params.y = (startY + dy).coerceIn(0, maxOf(0, screen.height() - params.height))
@@ -178,6 +181,11 @@ class ClipboardOverlay(
                         params.height = clampHeight(startH + dy).coerceAtMost(screen.height() - params.y)
                     }
                     if (added) wm.updateViewLayout(frame, params)
+                    // 列の数が変わる幅を越えたら、指を離す前に並べ直す
+                    if (mode == 2 && panel.columnsFor(params.width) != panel.columnsFor(panel.contentWidth ?: params.width)) {
+                        panel.contentWidth = params.width
+                        panel.refresh()
+                    }
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     if (moved) {

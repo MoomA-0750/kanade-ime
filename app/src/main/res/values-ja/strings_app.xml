@@ -129,4 +129,7 @@
     <plurals name="app_bench_threads">
         <item quantity="other">スレッド %1$d</item>
     </plurals>
+    <string name="input_deleted">削除しました</string>
+    <string name="input_undo">元に戻す</string>
+    <string name="app_tools_key_log_clear_title">キー記録を消去しますか？</string>
 </resources>

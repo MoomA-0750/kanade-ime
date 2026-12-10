@@ -75,15 +75,14 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 ## 資料
 SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめたこと）、docs/PLAN.md・STATUS.md、docs/WINDOWS-PROTOCOL.md、docs/REWRITE-PLAN.md・RUST-PHASE{1,2,3A,3B}*.md、docs/GOLDEN.md、docs/FCITX5-TEST.md、docs/ui-wording/、Vault の `Human/Projects/Kanade.md`
 
-## REQ-153（Android の M3E 監査。2026-12-10、使用量の上限で中断）
-- 済み: 監査の表 `docs/m3e-audit.md`（C1〜C34・V1〜V30・共通化の候補）、撮影の台本 `scripts/m3e-shots.sh`、検査 `scripts/check_m3e*.sh`
-- 直しは `app/` に**未 commit・未コンパイル**で入っている（`git status` の app/ と `.m3e-ignore`。新規は `ImeStyle.kt`、`res/values*-v31`・`-v34` の themes.xml）。REQ-141 の未 commit と混ぜない
-  - 直していない: C15・C19・V25。一部だけ: C11・C13・C27・V8・V24
-- 残り（順に）:
-  1. `claude-lab job build . --on tofu --wait 3600 --pull app/build/outputs/apk -- './gradlew -q :app:assembleDebug :app:testDebugUnitTest :app:lintDebug -Pkanade.abis=x86_64'`（Theme.kt の Typography・Button の shapes・SegmentedListItem の引数は API 未照合）
-  2. `scripts/m3e-shots.sh` で撮影と gfxinfo（keyboard の場面は押下・払い・パネル・戻る・候補の窓を足す）。直す前と比べるなら 950a3ad の clone で回す。screen-auditor に回す
-  3. SPEC.md と docs/decisions.md に動きの変化と仮決定を書く（下の要点）、`docs/m3e-audit.md` の「撮影と計測」「直したもの」を埋めて commit
+## REQ-153（Android の M3E 監査。2026-12-10、使用量の上限で中断・2回目）
+- 済み: 監査 `docs/m3e-audit.md`、直し（commit 済み）。to-fu で組み立て・単体試験・lint が通り、設定と画面キーボードを撮って screen-auditor の指摘も直した。SPEC 7-20・9-6、decisions
+  - 最後の小さい直し（音声の札の色・画面の切り替えの fadeOut・一時ログの除去）は組み立てていない
+- **直っていない**: パネル（絵文字・クリップボード）で戻ると、キーボードごと閉じる（V17）。`updateBackCallback`（OnBackInvokedCallback、PRIORITY_OVERLAY）を入れたが Android 16 のエミュレーターで効かない。次は一時ログ（登録の有無・呼ばれるか・onKeyDown に届くか）を取る
+- 残り:
+  1. V17、組み立て・試験
+  2. 直す前（950a3ad の clone。サブモジュールを `submodule update --init` する）との gfxinfo の比較。直す前の job はエミュレーターが起動せず撮れていない。直した版（to-fu の swiftshader、参考値）: 設定 Janky 64%・打鍵とグライド 48〜63%・パネル 37%
+  3. `docs/m3e-audit.md` の「撮影と計測」「直したもの」を埋める
   4. 版を上げて appshelf、`relay.py done REQ-153`
-- 動きの変化（SPEC へ）: 一覧↔詳細は横の軸＋予測型戻る・一覧の位置を保つ／辞書などの1件削除は「元に戻す」、キー記録の消去とクリップの一括削除は確認／モデル取得・バックアップの結果は画面下の知らせ／パネルは戻るで1層ずつ閉じる／候補の窓は幅が広がるだけで上下を固定、選択は地の色／QWERTY と機能キーの払いは離す前に表示／「アニメーションを削除」で押下とフロートの投げを止める／明暗の切り替えで浮く窓を作り直す
-- 仮決定（decisions へ）: 角丸はキーと小窓 10・面 16・中央の欄 28・選択は錠剤形（`ImeStyle`）、選択色は `modOnce`、浮く窓は影の代わりに 1dp の線、主役でないボタンは tonal、候補の行 36dp と浮く窓のつまみは 48dp にしない、共有の受け口の追加中は回転で復元しない（二重追加の可能性）
-- 注意: `git worktree add` は auto mode の判定で拒否された（作っていない）
+- 撮影: `claude-lab job build . --on tofu --wait 7200 --mem 7G --emulator --pull build/m3eshots -- '<:app:prepareKanadeAssets --rerun → :app:assembleDebug -Pkanade.abis=x86_64 → bash scripts/m3e-shots.sh [settings|keyboard|transitions]>'`（「エミュレーターが見えない」はもう一度）
+- 前からの小さい点（直していない）: `CursorAnchor`・`OverlayBar` の `currentWindowMetrics` は Android 10 に無い／使い方の「左の一番上」は1列の画面に合わない

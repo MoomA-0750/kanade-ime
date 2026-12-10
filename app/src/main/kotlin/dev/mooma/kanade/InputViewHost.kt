@@ -62,6 +62,9 @@ class InputViewHost(
     /** キーボードの下に空けている高さ（ナビゲーションバーなど）。パネルも同じだけ空ける */
     private fun bottomSpace() = if (flickLayout) flick.bottomSpace else qwerty.bottomSpace
 
+    /** 出しているもの（[mode]）が替わった */
+    var onModeChanged: (() -> Unit)? = null
+
     fun show(next: Mode) {
         // パネルの高さは、キーボードの高さ（出ている今の高さを使う）
         if (mode == Mode.KEYBOARD && keyboards.height > 0) lastKeyboardHeight = keyboards.height
@@ -91,5 +94,6 @@ class InputViewHost(
                 keyboards.visibility = VISIBLE
             }
         }
+        onModeChanged?.invoke()
     }
 }

@@ -1,14 +1,13 @@
 package dev.mooma.kanade
 
 import android.content.Context
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -19,11 +18,11 @@ import android.widget.TextView
  */
 class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) : LinearLayout(context) {
     private val density = context.resources.displayMetrics.density
-    private val dark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val fg = if (dark) Color.rgb(0xEE, 0xEE, 0xEE) else Color.rgb(0x22, 0x22, 0x22)
-    private val dim = if (dark) Color.rgb(0x99, 0x99, 0x99) else Color.rgb(0x88, 0x88, 0x88)
-    private val selectedBg = if (dark) Color.rgb(0x2E, 0x5C, 0x8A) else Color.rgb(0xC8, 0xDD, 0xF5)
-    private val bg = if (dark) Color.rgb(0x26, 0x26, 0x29) else Color.rgb(0xFA, 0xFA, 0xFC)
+    private val palette = KeyboardPalette.of(context)
+    private val fg = palette.text
+    private val dim = palette.dim
+    private val selectedBg = palette.modOnce
+    private val selectedFg = palette.onModOnce
 
     private val preview = TextView(context).apply {
         setTextColor(fg)
@@ -59,13 +58,8 @@ class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) :
 
     init {
         orientation = VERTICAL
-        background = GradientDrawable().apply {
-            setColor(bg)
-            cornerRadius = dp(8).toFloat()
-            setStroke(dp(1), if (dark) Color.rgb(0x44, 0x44, 0x48) else Color.rgb(0xD0, 0xD0, 0xD6))
-        }
+        background = ImeStyle.rounded(palette.key, ImeStyle.KEY_RADIUS_DP * density).apply { setStroke(dp(1), palette.outline) }
         clipToOutline = true
-        elevation = dp(6).toFloat()
         minimumWidth = dp(160)
         addView(preview, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(scroll, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
@@ -89,7 +83,9 @@ class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) :
             val n = i - pageStart
             val number = if (n in 0 until PAGE) "${n + 1}" else " "
             texts[i].text = if (numbered) "$number  ${candidates[i]}" else candidates[i]
-            texts[i].setTypeface(null, if (i == selected) Typeface.BOLD else Typeface.NORMAL)
+            // 太字にすると文字の幅が変わり、選び直すたびに窓の幅が動くので、地と文字の色だけで示す
+            texts[i].setTextColor(if (i == selected) selectedFg else fg)
+            labelViews[i].setTextColor(if (i == selected) selectedFg else dim)
             val label = labels.getOrNull(i)
             labelViews[i].text = label?.let(::localizeLabel).orEmpty()
             labelViews[i].visibility = if (label == null) View.GONE else View.VISIBLE
@@ -98,13 +94,24 @@ class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) :
         scroll.visibility = View.VISIBLE
         footer.visibility = if (numbered) View.VISIBLE else View.GONE
         footer.text = "${selected + 1}/${candidates.size}"
-        // 選んでいる候補が見える位置までスクロールする
-        scroll.post {
-            val row = rows.getOrNull(selected) ?: return@post
-            val top = row.top
-            val bottom = row.bottom
-            if (top < scroll.scrollY) scroll.scrollTo(0, top)
-            else if (bottom > scroll.scrollY + scroll.height) scroll.scrollTo(0, bottom - scroll.height)
+        // 選んでいる候補が見える位置までスクロールする（描く前に合わせる。後からだと古い位置が一瞬見える）
+        scrollTarget = selected
+        if (!scrollPending) {
+            scrollPending = true
+            scroll.viewTreeObserver.addOnPreDrawListener(keepSelectedVisible)
+        }
+    }
+
+    private var scrollTarget = 0
+    private var scrollPending = false
+    private val keepSelectedVisible = object : ViewTreeObserver.OnPreDrawListener {
+        override fun onPreDraw(): Boolean {
+            scroll.viewTreeObserver.removeOnPreDrawListener(this)
+            scrollPending = false
+            val row = rows.getOrNull(scrollTarget) ?: return true
+            if (row.top < scroll.scrollY) scroll.scrollTo(0, row.top)
+            else if (row.bottom > scroll.scrollY + scroll.height) scroll.scrollTo(0, row.bottom - scroll.height)
+            return true
         }
     }
 
@@ -155,7 +162,11 @@ class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) :
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12), dp(5), dp(12), dp(5))
                 minimumHeight = rowHeight()
-                setOnClickListener { onSelect(i) }
+                foreground = ImeStyle.ripple(palette, 0f)
+                setOnClickListener {
+                    performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
+                    onSelect(i)
+                }
                 addView(text, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
                 addView(label, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
             }

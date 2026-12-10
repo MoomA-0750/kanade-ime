@@ -8,6 +8,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -20,6 +21,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import dev.mooma.kanade.ImeStyle.onTap
 import kotlin.math.max
 import kotlin.math.min
 
@@ -68,6 +70,9 @@ class ClipboardPanelView(
     private val cards = ArrayList<Card>()
     private var selected = 0
     private val message = TextView(context)
+    private val body = ScrollView(context)
+    /** 一覧の上に重ねたもの（長押しのメニュー・切り抜き） */
+    private val layers = ArrayList<View>()
     private val tabs = LinearLayout(context).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -91,9 +96,12 @@ class ClipboardPanelView(
             addView(icon(R.drawable.sym_arrow_back, context.getString(R.string.ime_clipboard_back_to_keyboard)) { onClose() }, LinearLayout.LayoutParams(dp(48), dp(48)))
             addView(tabScroll, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
             addView(icon(R.drawable.sym_add, context.getString(R.string.ime_clipboard_add)) { onCompose(groupId) }, LinearLayout.LayoutParams(dp(48), dp(48)))
+            // 画像ごと消えて戻せないので、押してすぐには消さず、もう一度選ばせる
             addView(icon(R.drawable.sym_delete_sweep, context.getString(R.string.ime_clipboard_clear_unpinned)) {
-                history.clearRecent()
-                refresh()
+                sheet(listOf(
+                    context.getString(R.string.ime_clipboard_clear_unpinned) to { history.clearRecent(); refresh() },
+                    context.getString(R.string.ime_clipboard_cancel) to {},
+                ))
             }, LinearLayout.LayoutParams(dp(48), dp(48)))
         }
         root.addView(header, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
@@ -103,7 +111,7 @@ class ClipboardPanelView(
             visibility = GONE
         }
         root.addView(message)
-        root.addView(ScrollView(context).apply { addView(list) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(body.apply { addView(list) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         addView(root)
     }
 
@@ -149,19 +157,33 @@ class ClipboardPanelView(
 
     private var popup: View? = null
 
+    private fun addLayer(view: View) {
+        layers += view
+        addView(view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    }
+
+    private fun removeLayer(view: View) {
+        layers -= view
+        removeView(view)
+    }
+
+    /** 重ねているメニュー・切り抜きを閉じる。何か閉じたら true */
+    fun dismissLayers(): Boolean {
+        if (layers.isEmpty()) return false
+        layers.toList().forEach(::removeLayer)
+        return true
+    }
+
     /** 欄を一覧の上に重ねて出す（物理キーボードの重ねる窓で使う）。外を触ると [onDismiss] */
     fun showPopup(content: View, onDismiss: () -> Unit) {
         hidePopup()
         val shade = FrameLayout(context).apply {
-            setBackgroundColor(0x66000000)
+            setBackgroundColor(ImeStyle.SCRIM)
             isClickable = true
             setOnClickListener { onDismiss() }
         }
         content.visibility = VISIBLE
-        content.background = GradientDrawable().apply {
-            cornerRadius = dp(28).toFloat()
-            setColor(palette.background)
-        }
+        content.background = ImeStyle.rounded(palette.background, ImeStyle.DIALOG_RADIUS_DP * density)
         shade.addView(content, LayoutParams(dp(360).coerceAtMost((contentWidth ?: resources.displayMetrics.widthPixels) - dp(16)), LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         addView(shade, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         popup = shade
@@ -176,6 +198,7 @@ class ClipboardPanelView(
     /** 隣のタブへ（物理キーボードの Ctrl+Tab） */
     fun switchGroup(delta: Int) {
         groupId = ClipboardGroups.nextTab(groups, groupId, delta)
+        body.scrollTo(0, 0)
         refresh()
     }
 
@@ -191,30 +214,25 @@ class ClipboardPanelView(
         tabs.removeAllViews()
         fun chip(label: String, on: Boolean, onClick: () -> Unit) = TextView(context).apply {
             text = label
-            setTextColor(if (on) palette.onAccent else palette.text)
+            setTextColor(if (on) palette.onModOnce else palette.text)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
             maxLines = 1
             maxWidth = dp(160)
             ellipsize = TextUtils.TruncateAt.END
+            // 見た目は 32dp の錠剤、押せるのは 48dp
+            background = InsetDrawable(ImeStyle.pressable(palette, if (on) palette.modOnce else palette.key, ImeStyle.PILL_PX), 0, dp(8), 0, dp(8))
             setPadding(dp(14), 0, dp(14), 0)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(if (on) palette.accent else palette.key)
-            }
             isSelected = on
-            setOnClickListener {
-                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
-                onClick()
-            }
-            tabs.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(32)).apply { marginEnd = dp(6) })
+            onTap(onClick)
+            tabs.addView(this, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)).apply { marginEnd = dp(6) })
         }
         var current: View? = null
-        chip(context.getString(R.string.ime_clipboard_tab_all), groupId == null) { groupId = null; refresh() }
+        chip(context.getString(R.string.ime_clipboard_tab_all), groupId == null) { groupId = null; body.scrollTo(0, 0); refresh() }
             .also { if (groupId == null) current = it }
         for (g in groups) {
             val on = g.id == groupId
-            val view = chip(g.name, on) { groupId = g.id; refresh() }
+            val view = chip(g.name, on) { groupId = g.id; body.scrollTo(0, 0); refresh() }
             view.setOnLongClickListener { onManageGroups(); true }
             if (on) current = view
         }
@@ -268,7 +286,7 @@ class ClipboardPanelView(
     private fun updateSelection() {
         for ((i, c) in cards.withIndex()) {
             c.frame.foreground = if (keyboardMode && i == selected) GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
+                cornerRadius = ImeStyle.SURFACE_RADIUS_DP * density
                 setStroke(dp(3), palette.accent)
             } else null
             c.badge.visibility = if (keyboardMode && i < 9) VISIBLE else GONE
@@ -276,6 +294,9 @@ class ClipboardPanelView(
         val c = cards.getOrNull(selected) ?: return
         if (keyboardMode) c.frame.post { c.frame.requestRectangleOnScreen(android.graphics.Rect(0, -dp(32), c.frame.width, c.frame.height + dp(8))) }
     }
+
+    /** 幅 [width] の重ねる窓で並べる列の数 */
+    fun columnsFor(width: Int): Int = (width / dp(170)).coerceIn(2, 4)
 
     private fun section(title: String?, items: List<ClipboardHistory.Item>) {
         if (title != null) list.addView(TextView(context).apply {
@@ -286,7 +307,7 @@ class ClipboardPanelView(
         })
         // 幅に合わせて列の数を決める（スマホは2列、広い画面は4列）
         val panelWidth = contentWidth ?: resources.displayMetrics.widthPixels
-        val columns = if (contentWidth != null) (panelWidth / dp(170)).coerceIn(2, 4) else if (ScreenWidth.isWide(context)) 4 else 2
+        val columns = if (contentWidth != null) columnsFor(panelWidth) else if (ScreenWidth.isWide(context)) 4 else 2
         val grid = GridLayout(context).apply {
             columnCount = columns
             setPadding(dp(8), 0, dp(8), dp(8))
@@ -304,10 +325,7 @@ class ClipboardPanelView(
     }
 
     private fun card(item: ClipboardHistory.Item): View {
-        val bg = GradientDrawable().apply {
-            cornerRadius = dp(14).toFloat()
-            setColor(palette.key)
-        }
+        val bg = ImeStyle.rounded(palette.key, ImeStyle.SURFACE_RADIUS_DP * density)
         val view: View = if (item.image != null) {
             ImageView(context).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -344,10 +362,7 @@ class ClipboardPanelView(
             gravity = Gravity.CENTER
             minWidth = dp(18)
             setPadding(dp(4), 0, dp(4), 0)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(9).toFloat()
-                setColor(palette.accent)
-            }
+            background = ImeStyle.rounded(palette.accent, ImeStyle.PILL_PX)
             visibility = GONE
         }
         return FrameLayout(context).apply {
@@ -367,10 +382,7 @@ class ClipboardPanelView(
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(dp(6), dp(1), dp(6), dp(1))
-                background = GradientDrawable().apply {
-                    cornerRadius = dp(8).toFloat()
-                    setColor(palette.key)
-                }
+                background = ImeStyle.rounded(palette.key, ImeStyle.PILL_PX)
             }, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply {
                 setMargins(dp(6), 0, dp(6), dp(6))
             })
@@ -404,10 +416,10 @@ class ClipboardPanelView(
 
     private fun sheet(actions: List<Pair<String, () -> Unit>>) {
         val overlay = FrameLayout(context).apply {
-            setBackgroundColor(0x66000000)
+            setBackgroundColor(ImeStyle.SCRIM)
             isClickable = true
         }
-        overlay.setOnClickListener { removeView(overlay) }
+        overlay.setOnClickListener { removeLayer(overlay) }
         val sheet = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(0, dp(8), 0, dp(8))
@@ -422,24 +434,22 @@ class ClipboardPanelView(
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 setPadding(dp(20), 0, dp(20), 0)
-                background = android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(palette.pressed), null, null)
-                setOnClickListener {
-                    this@ClipboardPanelView.removeView(overlay)
+                background = ImeStyle.ripple(palette, 0f)
+                onTap {
+                    removeLayer(overlay)
                     action()
                 }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48)))
         }
         // パネルより長いときはスクロールする
         val scroll = ScrollView(context).apply {
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setColor(palette.key)
-            }
+            background = ImeStyle.rounded(palette.key, ImeStyle.SURFACE_RADIUS_DP * density)
+            foreground = ImeStyle.outline(palette, ImeStyle.SURFACE_RADIUS_DP * density, density)
             clipToOutline = true
             addView(sheet)
         }
         overlay.addView(scroll, LayoutParams(dp(240), LayoutParams.WRAP_CONTENT, Gravity.CENTER).apply { setMargins(0, dp(8), 0, dp(8)) })
-        addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addLayer(overlay)
     }
 
     /** 画像を切り抜く。四隅をつまんで範囲を決め、「保存」で新しい項目として足す */
@@ -455,25 +465,26 @@ class ClipboardPanelView(
         val buttons = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
-            // apply の中の removeView はこの行（LinearLayout）を指すので、パネルを明示する
-            addView(textButton(context.getString(R.string.ime_clipboard_cancel)) { this@ClipboardPanelView.removeView(overlay) })
+            addView(textButton(context.getString(R.string.ime_clipboard_cancel)) { removeLayer(overlay) }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
             addView(textButton(context.getString(R.string.ime_clipboard_save)) {
                 history.addBitmap(cropView.cropped(), item.source, ClipboardGroups.groupOf(groups, item.id)?.id)
-                this@ClipboardPanelView.removeView(overlay)
+                removeLayer(overlay)
                 refresh()
-            })
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(48)))
         }
         overlay.addView(cropView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         overlay.addView(buttons, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
-        addView(overlay, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addLayer(overlay)
     }
 
     private fun textButton(label: String, onClick: () -> Unit) = TextView(context).apply {
         text = label
         setTextColor(palette.accent)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        setPadding(dp(20), dp(10), dp(20), dp(10))
-        setOnClickListener { onClick() }
+        gravity = Gravity.CENTER
+        background = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+        setPadding(dp(20), 0, dp(20), 0)
+        onTap(onClick)
     }
 
     private fun icon(id: Int, description: String, onClick: () -> Unit) = ImageView(context).apply {
@@ -481,11 +492,14 @@ class ClipboardPanelView(
         setColorFilter(palette.text)
         scaleType = ImageView.ScaleType.CENTER
         contentDescription = description
-        setOnClickListener { onClick() }
+        background = ImeStyle.ripple(palette, ImeStyle.PILL_PX)
+        onTap(onClick)
     }
 
     /** 一覧に出す小さな画像（大きい画像をそのまま読まない） */
-    private fun decodeThumb(path: String, size: Int): Bitmap? {
+    private fun decodeThumb(path: String, size: Int): Bitmap? = thumbs.get(path) ?: readThumb(path, size)?.also { thumbs.put(path, it) }
+
+    private fun readThumb(path: String, size: Int): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(path, bounds)
         var sample = 1
@@ -579,6 +593,11 @@ class ClipboardPanelView(
     }
 
     private companion object {
+        /** 小さな画像の控え（タブの切り替えやピン留めのたびに読み直さない）。ファイルの名前は項目ごとで、中身は変わらない */
+        val thumbs = object : android.util.LruCache<String, Bitmap>(8 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+        }
+
         /** 機密のコピーを伏せて出すときの仮の項目の id（履歴には入れない） */
         const val SENSITIVE_ID = "sensitive"
     }

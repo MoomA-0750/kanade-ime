@@ -135,4 +135,7 @@
         <item quantity="one">%1$d thread</item>
         <item quantity="other">%1$d threads</item>
     </plurals>
+    <string name="input_deleted">Deleted</string>
+    <string name="input_undo">Undo</string>
+    <string name="app_tools_key_log_clear_title">Clear the key log?</string>
 </resources>

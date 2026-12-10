@@ -1,5 +1,9 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -51,20 +55,26 @@ fun ColumnScope.BackupScreen() {
         stringResource(R.string.app_backup_export_description),
     ) {
         Note(stringResource(R.string.app_backup_export_note))
-        Button(onClick = { exporter.launch(SettingsBackup.suggestedName()) }, modifier = Modifier.padding(top = KasaneSpace.s2)) {
+        Button(shapes = ButtonDefaults.shapes(), onClick = { exporter.launch(SettingsBackup.suggestedName()) }, modifier = Modifier.padding(top = KasaneSpace.s2)) {
             Text(stringResource(R.string.app_backup_export_button))
         }
     }
 
     Section(stringResource(R.string.app_backup_import_title), stringResource(R.string.app_backup_import_description)) {
         Row(horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2), modifier = Modifier.padding(top = KasaneSpace.s2)) {
-            OutlinedButton(onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { importer.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) {
                 Text(stringResource(R.string.app_backup_import_button))
             }
         }
     }
 
-    BackupUi.message?.let { Note(it, Modifier.padding(horizontal = KasaneSpace.s1)) }
+    // 結果は下に出す（画面に差し込むと中身がずれる）
+    val snackbar = LocalSnackbar.current
+    LaunchedEffect(BackupUi.message) {
+        val message = BackupUi.message ?: return@LaunchedEffect
+        snackbar.showSnackbar(message)
+        BackupUi.message = null
+    }
 
     pending?.let { uri ->
         AlertDialog(
@@ -72,7 +82,7 @@ fun ColumnScope.BackupScreen() {
             title = { Text(stringResource(R.string.app_backup_import_confirm_title)) },
             text = { Text(stringResource(R.string.app_backup_import_confirm_text)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     pending = null
                     runCatching { SettingsBackup.import(context, uri) }
                         .onSuccess {
@@ -83,7 +93,7 @@ fun ColumnScope.BackupScreen() {
                         .onFailure { BackupUi.message = context.getString(R.string.app_backup_import_failed, it.message) }
                 }) { Text(stringResource(R.string.app_backup_import_confirm)) }
             },
-            dismissButton = { TextButton(onClick = { pending = null }) { Text(stringResource(R.string.app_backup_cancel)) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { pending = null }) { Text(stringResource(R.string.app_backup_cancel)) } },
         )
     }
 }

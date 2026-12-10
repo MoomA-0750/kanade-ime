@@ -90,7 +90,10 @@ class SoftKeyboardView(
         data class ToPage(val page: Page) : Action
     }
 
-    class Key(val width: Float, val center: Action?, val corners: Map<Dir, Action> = emptyMap())
+    class Key(val width: Float, val center: Action?, val corners: Map<Dir, Action> = emptyMap()) {
+        /** このキーで出せる修飾（描くたびに作らない） */
+        val modifiers: List<Mod> = (listOfNotNull(center) + corners.values).mapNotNull { (it as? Action.Modifier)?.mod }
+    }
 
     /**
      * グライドの配列（払いの記号を置かず、文字のキーの上をなぞるとグライドになる）にするか。
@@ -128,11 +131,11 @@ class SoftKeyboardView(
     private val scaledDensity = resources.displayMetrics.scaledDensity
     /** 色は Material 3 の役割に合わせる（端末の壁紙の色。設定画面と同じ） */
     private val palette = KeyboardPalette.of(context)
-    private val icons = HashMap<Int, android.graphics.drawable.Drawable>()
+    /** アイコンは色ごとに持つ（描くたびに色を付け直すと、そのたびに確保が起きる） */
+    private val icons = HashMap<Long, android.graphics.drawable.Drawable>()
 
-    /** 押したときのピル型への変形（0: ふつうの角、1: 両端が丸いピル型）と、その動き */
-    private val pill = HashMap<Key, Float>()
-    private val pillAnimators = HashMap<Key, android.animation.ValueAnimator>()
+    /** 押したときのピル型への変形（0: ふつうの角、1: 両端が丸いピル型） */
+    private val pill = PressShape<Key> { invalidate() }
 
     /**
      * 修飾キー（真ん中か払った先の修飾）が効いている間（1打だけ・固定・押したまま）は、離してもピル型のままにする。
@@ -140,29 +143,14 @@ class SoftKeyboardView(
      */
     private fun syncLatchedPills() {
         for (key in rows.flatten()) {
-            val keyMods = (listOfNotNull(key.center) + key.corners.values).mapNotNull { (it as? Action.Modifier)?.mod }
+            val keyMods = key.modifiers
             if (keyMods.isEmpty() || touches.values.any { it.shown === key }) continue
             animatePill(key, pressed = keyMods.any { mods.containsKey(it) || held.containsKey(it) })
         }
     }
 
-    /** 押したら素早くピル型に、離したらゆっくり元の形へ戻す（Material 3 Expressive の形の変化） */
-    private fun animatePill(key: Key, pressed: Boolean) {
-        pillAnimators.remove(key)?.cancel()
-        val from = pill[key] ?: 0f
-        val to = if (pressed) 1f else 0f
-        if (from == to) return
-        pillAnimators[key] = android.animation.ValueAnimator.ofFloat(from, to).apply {
-            duration = if (pressed) PILL_IN_MS else PILL_OUT_MS
-            interpolator = if (pressed) android.view.animation.DecelerateInterpolator() else android.view.animation.OvershootInterpolator(1.2f)
-            addUpdateListener {
-                val v = it.animatedValue as Float
-                if (v <= 0f && !pressed) pill.remove(key) else pill[key] = v
-                invalidate()
-            }
-            start()
-        }
-    }
+    /** 押したら素早くピル型に、離したら弾んで元の形へ戻す（Material 3 Expressive の形の変化） */
+    private fun animatePill(key: Key, pressed: Boolean) = pill.animate(key, pressed)
 
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val centerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -351,10 +339,33 @@ class SoftKeyboardView(
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(palette.background)
-        layoutKeys()
+        layoutKeysIfNeeded()
         for ((key, rect) in keyRects) drawKey(canvas, key, rect)
         drawTrail(canvas)
         drawn = true
+    }
+
+    /** 前に並べたときの条件（同じなら並べ直さない。押した形の動きやなぞりの軌跡では毎コマ描くため） */
+    private var laidRows: List<List<Key>>? = null
+    private var laidWidth = 0
+    private var laidTop = 0f
+    private var laidRow = 0f
+    private var laidSplit: Pair<Float, Float>? = null
+    private var laidProgress = 0f
+
+    private fun layoutKeysIfNeeded() {
+        val split = fold.lastSplit?.takeIf { fold.splitting }
+        val progress = if (split != null) fold.split else 0f
+        val top = topPad
+        val row = rowHeight
+        if (laidRows === rows && laidWidth == width && laidTop == top && laidRow == row && laidSplit == split && laidProgress == progress) return
+        laidRows = rows
+        laidWidth = width
+        laidTop = top
+        laidRow = row
+        laidSplit = split
+        laidProgress = progress
+        layoutKeys()
     }
 
     private fun unitOrDefault() = keyUnit.takeIf { it > 0f } ?: ((width - gap) / 10f)
@@ -475,18 +486,28 @@ class SoftKeyboardView(
         }
     }
 
+    /** 軌跡の線。同じなぞりの間は、増えた点だけを足していく */
+    private val trailPath = android.graphics.Path()
+    private var trailPathOf: Touch? = null
+    private var trailPoints = 0
+
     private fun drawTrail(canvas: Canvas) {
         val t = trail ?: return
         val xs = t.xs ?: return
         val ys = t.ys ?: return
         if (xs.size < 2 || trailAlpha <= 0f) return
-        val path = android.graphics.Path()
-        path.moveTo(xs[0], ys[0])
-        for (i in 1 until xs.size) path.lineTo(xs[i], ys[i])
+        if (trailPathOf !== t || trailPoints > xs.size) {
+            trailPath.rewind()
+            trailPath.moveTo(xs[0], ys[0])
+            trailPathOf = t
+            trailPoints = 1
+        }
+        for (i in trailPoints until xs.size) trailPath.lineTo(xs[i], ys[i])
+        trailPoints = xs.size
         trailPaint.color = palette.accent
         trailPaint.alpha = (200 * trailAlpha).toInt()
         trailPaint.strokeWidth = 6 * density
-        canvas.drawPath(path, trailPaint)
+        canvas.drawPath(trailPath, trailPaint)
     }
 
     /** 離したあと、軌跡を薄くして消す */
@@ -549,7 +570,7 @@ class SoftKeyboardView(
         // なぞっている指は、押し始めたキーを押した色にしない
         val pressed = touches.values.any { it.shown === key && !it.gliding }
         val center = key.center!!
-        val keyMods = (listOf(center) + key.corners.values).mapNotNull { (it as? Action.Modifier)?.mod }
+        val keyMods = key.modifiers
         // 地と文字の色（Material 3 の役割: 文字のキー・機能のキー・強調（Enter・固定した修飾）・1打だけの修飾）
         val (fill, ink) = when {
             pressed || keyMods.any { it in held } -> palette.pressed to palette.text
@@ -562,9 +583,24 @@ class SoftKeyboardView(
         }
         keyPaint.color = fill
         val base = KEY_RADIUS_DP * density
-        val radius = base + (minOf(rect.width(), rect.height()) / 2 - base) * (pill[key] ?: 0f).coerceAtLeast(0f)
+        val radius = base + (minOf(rect.width(), rect.height()) / 2 - base) * pill[key].coerceAtLeast(0f)
         canvas.drawRoundRect(rect, radius, radius, keyPaint)
         val cx = rect.centerX()
+        // 払っている間は、離すと入るものを真ん中に大きく出す（テンキーと同じ。Space のドラッグは除く）
+        val swiped = swipedAction(key)
+        if (swiped != null) {
+            val swipedIcon = iconOf(swiped)
+            if (swipedIcon != null) {
+                drawIcon(
+                    canvas, swipedIcon, cx, rect.centerY(), minOf(22 * density, rect.height() * 0.45f), palette.accent,
+                    mirrored = swiped is Action.Code && swiped.keyCode == KeyEvent.KEYCODE_FORWARD_DEL,
+                )
+            } else {
+                centerPaint.color = palette.accent
+                canvas.drawText(label(swiped, center = true), cx, rect.centerY() - (centerPaint.descent() + centerPaint.ascent()) / 2, centerPaint)
+            }
+            return
+        }
         val icon = iconOf(center)
         if (icon != null) {
             val size = minOf(22 * density, rect.height() * 0.45f)
@@ -584,7 +620,8 @@ class SoftKeyboardView(
                 Dir.SE -> dx to dy
                 Dir.S -> 0f to dy
                 Dir.SW -> -dx to dy
-                Dir.W -> -dx to 0f
+                // 左の歯車は左下に描く（払う向きは左のまま）。真ん中の「?123」に重なるため
+                Dir.W -> -dx to (if (action == Action.Settings) dy else 0f)
                 Dir.NW -> -dx to -dy
             }
             val cornerIcon = iconOf(action)
@@ -598,6 +635,16 @@ class SoftKeyboardView(
                 canvas.drawText(label(action, center = false), cx + ox, y, cornerPaint)
             }
         }
+    }
+
+    /** このキーを払っていて、真ん中と違うものが出るとき、そのもの */
+    private fun swipedAction(key: Key): Action? {
+        if (isSpace(key)) return null
+        for (t in touches.values) {
+            if (t.key !== key || t.visual != null || t.gliding || t.dir == null) continue
+            return actionOf(t)?.takeIf { it != key.center }
+        }
+        return null
     }
 
     /** 修飾・Esc・Tab・⌫・あ/A・🎤 は機能のキーの色にする */
@@ -639,10 +686,11 @@ class SoftKeyboardView(
     }
 
     private fun drawIcon(canvas: Canvas, id: Int, cx: Float, cy: Float, size: Float, tint: Int, mirrored: Boolean = false) {
-        val d = icons.getOrPut(id) { context.getDrawable(id)!!.mutate() }
+        val d = icons.getOrPut((id.toLong() shl 32) or (tint.toLong() and 0xFFFFFFFFL)) {
+            context.getDrawable(id)!!.mutate().apply { setTint(tint) }
+        }
         val half = (size / 2).toInt()
         d.setBounds(cx.toInt() - half, cy.toInt() - half, cx.toInt() + half, cy.toInt() + half)
-        d.setTint(tint)
         if (mirrored) {
             canvas.save()
             canvas.scale(-1f, 1f, cx, cy)
@@ -763,6 +811,7 @@ class SoftKeyboardView(
                         }
                         // 払う方向が変わったら、長押しの繰り返しもその方向の動きで数え直す
                         scheduleRepeat(event.getPointerId(p), t)
+                        invalidate()
                     }
                 }
             }
@@ -989,9 +1038,9 @@ class SoftKeyboardView(
         /** Space のドラッグで1文字動かす指の距離 */
         private const val DRAG_STEP_DP = 12f
         /** キーの角の丸み（Material 3 の medium に近い） */
-        private const val KEY_RADIUS_DP = 10f
+        private const val KEY_RADIUS_DP = ImeStyle.KEY_RADIUS_DP
+        /** タップの補いで別のキーに押した形を出すとき、この間だけ押した形にする */
         private const val PILL_IN_MS = 90L
-        private const val PILL_OUT_MS = 280L
         private const val DOUBLE_TAP_MS = 350L
         private const val LONG_PRESS_MS = 450L
         /** タップの補いで候補にする近くのキー（中心までの距離。キーの大きさを 1 として） */

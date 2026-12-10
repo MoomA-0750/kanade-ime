@@ -1,5 +1,6 @@
 package dev.mooma.kanade
 
+import androidx.compose.runtime.remember
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -47,7 +48,7 @@ class ClipboardShareActivity : ComponentActivity() {
             KanadeTheme {
                 var group by rememberSaveable { mutableStateOf<String?>(null) }
                 // 足している間は、二度押しと、外を触って閉じる（読む権限が切れる）のを止める
-                var adding by rememberSaveable { mutableStateOf(false) }
+                var adding by remember { mutableStateOf(false) }
                 AlertDialog(
                     onDismissRequest = { if (!adding) finish() },
                     title = { Text(stringResource(R.string.ime_clipboard_share_title)) },

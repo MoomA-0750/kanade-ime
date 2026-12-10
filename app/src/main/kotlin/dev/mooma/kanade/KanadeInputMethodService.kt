@@ -147,8 +147,12 @@ class KanadeInputMethodService : InputMethodService() {
         }
     }
 
+    /** 重ねる窓を作ったときの明暗 */
+    private var nightMode = 0
+
     override fun onCreate() {
         super.onCreate()
+        nightMode = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
         settings = KanadeSettings(this)
         keyLog = KeyLog(this)
         NavBarInsets.onChanged = ::log
@@ -272,6 +276,7 @@ class KanadeInputMethodService : InputMethodService() {
         val groupNameView = createGroupNameView(this).also { softGroupName = it }
         val h = InputViewHost(this, keyboard, flick, panel, createClipboardView(), groupNameView)
         host = h
+        h.onModeChanged = { updateBackCallback() }
         h.flickLayout = settings.softKeyboardLayout == "FLICK"
         keyboard.glideLayout = settings.softKeyboardLayout == "GLIDE"
         val f = FloatingFrame(
@@ -310,6 +315,12 @@ class KanadeInputMethodService : InputMethodService() {
         outInsets.visibleTopInsets = h
         outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION
         outInsets.touchableRegion.set(f.touchableRect)
+        // 重ねる窓の権限がないときの候補の帯は IME の窓の中にあるので、浮かせていてもそこは触れるようにする
+        bar?.takeIf { barShown && it.isShown }?.let {
+            val at = IntArray(2)
+            it.getLocationInWindow(at)
+            outInsets.touchableRegion.union(android.graphics.Rect(at[0], at[1], at[0] + it.width, at[1] + it.height))
+        }
     }
 
     /** フリック配列のキーでしてもらうこと */
@@ -637,6 +648,7 @@ class KanadeInputMethodService : InputMethodService() {
     private fun showClipboard() {
         endGroupName()
         apply(engine.commitAll())
+        clipboardPanel?.dismissLayers()
         clipboardPanel?.showMessage(if (settings.clipboardHistory) null else getString(R.string.ime_clipboard_history_off))
         clipboardPanel?.refresh()
         host?.show(InputViewHost.Mode.CLIPBOARD)
@@ -694,11 +706,7 @@ class KanadeInputMethodService : InputMethodService() {
         val list = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
             setPadding(dp(6), dp(6), dp(6), dp(6))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = dp(18).toFloat()
-                setColor(palette.functionKey)
-            }
-            elevation = dp(6).toFloat()
+            background = ImeStyle.rounded(palette.key, ImeStyle.SURFACE_RADIUS_DP * density).apply { setStroke(dp(1), palette.outline) }
         }
         // フォーカスを取らない（取ると Android 12 などでは入力欄の側がフォーカスを失い、キーボードごと閉じる）。外を触ったら閉じる
         val popup = android.widget.PopupWindow(list, dp(240), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, false).apply {
@@ -716,23 +724,25 @@ class KanadeInputMethodService : InputMethodService() {
                 val selected = source == current
                 list.addView(android.widget.TextView(this).apply {
                     text = getString(modeName.getValue(source.mode))
-                    setTextColor(if (selected) palette.onAccent else palette.text)
+                    setTextColor(if (selected) palette.onModOnce else palette.text)
                     textSize = 16f
                     gravity = android.view.Gravity.CENTER_VERTICAL
                     setPadding(dp(24), 0, dp(16), 0)
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(12).toFloat()
-                        setColor(if (selected) palette.accent else android.graphics.Color.TRANSPARENT)
-                    }
+                    background = ImeStyle.pressable(palette, if (selected) palette.modOnce else android.graphics.Color.TRANSPARENT, ImeStyle.PILL_PX)
                     setOnClickListener {
+                        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
                         popup.dismiss()
                         applySource(source)
                     }
-                }, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(44)))
+                }, android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(48)))
             }
         }
-        popup.setOnDismissListener { if (sourceMenu === popup) sourceMenu = null }
+        popup.setOnDismissListener {
+            if (sourceMenu === popup) sourceMenu = null
+            updateBackCallback()
+        }
         sourceMenu = popup
+        updateBackCallback()
         // キーボードの左下（切り替えのキー）の上あたり
         runCatching { popup.showAtLocation(anchor, android.view.Gravity.BOTTOM or android.view.Gravity.START, dp(8), dp(72)) }
     }
@@ -1064,12 +1074,14 @@ class KanadeInputMethodService : InputMethodService() {
         // 入力中の文字があれば、アプリに確定してから開く
         apply(engine.commitAll())
         panel.japanese = engine.japanese
+        panel.prepare()
         host?.show(InputViewHost.Mode.EMOJI)
     }
 
     /** パネルを閉じてキーボードに戻る */
     private fun hideEmojiPanel() {
         if (naming?.overlay == false) endGroupName()
+        clipboardPanel?.dismissLayers()
         emojiPanel?.let { if (it.searching) it.endSearch() }
         host?.show(InputViewHost.Mode.KEYBOARD)
     }
@@ -1098,7 +1110,58 @@ class KanadeInputMethodService : InputMethodService() {
         lastCommitAt = android.os.SystemClock.uptimeMillis()
     }
 
+    /** Android 13 以降の戻るの受け口（android.window.OnBackInvokedCallback）。開いているものがある間だけ登録する */
+    private var backCallback: Any? = null
+
+    /**
+     * Android 16（targetSdk 36）では戻る操作がキーとして届かないので、パネルや一覧を出している間は受け口を登録し、
+     * 1つずつ閉じる。何も開いていないときは登録せず、戻るでキーボードを閉じる動きはシステムに任せる
+     */
+    private fun updateBackCallback(windowShown: Boolean = isInputViewShown) {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+        val dispatcher = window.window?.onBackInvokedDispatcher ?: return
+        val mode = host?.mode
+        val need = sourceMenu != null || (windowShown && mode != null && mode != InputViewHost.Mode.KEYBOARD)
+        val current = backCallback as android.window.OnBackInvokedCallback?
+        if (need && current == null) {
+            val callback = android.window.OnBackInvokedCallback {
+                if (host?.mode == InputViewHost.Mode.GROUP_NAME && sourceMenu == null) endGroupName()
+                else if (!closeLayer()) requestHideSelf(0)
+            }
+            dispatcher.registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY, callback)
+            backCallback = callback
+        } else if (!need && current != null) {
+            dispatcher.unregisterOnBackInvokedCallback(current)
+            backCallback = null
+        }
+    }
+
+    /** 戻る操作で、開いているものを1つ閉じる。閉じるものがなければ false（キーボードを閉じる） */
+    private fun closeLayer(): Boolean {
+        sourceMenu?.let {
+            it.dismiss()
+            return true
+        }
+        if (!isInputViewShown) return false
+        return when (host?.mode) {
+            InputViewHost.Mode.EMOJI_SEARCH -> {
+                emojiPanel?.endSearch()
+                true
+            }
+            InputViewHost.Mode.EMOJI -> {
+                hideEmojiPanel()
+                true
+            }
+            InputViewHost.Mode.CLIPBOARD -> {
+                if (clipboardPanel?.dismissLayers() != true) hideEmojiPanel()
+                true
+            }
+            else -> false
+        }
+    }
+
     private fun applyKeyboardSettings() {
+        emojiPanel?.keyHeightPercent = settings.softKeyboardHeight
         // 設定画面で配列を変えていたら、それにする
         host?.let { h ->
             val flick = settings.softKeyboardLayout == "FLICK"
@@ -1147,10 +1210,40 @@ class KanadeInputMethodService : InputMethodService() {
         keyboardView?.refreshInsets()
         flickView?.refreshInsets()
         watchFold()
+        tintNavigationBar()
+        updateBackCallback(windowShown = true)
+    }
+
+    override fun onWindowHidden() {
+        super.onWindowHidden()
+        sourceMenu?.dismiss()
+        updateBackCallback(windowShown = false)
+    }
+
+    /** ナビゲーションバーの印（閉じる・入力方式の切り替え）を、キーボードの地の明るさに合わせる。合わせないと明るい地で白い印が見えない */
+    private fun tintNavigationBar() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return
+        val night = resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        val flag = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.window?.insetsController?.setSystemBarsAppearance(
+            if (night == android.content.res.Configuration.UI_MODE_NIGHT_YES) 0 else flag, flag,
+        )
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
+        // 重ねる窓は色を作ったときに決めるので、明暗が替わったら作り直す
+        val night = newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        if (night != nightMode) {
+            nightMode = night
+            reconvertChip = false
+            closeClipOverlay()
+            clipOverlay = null
+            overlay?.hide()
+            overlay = null
+            modeIndicator?.dismiss()
+            modeIndicator = null
+        }
         // 物理キーボードをつないだ・外したら、画面キーボードを出し直す
         updateInputViewShown()
         if (!onEvaluateInputViewShown() && !barShown) requestHideSelf(0)
@@ -1418,6 +1511,10 @@ class KanadeInputMethodService : InputMethodService() {
             if (event.repeatCount > 0) return true
             closingKey = 0
         }
+        if (keyCode == KeyEvent.KEYCODE_BACK && naming == null && event.repeatCount == 0 && closeLayer()) {
+            consumedDown += keyCode
+            return true
+        }
         // 名前の欄に入れている間は、秘密の欄の上でもアプリへ渡さない
         if (naming != null) return groupNameKey(event).also { log(event, "group name") }
         if (secureField) return false
@@ -1545,6 +1642,7 @@ class KanadeInputMethodService : InputMethodService() {
 
     private fun handleKeyUp(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
+        if (keyCode == KeyEvent.KEYCODE_BACK && consumedDown.remove(keyCode)) return true
         if (naming != null || secureField) {
             // 押したときに IME が使ったキーは、離すのもアプリへ渡さない（右 Alt の単押しの切り替えも通す）
             if (naming != null) mapper.onKeyUp(event)?.let { handle(it) }

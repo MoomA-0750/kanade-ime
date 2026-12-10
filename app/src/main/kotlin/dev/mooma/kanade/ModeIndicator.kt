@@ -1,9 +1,7 @@
 package dev.mooma.kanade
 
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -19,18 +17,17 @@ class ModeIndicator(private val context: Context, private val anchor: CursorAnch
     private val wm = context.getSystemService(WindowManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private val density = context.resources.displayMetrics.density
+    private val palette = KeyboardPalette.of(context)
     private val view = TextView(context).apply {
-        setTextColor(Color.WHITE)
+        // 地と文字を入れ替えた色（inverseSurface の対）
+        setTextColor(palette.background)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 22f)
         gravity = Gravity.CENTER
         val size = (44 * density).toInt()
         setPadding((10 * density).toInt(), 0, (10 * density).toInt(), 0)
         minWidth = size
         minHeight = size
-        background = GradientDrawable().apply {
-            cornerRadius = 10 * density
-            setColor(Color.argb(0xCC, 0x20, 0x20, 0x24))
-        }
+        background = ImeStyle.rounded(palette.text, ImeStyle.KEY_RADIUS_DP * density)
     }
     private var added = false
     private val params = WindowManager.LayoutParams(

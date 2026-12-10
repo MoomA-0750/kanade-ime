@@ -1,5 +1,19 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.SegmentedListItem
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -18,10 +32,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -133,17 +144,14 @@ fun ColumnScope.AppStartSection() {
 
     Section(stringResource(R.string.input_app_start_title), stringResource(R.string.input_app_start_description)) {
         if (apps.isEmpty()) Note(stringResource(R.string.input_none_yet))
-        for ((app, start) in apps) {
-            Row(Modifier.fillMaxWidth().clickable { editing = app }, verticalAlignment = Alignment.CenterVertically) {
-                AppRow(app, Modifier.weight(1f))
-                Text(label(start), Modifier.padding(end = KasaneSpace.s3), color = MaterialTheme.colorScheme.primary)
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            apps.forEachIndexed { i, (app, start) ->
+                AppRow(app, i, apps.size, onClick = { editing = app }) {
+                    Text(label(start), color = MaterialTheme.colorScheme.primary)
+                }
             }
-            HorizontalDivider()
         }
-        Button(onClick = { adding = true }) {
-            Icon(painterResource(R.drawable.sym_add), contentDescription = null)
-            Text(stringResource(R.string.input_add), Modifier.padding(start = KasaneSpace.s2))
-        }
+        AddButton { adding = true }
     }
 
     if (adding) {
@@ -164,7 +172,7 @@ fun ColumnScope.AppStartSection() {
             title = { Text(app.label) },
             text = { ConnectedChoices(AppStart.entries.map { it to label(it) }, start, { start = it }) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     save(app.packageName, start)
                     editing = null
                 }) { Text(stringResource(R.string.input_save)) }
@@ -172,12 +180,12 @@ fun ColumnScope.AppStartSection() {
             dismissButton = {
                 Row {
                     if (existing != null) {
-                        TextButton(onClick = {
+                        TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                             save(app.packageName, null)
                             editing = null
                         }) { Text(stringResource(R.string.input_remove), color = MaterialTheme.colorScheme.error) }
                     }
-                    TextButton(onClick = { editing = null }) { Text(stringResource(R.string.input_cancel)) }
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = { editing = null }) { Text(stringResource(R.string.input_cancel)) }
                 }
             },
         )
@@ -219,14 +227,10 @@ private fun ColumnScope.AppListSection(
             Text(stringResource(R.string.input_preview_apps_header), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer)
         }
         if (apps.isEmpty()) Note(stringResource(R.string.input_none_yet))
-        for (app in apps) {
-            AppRow(app, Modifier.clickable { removing = app })
-            HorizontalDivider()
+        Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+            apps.forEachIndexed { i, app -> AppRow(app, i, apps.size, onClick = { removing = app }) }
         }
-        Button(onClick = { adding = true }) {
-            Icon(painterResource(R.drawable.sym_add), contentDescription = null)
-            Text(stringResource(R.string.input_add), Modifier.padding(start = KasaneSpace.s2))
-        }
+        AddButton { adding = true }
     }
 
     if (adding) {
@@ -245,43 +249,54 @@ private fun ColumnScope.AppListSection(
             title = { Text(app.label) },
             text = { Text(stringResource(removeMessage)) },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                     save(packages - app.packageName)
                     removing = null
                 }) { Text(stringResource(R.string.input_remove), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { removing = null }) { Text(stringResource(R.string.input_cancel)) } },
+            dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { removing = null }) { Text(stringResource(R.string.input_cancel)) } },
         )
     }
 }
 
 @Composable
-private fun AppRow(app: AppInfo, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = KasaneSpace.s3, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s3),
+private fun AddButton(onClick: () -> Unit) {
+    FilledTonalButton(shapes = ButtonDefaults.shapes(), onClick = onClick) {
+        Icon(painterResource(R.drawable.sym_add), contentDescription = null, Modifier.size(ButtonDefaults.IconSize))
+        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+        Text(stringResource(R.string.input_add))
+    }
+}
+
+/** アプリの1行。隙間で区切った塗りのリストの [index] 番目 */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AppRow(app: AppInfo, index: Int, count: Int, onClick: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
+    SegmentedListItem(
+        onClick = onClick,
+        shapes = ListItemDefaults.segmentedShapes(index, count),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+        leadingContent = {
+            Box(Modifier.size(36.dp)) {
+                app.icon?.let { Image(it, contentDescription = null, Modifier.size(36.dp)) }
+            }
+        },
+        trailingContent = trailing,
+        supportingContent = { Text(app.packageName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
     ) {
-        Box(Modifier.size(36.dp)) {
-            app.icon?.let { Image(it, contentDescription = null, Modifier.size(36.dp)) }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(app.label, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                app.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 /** 端末のアプリの一覧から選ぶ（名前・パッケージ名で絞れる。一覧に無いものはパッケージ名をそのまま追加できる） */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AddAppDialog(exclude: Set<String>, onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val all = remember { launchableApps(context) }
+    // 全アプリの名前とアイコンは裏で読む（読む間は同じ高さの場所に読み込み表示）
+    val all by produceState<List<AppInfo>?>(null) { value = withContext(Dispatchers.IO) { launchableApps(context) } }
     var query by remember { mutableStateOf("") }
-    val shown = all.filter { it.packageName !in exclude }.filter {
+    val shown = all.orEmpty().filter { it.packageName !in exclude }.filter {
         query.isBlank() || it.label.contains(query, ignoreCase = true) || it.packageName.contains(query, ignoreCase = true)
     }
     // 打ったものがパッケージ名の形なら、一覧に無くてもそのまま追加できる
@@ -292,7 +307,9 @@ private fun AddAppDialog(exclude: Set<String>, onAdd: (String) -> Unit, onDismis
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text(stringResource(R.string.input_add_app_search)) })
-                LazyColumn(Modifier.height(360.dp)) {
+                if (all == null) {
+                    Box(Modifier.fillMaxWidth().height(360.dp), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                } else LazyColumn(Modifier.height(360.dp), verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
                     if (typedPackage != null && shown.none { it.packageName == typedPackage }) {
                         item {
                             Text(
@@ -302,13 +319,13 @@ private fun AddAppDialog(exclude: Set<String>, onAdd: (String) -> Unit, onDismis
                             )
                         }
                     }
-                    items(shown, key = { it.packageName }) { app ->
-                        AppRow(app, Modifier.clickable { onAdd(app.packageName) })
+                    itemsIndexed(shown, key = { _, it -> it.packageName }) { i, app ->
+                        AppRow(app, i, shown.size, onClick = { onAdd(app.packageName) })
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.input_cancel)) } },
+        dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = onDismiss) { Text(stringResource(R.string.input_cancel)) } },
     )
 }

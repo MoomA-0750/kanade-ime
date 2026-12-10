@@ -1,5 +1,11 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package dev.mooma.kanade.settings
 
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -72,8 +78,8 @@ fun ColumnScope.ToolsScreen() {
         SliderRow(stringResource(R.string.app_tools_zenz_threads), threads, 1..8, 1, { threads = it }) { "$it" }
         OutlinedTextField(reading, { reading = it }, Modifier.fillMaxWidth(), placeholder = { Text(stringResource(R.string.app_tools_reading_example)) }, singleLine = true)
         Row(horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2), verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = { run { ConversionBench.tryConvert(context, reading.trim()) } }, enabled = !running && reading.isNotBlank()) { Text(stringResource(R.string.app_tools_convert)) }
-            OutlinedButton(onClick = { run { progress -> ConversionBench.runEval(context, progress) } }, enabled = !running) { Text(stringResource(R.string.app_tools_run_eval)) }
+            Button(shapes = ButtonDefaults.shapes(), onClick = { run { ConversionBench.tryConvert(context, reading.trim()) } }, enabled = !running && reading.isNotBlank()) { Text(stringResource(R.string.app_tools_convert)) }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { run { progress -> ConversionBench.runEval(context, progress) } }, enabled = !running) { Text(stringResource(R.string.app_tools_run_eval)) }
             if (running) LoadingIndicator(Modifier.size(40.dp))
         }
         if (result.isNotEmpty()) SelectionContainer { Text(result, style = MaterialTheme.typography.bodyMedium) }
@@ -84,13 +90,26 @@ fun ColumnScope.ToolsScreen() {
         var enabled by rememberPref({ settings.keyLogEnabled }, { settings.keyLogEnabled = it })
         SwitchRow(stringResource(R.string.app_tools_key_log_enable), enabled, { enabled = it })
         var version by remember { mutableIntStateOf(0) }
-        val log = remember(version) { keyLog.read().lines().takeLast(200).joinToString("\n") }
+        // 記録は裏で読む（読むまでは空欄）
+        val log by produceState<String?>(null, version) { value = withContext(Dispatchers.IO) { keyLog.read().lines().takeLast(200).joinToString("\n") } }
+        var confirmClear by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
-            OutlinedButton(onClick = { version++ }) { Text(stringResource(R.string.app_tools_reload)) }
-            OutlinedButton(onClick = {
-                keyLog.clear()
-                version++
-            }) { Text(stringResource(R.string.app_tools_clear)) }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { version++ }) { Text(stringResource(R.string.app_tools_reload)) }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { confirmClear = true }) { Text(stringResource(R.string.app_tools_clear)) }
+        }
+        if (confirmClear) {
+            AlertDialog(
+                onDismissRequest = { confirmClear = false },
+                title = { Text(stringResource(R.string.app_tools_key_log_clear_title)) },
+                confirmButton = {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
+                        keyLog.clear()
+                        confirmClear = false
+                        version++
+                    }) { Text(stringResource(R.string.app_tools_clear), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirmClear = false }) { Text(stringResource(R.string.app_tools_input_log_cancel)) } },
+            )
         }
         val empty = stringResource(R.string.app_tools_key_log_empty)
         SelectionContainer {
@@ -100,7 +119,7 @@ fun ColumnScope.ToolsScreen() {
                     .verticalScroll(rememberScrollState())
                     .horizontalScroll(rememberScrollState()),
             ) {
-                Text(log.ifEmpty { empty }, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
+                Text(log?.ifEmpty { empty }.orEmpty(), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
             }
         }
     }
@@ -115,16 +134,18 @@ fun ColumnScope.ToolsScreen() {
         var maxMb by rememberPref({ settings.inputLogMaxMb }, { settings.inputLogMaxMb = it })
         SliderRow(stringResource(R.string.app_tools_input_log_max), maxMb, 10..1000, 10, { maxMb = it }) { context.getString(R.string.app_tools_input_log_max_value, it) }
         var version by remember { mutableIntStateOf(0) }
-        val stats = remember(version) { reader.stats() }
-        val recent = remember(version) { reader.tail(50).joinToString("\n") }
+        val stats by produceState<Pair<Int, Long>?>(null, version) { value = withContext(Dispatchers.IO) { reader.stats() } }
+        val recent by produceState<String?>(null, version) { value = withContext(Dispatchers.IO) { reader.tail(50).joinToString("\n") } }
         Text(
-            stringResource(R.string.app_tools_input_log_stats, context.resources.getQuantityString(R.plurals.app_tools_input_log_days_value, stats.first, stats.first), android.text.format.Formatter.formatShortFileSize(context, stats.second)),
+            stats?.let { (count, bytes) ->
+                stringResource(R.string.app_tools_input_log_stats, context.resources.getQuantityString(R.plurals.app_tools_input_log_days_value, count, count), android.text.format.Formatter.formatShortFileSize(context, bytes))
+            }.orEmpty(),
             style = MaterialTheme.typography.bodyMedium,
         )
         var confirm by remember { mutableStateOf(false) }
         Row(horizontalArrangement = Arrangement.spacedBy(KasaneSpace.s2)) {
-            OutlinedButton(onClick = { version++ }) { Text(stringResource(R.string.app_tools_reload)) }
-            OutlinedButton(onClick = { confirm = true }) { Text(stringResource(R.string.app_tools_input_log_clear_all)) }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { version++ }) { Text(stringResource(R.string.app_tools_reload)) }
+            OutlinedButton(shapes = ButtonDefaults.shapes(), onClick = { confirm = true }) { Text(stringResource(R.string.app_tools_input_log_clear_all)) }
         }
         if (confirm) {
             AlertDialog(
@@ -132,16 +153,16 @@ fun ColumnScope.ToolsScreen() {
                 title = { Text(stringResource(R.string.app_tools_input_log_clear_title)) },
                 text = { Text(stringResource(R.string.app_tools_input_log_clear_body)) },
                 confirmButton = {
-                    TextButton(onClick = {
+                    TextButton(shapes = ButtonDefaults.shapes(), onClick = {
                         reader.clearAll()
                         confirm = false
                         version++
-                    }) { Text(stringResource(R.string.app_tools_input_log_clear_confirm)) }
+                    }) { Text(stringResource(R.string.app_tools_input_log_clear_confirm), color = MaterialTheme.colorScheme.error) }
                 },
-                dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.app_tools_input_log_cancel)) } },
+                dismissButton = { TextButton(shapes = ButtonDefaults.shapes(), onClick = { confirm = false }) { Text(stringResource(R.string.app_tools_input_log_cancel)) } },
             )
         }
-        Text(stringResource(R.string.app_tools_input_log_recent), style = MaterialTheme.typography.titleSmallEmphasized)
+        SubHeading(stringResource(R.string.app_tools_input_log_recent))
         val empty = stringResource(R.string.app_tools_key_log_empty)
         SelectionContainer {
             Column(
@@ -150,7 +171,7 @@ fun ColumnScope.ToolsScreen() {
                     .verticalScroll(rememberScrollState())
                     .horizontalScroll(rememberScrollState()),
             ) {
-                Text(recent.ifEmpty { empty }, fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
+                Text(recent?.ifEmpty { empty }.orEmpty(), fontFamily = FontFamily.Monospace, fontSize = 11.sp, lineHeight = 15.sp)
             }
         }
     }
