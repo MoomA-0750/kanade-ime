@@ -7,6 +7,7 @@
 //! kanade-engine voice [--data DIR] [--english] [--model ID] <wav>...   wav（16kHz モノラル 16bit）を確定の文のモデルで文字にする
 //! kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする
 //! kanade-engine voice [--data DIR] [--model ID] --listen <wav> [待ちms] [--fast]   聞き続けるモードに wav をマイクの代わりに流し、入った文を出す
+//! kanade-engine import-android [--config DIR] <json>   Android 版の設定の書き出しを読み込む（エンジンが動いていないとき、設定の画面が呼ぶ）
 //! ```
 //! `type`（キー列を同じプロセスで流す）は未実装（Kotlin の `KeyScript` の写しが要る）。設定・学習・入力の記録は `app`（DesktopApp の役）
 
@@ -50,7 +51,8 @@ fn usage() -> ExitCode {
          kanade-engine zenz [--data DIR] <読み>...           zenz を読み、辞書の候補を並べ替えた結果を出す\n\
          kanade-engine voice [--data DIR] [--english] [--model ID] <wav>...   wav（16kHz モノラル）を文字にする\n\
          kanade-engine voice [--data DIR] --reazon <wav>...  途中の文字のモデル（ReazonSpeech）で文字にする\n\
-         kanade-engine voice [--data DIR] [--model ID] --listen <wav> [待ちms] [--fast]   聞き続けるモードに wav を流し、区切りごとに入った文を出す（--fast は実時間を待たない）"
+         kanade-engine voice [--data DIR] [--model ID] --listen <wav> [待ちms] [--fast]   聞き続けるモードに wav を流し、区切りごとに入った文を出す（--fast は実時間を待たない）\n\
+         kanade-engine import-android [--config DIR] <json>   Android 版の設定の書き出しを読み込む"
     );
     ExitCode::from(2)
 }
@@ -110,6 +112,7 @@ fn main() -> ExitCode {
         Some("send") => send(socket, &args[1..]),
         Some("zenz") => zenz(data, &args[1..]),
         Some("voice") => voice(data, args[1..].to_vec()),
+        Some("import-android") => import_android(store_dir, args.get(1)),
         // serve が壊れたモデルを自分の中で開く前に、子として起こす（modelguard.rs）
         Some("probe") => match kanade_server::modelguard::run_probe(&args[1..]) {
             Ok(()) => {
@@ -325,6 +328,24 @@ fn zenz(data: PathBuf, readings: &[String]) -> ExitCode {
         }
     }
     ExitCode::SUCCESS
+}
+
+/// 設定の画面が、エンジンが動いていないときに呼ぶ（Kotlin の `import-android`）。結果の文を出し、終了コードで成否を返す
+fn import_android(store_dir: PathBuf, json: Option<&String>) -> ExitCode {
+    use kanade_strings::t;
+    let Some(json) = json else { return usage() };
+    match Store::new(store_dir).import_android(std::path::Path::new(json)) {
+        Ok(r) => {
+            let settings = t("admin.import_settings", &[("count", &r.settings)]);
+            let files = t("admin.import_files", &[("count", &r.files)]);
+            println!("{}", t("admin.import_done", &[("settings", &settings), ("files", &files)]));
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(1)
+        }
+    }
 }
 
 /// 16kHz・モノラル・16bit の wav の音（44 バイトの見出しの後。Kotlin の `transcribeWav` と同じ読み方）

@@ -41,12 +41,14 @@ if [ "$QT" = 1 ]; then
 fi
 
 # 動いているエンジンを止める（新しいものは、次のキーでアドオンが起こす）
-pkill -f 'dev.mooma.kanade.desktop.MainKt serve' 2>/dev/null || true
+pkill -f 'dev\.mooma\.kanade\.desktop\.MainKt serve|bin/kanade-engine serve' 2>/dev/null || true
 
 mkdir -p "$DEST/data"
 # 落とした音声のモデルは data に残す（入れ直しで消さない）
 rm -rf "$DEST/bin" "$DEST/lib" "$DEST/native" "$DEST/runtime" "$DEST/settings" "$DEST/fcitx5"
-cp -r bin lib native runtime settings "$DEST/"
+# Rust 版のエンジンには lib・runtime（Java）が無い
+cp -r bin native settings "$DEST/"
+for d in lib runtime; do if [ -d "$d" ]; then cp -r "$d" "$DEST/"; fi; done
 cp data/* "$DEST/data/"
 cp THIRD-PARTY.md "$DEST/"
 [ -f LINUX-USAGE.md ] && cp LINUX-USAGE.md "$DEST/"

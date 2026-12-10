@@ -86,7 +86,7 @@ pub fn language_of(value: &str) -> String {
 }
 
 /// OS の表示言語（言語コード 2 文字）。`KANADE_LANG`（GUI から起こすと LANG が無い Mac 用）、`LC_ALL`・`LC_MESSAGES`・`LANG` の順に見る。
-/// どれも無ければ、Windows は `GetUserDefaultUILanguage`、ほかは `en`
+/// どれも無ければ、Windows は `GetUserDefaultUILanguage`、macOS は表示言語の順の先頭（`defaults read -g AppleLanguages`。1 回だけ聞く）、ほかは `en`
 pub fn display_language() -> String {
     for k in ["KANADE_LANG", "LC_ALL", "LC_MESSAGES", "LANG"] {
         if let Some(v) = std::env::var(k).ok().filter(|v| !v.is_empty()) {
@@ -108,9 +108,27 @@ fn os_language() -> Option<String> {
     Some(if id & 0x3ff == 0x11 { "ja" } else { "en" }.into())
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+fn os_language() -> Option<String> {
+    static FIRST: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    FIRST
+        .get_or_init(|| {
+            let out = std::process::Command::new("/usr/bin/defaults").args(["read", "-g", "AppleLanguages"]).output().ok()?;
+            first_apple_language(&String::from_utf8_lossy(&out.stdout))
+        })
+        .clone()
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 fn os_language() -> Option<String> {
     None
+}
+
+/// `defaults` の出力（`(\n    "ja-JP",\n …\n)`）の先頭の言語コード
+#[cfg(any(target_os = "macos", test))]
+fn first_apple_language(out: &str) -> Option<String> {
+    let first = out.lines().map(|l| l.trim().trim_matches(['(', ')', ',', '"'])).find(|l| !l.is_empty())?;
+    Some(language_of(first))
 }
 
 #[cfg(test)]
@@ -135,6 +153,13 @@ mod tests {
             Value::Object(m) => m.values().filter_map(Value::as_str).flat_map(placeholders).collect(),
             _ => panic!("文でも形の組でもない: {v}"),
         }
+    }
+
+    #[test]
+    fn apple_languages() {
+        assert_eq!(first_apple_language("(\n    \"ja-JP\",\n    \"en-JP\"\n)\n").as_deref(), Some("ja"));
+        assert_eq!(first_apple_language("(\n    en,\n    ja\n)\n").as_deref(), Some("en"));
+        assert_eq!(first_apple_language(""), None);
     }
 
     /// en.json と ja.json の鍵と差し込みの名前が同じ。数で形を変える値は other を持ち、英語は one も持つ

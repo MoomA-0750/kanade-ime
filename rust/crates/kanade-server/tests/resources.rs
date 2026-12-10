@@ -87,3 +87,12 @@ fn broken_expanded_copy_is_expanded_again() {
     assert!(r.dict_source_with(DateCandidates::new(None)).is_err());
     let _ = fs::remove_dir_all(&d);
 }
+
+#[test]
+fn settings_program_is_found_beside_the_packaged_engine() {
+    use kanade_server::resources::settings_beside;
+    use std::path::Path;
+    let exe = Path::new("/opt/kanade/bin/kanade-engine");
+    assert_eq!(settings_beside(exe, false), Some(Path::new("/opt/kanade/bin/kanade-settings").to_path_buf()));
+    assert_eq!(settings_beside(exe, true), Some(Path::new("/opt/kanade").join("settings").join("Kanade.Settings.exe")));
+}

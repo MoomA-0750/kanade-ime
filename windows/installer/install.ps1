@@ -18,13 +18,18 @@ Write-Host ($S.Installing -f $dest)
 # 動いているエンジンを止める（ネイティブの DLL を置き換えられるように）
 # Windows PowerShell 5 の Get-Process は CommandLine を持たないので、CIM でコマンドラインを見る
 Get-CimInstance Win32_Process -Filter "name='java.exe' or name='javaw.exe'" | Where-Object { $_.CommandLine -like '*dev.mooma.kanade.desktop.MainKt*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Get-CimInstance Win32_Process -Filter "name='kanade-engine.exe'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Sleep -Milliseconds 500
 
+# エンジンは配布物の中身で決まる: bin\kanade-engine.exe があれば Rust 版、無ければ Kotlin 版（runtime と lib）
+$rust = Test-Path (Join-Path $src 'bin\kanade-engine.exe')
+
 New-Item -ItemType Directory -Force $dest | Out-Null
-foreach ($dir in 'runtime', 'lib', 'native', 'settings') {
+foreach ($dir in 'runtime', 'lib', 'bin', 'native', 'settings') {
     $target = Join-Path $dest $dir
     if (Test-Path $target) { Remove-Item -Recurse -Force $target }
-    Copy-Item -Recurse (Join-Path $src $dir) $target
+    $source = Join-Path $src $dir
+    if (Test-Path $source) { Copy-Item -Recurse $source $target }
 }
 Copy-Item (Join-Path $src 'uninstall.ps1') $dest -Force
 # アンインストールの文字
@@ -57,8 +62,13 @@ New-Item -ItemType Directory -Force $data | Out-Null
 Copy-Item -Recurse -Force (Join-Path $src 'data\*') $data
 
 # エンジンの起動の命令（DLL がつながらないときに使う）と、ログオン時の起動
-$java = Join-Path $dest 'runtime\bin\javaw.exe'
-$command = "`"$java`" -Xmx512m -Dfile.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dkanade.native=`"$dest\native`" -Dkanade.settings=`"$dest\settings\Kanade.Settings.exe`" -cp `"$dest\lib\*`" dev.mooma.kanade.desktop.MainKt serve"
+if ($rust) {
+    # 設定の画面・ネイティブの場所は、エンジンが自分の場所から決める
+    $command = "`"$(Join-Path $dest 'bin\kanade-engine.exe')`" serve"
+} else {
+    $java = Join-Path $dest 'runtime\bin\javaw.exe'
+    $command = "`"$java`" -Xmx512m -Dfile.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dkanade.native=`"$dest\native`" -Dkanade.settings=`"$dest\settings\Kanade.Settings.exe`" -cp `"$dest\lib\*`" dev.mooma.kanade.desktop.MainKt serve"
+}
 New-Item -Force 'HKCU:\Software\Kanade' | Out-Null
 Set-ItemProperty 'HKCU:\Software\Kanade' EngineCommand $command
 Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' Kanade $command

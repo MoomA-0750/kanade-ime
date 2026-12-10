@@ -96,6 +96,25 @@ pub fn sherpa_library() -> PathBuf {
     zenz_library().parent().map_or_else(|| PathBuf::from(name), |d| d.join(name))
 }
 
+/// 設定の画面を開く実行ファイル。`KANADE_SETTINGS`、なければ配布物の中の決まった場所（無ければ None）。
+/// Kotlin 版は起動の命令の `-Dkanade.settings` で渡していた。Windows の起動の命令（レジストリ）には環境変数を書けないので、場所から決める
+pub fn settings_program() -> Option<PathBuf> {
+    if let Some(p) = std::env::var_os("KANADE_SETTINGS") {
+        return Some(PathBuf::from(p));
+    }
+    std::env::current_exe().ok().and_then(|e| settings_beside(&e, cfg!(windows))).filter(|p| p.exists())
+}
+
+/// 配布物の `<root>/bin/kanade-engine` から見た設定の画面: Windows は `<root>\settings\Kanade.Settings.exe`、ほかは `<root>/bin/kanade-settings`
+pub fn settings_beside(exe: &Path, windows: bool) -> Option<PathBuf> {
+    let bin = exe.parent()?;
+    if windows {
+        Some(bin.parent()?.join("settings").join("Kanade.Settings.exe"))
+    } else {
+        Some(bin.join("kanade-settings"))
+    }
+}
+
 impl Resources {
     pub fn new(data: PathBuf) -> Self {
         Resources { data, cache: default_cache_dir() }

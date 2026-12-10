@@ -42,7 +42,7 @@ pub struct DesktopApp {
     save_lock: Mutex<()>,
     /// recent-apps.txt を 1 つずつ書き足す錠
     recent_lock: Mutex<()>,
-    /// 設定の画面を開く実行ファイル（`KANADE_SETTINGS`）。無ければファイルをエディタで開く
+    /// 設定の画面を開く実行ファイル（`resources::settings_program`）。無ければファイルをエディタで開く
     settings_exe: Option<PathBuf>,
     /// 音声（付けていなければ設定の音声の欄は host の分だけ入れる）
     voice: Mutex<Option<Arc<DesktopVoice>>>,
@@ -64,7 +64,7 @@ impl DesktopApp {
             log_writer: Mutex::new(None),
             save_lock: Mutex::new(()),
             recent_lock: Mutex::new(()),
-            settings_exe: std::env::var_os("KANADE_SETTINGS").map(PathBuf::from),
+            settings_exe: crate::resources::settings_program(),
             voice: Mutex::new(None),
             earcons: Mutex::new(None),
         })

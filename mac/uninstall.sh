@@ -4,7 +4,7 @@ set -euo pipefail
 SUPPORT="$HOME/Library/Application Support/Kanade"
 IM="$HOME/Library/Input Methods/Kanade.app"
 [ -x "$IM/Contents/MacOS/Kanade" ] && "$IM/Contents/MacOS/Kanade" --uninstall || true
-pkill -f 'dev.mooma.kanade.desktop.MainKt serve' 2>/dev/null || true
+pkill -f 'dev\.mooma\.kanade\.desktop\.MainKt serve|bin/kanade-engine serve' 2>/dev/null || true
 pkill -x Kanade 2>/dev/null || true
 TRASH="$HOME/.Trash/Kanade-$(date +%Y%m%d%H%M%S)"
 mkdir -p "$TRASH"

@@ -24,7 +24,7 @@ enum Uninstaller {
             exec(im.appendingPathComponent("Contents/MacOS/Kanade").path, ["--uninstall"])
         }
         exec("/usr/bin/pkill", ["-x", "Kanade"])
-        exec("/usr/bin/pkill", ["-f", "dev.mooma.kanade.desktop.MainKt serve"])
+        exec("/usr/bin/pkill", ["-f", "dev\\.mooma\\.kanade\\.desktop\\.MainKt serve|bin/kanade-engine serve"])
         // 全員分に入れたもの
         let system = systemItems.filter { fm.fileExists(atPath: $0.path) }
         if !system.isEmpty {

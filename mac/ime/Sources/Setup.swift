@@ -35,10 +35,12 @@ enum Setup {
         klog("engine を写す（\(version(engineDest) ?? "なし") → \(v)）")
         stopEngine()
         try fm.createDirectory(at: engineDest.appendingPathComponent("data"), withIntermediateDirectories: true)
+        // Rust 版のエンジンには lib・runtime（Java）が無い。前の版の分は消し、中にあるものだけ写す
         for d in ["bin", "lib", "native", "runtime", "VERSION"] {
+            let src = bundledEngine.appendingPathComponent(d)
             let dst = engineDest.appendingPathComponent(d)
             if fm.fileExists(atPath: dst.path) { try fm.removeItem(at: dst) }
-            try fm.copyItem(at: bundledEngine.appendingPathComponent(d), to: dst)
+            if fm.fileExists(atPath: src.path) { try fm.copyItem(at: src, to: dst) }
         }
         // 辞書などは上書きし、落とした音声のモデル（フォルダ）はそのまま残す
         for f in try fm.contentsOfDirectory(at: bundledEngine.appendingPathComponent("data"), includingPropertiesForKeys: nil) {
@@ -64,7 +66,7 @@ enum Setup {
     static func stopEngine() {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
-        p.arguments = ["-f", "dev.mooma.kanade.desktop.MainKt serve"]
+        p.arguments = ["-f", "dev\\.mooma\\.kanade\\.desktop\\.MainKt serve|bin/kanade-engine serve"]
         try? p.run()
         p.waitUntilExit()
         try? fm.removeItem(at: Paths.support.appendingPathComponent("engine.sock"))

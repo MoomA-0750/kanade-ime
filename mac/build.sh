@@ -17,6 +17,9 @@ export JAVA_HOME=${JAVA_HOME:-$CACHE/jdk-21.0.12.1+1/Contents/Home}
 CMAKE=$(command -v cmake || echo "$CACHE/cmake-4.4.5-macos-universal/CMake.app/Contents/bin/cmake")
 test -x "$JAVA_HOME/bin/jlink" || { echo "JDK がない: $JAVA_HOME（scripts/mac.sh build が置く）"; exit 1; }
 test -x "$CMAKE" || { echo "cmake がない"; exit 1; }
+# エンジン: kotlin（既定）か rust（rust は cargo も要る）
+FLAVOR=${KANADE_FLAVOR:-kotlin}
+case "$FLAVOR" in kotlin|rust) ;; *) echo "KANADE_FLAVOR は kotlin か rust"; exit 2 ;; esac
 
 echo "zenz・whisper のネイティブをビルドする"
 for lib in zenz whisper; do
@@ -31,13 +34,23 @@ D="$ROOT/dist/$NAME"
 E="$D/engine"
 rm -rf "$D"
 mkdir -p "$E/bin" "$E/native" "$E/data"
-echo "実行環境を作る（jlink）"
-"$JAVA_HOME/bin/jlink" --add-modules java.base,java.desktop --strip-debug --no-header-files --no-man-pages \
-  --compress zip-6 --output "$E/runtime"
-cp -r engine/lib "$E/lib"
+if [ "$FLAVOR" = kotlin ]; then
+  echo "実行環境を作る（jlink）"
+  "$JAVA_HOME/bin/jlink" --add-modules java.base,java.desktop --strip-debug --no-header-files --no-man-pages \
+    --compress zip-6 --output "$E/runtime"
+  cp -r engine/lib "$E/lib"
+else
+  echo "Rust 版のエンジンをビルドする"
+  PATH="$PATH:$HOME/.cargo/bin" CARGO_TARGET_DIR="$CACHE/rust-target" \
+    cargo build --manifest-path rust/Cargo.toml --release --locked -p kanade-server --features audio
+  # 実行ファイルそのものが bin/kanade-engine（ネイティブ・設定の画面は自分の場所から見つける）
+  cp "$CACHE/rust-target/release/kanade-engine" "$E/bin/kanade-engine"
+  strip -S "$E/bin/kanade-engine"
+  bash scripts/sherpa-capi.sh "osx-$ARCH" "$E/native"
+fi
 cp "$CACHE/build-zenz/libkanade_zenz.dylib" "$CACHE/build-whisper/libkanade_whisper.dylib" "$E/native/"
 cp data/* "$E/data/"
-cat > "$E/bin/kanade-engine" <<'SH'
+[ "$FLAVOR" = rust ] || cat > "$E/bin/kanade-engine" <<'SH'
 #!/bin/sh
 # Kanade のエンジン（入力方式のアプリ Kanade.app が「serve」で起こす）。KANADE_JAVA_OPTS で JVM に設定を足せる（試験用）
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -105,7 +118,7 @@ what=${SIGN_ID:-ad-hoc}
 echo "署名する（$what）"
 RES="$APP/Contents/Resources"
 # 公証は jar の中のネイティブ（sherpa-onnx の dylib）も署名を求めるので、取り出して署名し、jar に戻す
-if [ -n "$SIGN_ID" ]; then
+if [ -n "$SIGN_ID" ] && [ "$FLAVOR" = kotlin ]; then
   for j in "$RES"/engine/lib/*.jar; do
     unzip -Z1 "$j" | grep -E '\.(dylib|jnilib)$' > /tmp/kanade-jar-libs.txt || continue
     t=$(mktemp -d)
@@ -120,6 +133,7 @@ find "$RES/engine" -type f \( -name '*.dylib' -o -perm -u+x \) -print0 | while I
   if file -b "$f" | grep -q Mach-O; then
     case "$f" in
       */runtime/bin/*) sign mac/engine.entitlements "$f" ;;
+      */engine/bin/kanade-engine) sign mac/engine-rust.entitlements "$f" ;;
       *) sign "" "$f" ;;
     esac
   fi

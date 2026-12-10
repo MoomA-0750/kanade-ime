@@ -15,6 +15,9 @@ esac
 JOBS=$(nproc)
 CACHE=${KANADE_BUILD_CACHE:-$HOME/.cache/kanade-build}
 mkdir -p "$CACHE"
+# エンジン: kotlin（既定）か rust。rust は cargo と ALSA の開発用のファイル（pkg-config の alsa）も要る
+FLAVOR=${KANADE_FLAVOR:-kotlin}
+case "$FLAVOR" in kotlin|rust) ;; *) echo "KANADE_FLAVOR は kotlin か rust"; exit 2 ;; esac
 
 # JNI のヘッダーと jlink に使う JDK（Temurin 21）。JAVA_HOME に jlink があればそれを使う
 if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jlink" ]; then
@@ -41,6 +44,12 @@ for lib in zenz whisper; do
   test -f "$CACHE/build-$lib/libkanade_$lib.so"
 done
 
+if [ "$FLAVOR" = rust ]; then
+  echo "Rust 版のエンジンをビルドする"
+  PATH="$PATH:$HOME/.cargo/bin" CARGO_TARGET_DIR="$CACHE/rust-target" \
+    cargo build --manifest-path rust/Cargo.toml --release --locked -p kanade-server --features audio
+fi
+
 echo "fcitx5 のアドオンをビルドする"
 cmake -S linux/fcitx5 -B "$CACHE/build-fcitx5" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr >/dev/null
 cmake --build "$CACHE/build-fcitx5" -j"$JOBS" 2>&1 | grep -E "error|Built target" || true
@@ -61,10 +70,16 @@ NAME="Kanade-linux-$ARCH"
 D="$ROOT/dist/$NAME"
 rm -rf "$D"
 mkdir -p "$D/bin" "$D/native" "$D/fcitx5" "$D/data" "$D/settings"
-echo "実行環境を作る（jlink）"
-"$JAVA_HOME/bin/jlink" --add-modules java.base,java.desktop --strip-debug --no-header-files --no-man-pages \
-  --compress zip-6 --output "$D/runtime"
-cp -r engine/lib "$D/lib"
+if [ "$FLAVOR" = kotlin ]; then
+  echo "実行環境を作る（jlink）"
+  "$JAVA_HOME/bin/jlink" --add-modules java.base,java.desktop --strip-debug --no-header-files --no-man-pages \
+    --compress zip-6 --output "$D/runtime"
+  cp -r engine/lib "$D/lib"
+else
+  install -m755 "$CACHE/rust-target/release/kanade-engine" "$D/bin/kanade-engine"
+  strip -S "$D/bin/kanade-engine"
+  bash scripts/sherpa-capi.sh "linux-$ARCH" "$D/native"
+fi
 cp "$CACHE/build-zenz/libkanade_zenz.so" "$CACHE/build-whisper/libkanade_whisper.so" "$D/native/"
 cp "$CACHE/build-fcitx5/kanade.so" linux/fcitx5/kanade.conf "$D/fcitx5/"
 # アドオンの日本語の訳（.so の隣の locale/ から読む）
@@ -82,7 +97,8 @@ fi
 cp data/* "$D/data/"
 cp linux/install.sh linux/uninstall.sh docs/THIRD-PARTY.md "$D/"
 [ -f docs/LINUX-USAGE.md ] && cp docs/LINUX-USAGE.md "$D/"
-cat > "$D/bin/kanade-engine" <<'SH'
+# Rust 版は実行ファイルそのものが bin/kanade-engine（ネイティブ・設定の画面は自分の場所から見つける）
+[ "$FLAVOR" = rust ] || cat > "$D/bin/kanade-engine" <<'SH'
 #!/bin/sh
 # Kanade のエンジン（fcitx5 のアドオンが、最初のキーで「serve」で起こす）。KANADE_JAVA_OPTS で JVM に設定を足せる（試験用）
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

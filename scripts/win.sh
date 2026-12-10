@@ -11,6 +11,7 @@
 #                                   使用中の DLL は上書きできないので、毎回別の名前（tsf-bin\kanade_tsf-<時刻>.dll）に写して登録し直す
 #   scripts/win.sh package          配布物（C:\Users\MoomA\kanade\dist\Kanade と Kanade-windows-x64.zip）を to-fu で作る
 #                                   jlink の実行環境（Temurin 21、kanade\jdk）・エンジン・ネイティブ・DLL（Release）・辞書・モデル・インストーラー
+#                                   KANADE_FLAVOR=rust なら Rust 版（scripts/win-rust-package.sh。dist/Kanade-windows-x64-rust.zip）
 #   scripts/win.sh install          作った配布物を to-fu に入れる（install.ps1。管理者。ssh は管理者で入る）
 #   scripts/win.sh start | stop     to-fu のログオン中のセッションでエンジンを常駐させる/止める（タスク KanadeEngine）
 #   scripts/win.sh type [--rich] '<キー列>'  試験の窓（kanade_typetest）をログオン中のセッションで開いて打ち、入力欄の中身を出す
@@ -93,6 +94,12 @@ JNI
   unreg)
     ps "\$tip = '0411:{92CD23E6-D514-4099-84D0-81969040EE41}{92A70E2C-B06A-4AD4-B6CB-7B6DF9CED95E}'; \$l = Get-WinUserLanguageList; \$ja = \$l | Where-Object LanguageTag -eq 'ja'; [void]\$ja.InputMethodTips.Remove(\$tip); Set-WinUserLanguageList \$l -Force; \$dll = (Get-ItemProperty 'HKLM:\\Software\\Classes\\CLSID\\{92CD23E6-D514-4099-84D0-81969040EE41}\\InprocServer32' -ErrorAction SilentlyContinue).'(default)'; if (\$dll) { \$p = Start-Process regsvr32 -ArgumentList '/s','/u',\$dll -Wait -PassThru; 'unregistered ' + \$p.ExitCode + ' ' + \$dll }" ;;
   package)
+    # KANADE_FLAVOR=rust: Rust 版のエンジンを入れた配布物（今ある Kotlin 版の zip のエンジンを入れ替える）。既定は Kotlin
+    case "${KANADE_FLAVOR:-kotlin}" in
+      rust) exec scripts/win-rust-package.sh ;;
+      kotlin) ;;
+      *) echo "KANADE_FLAVOR は kotlin か rust" >&2; exit 2 ;;
+    esac
     "$0" tsf Release | tail -2
     "$0" tsf Release x86 | tail -1
     "$0" settings | tail -1
@@ -115,7 +122,7 @@ JNI
     # エンジンの起動の命令を HKCU\Software\Kanade\EngineCommand に書き（DLL がつながらないときに使う）、タスクで起動する
     ps "\$java = '$JBR\\bin\\javaw.exe'; \$jargs = '-Xmx512m -Dfile.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dkanade.native=$REMOTE\\native -Dkanade.settings=$REMOTE\\settings\\Kanade.Settings.exe -cp \"$REMOTE\\engine\\lib\\*\" dev.mooma.kanade.desktop.MainKt serve'; New-Item -Force HKCU:\\Software\\Kanade | Out-Null; Set-ItemProperty HKCU:\\Software\\Kanade EngineCommand ('\"' + \$java + '\" ' + \$jargs); \$a = New-ScheduledTaskAction -Execute \$java -Argument \$jargs; \$p = New-ScheduledTaskPrincipal -UserId \$env:USERNAME -LogonType Interactive -RunLevel Limited; Register-ScheduledTask -TaskName KanadeEngine -Action \$a -Principal \$p -Force | Out-Null; Start-ScheduledTask KanadeEngine; Start-Sleep 3; Get-Content -Encoding UTF8 \$env:LOCALAPPDATA\\Kanade\\engine.log -Tail 3" ;;
   stop)
-    ps "Stop-ScheduledTask KanadeEngine -ErrorAction SilentlyContinue; Get-Process java,javaw -ErrorAction SilentlyContinue | Where-Object { \$_.CommandLine -like '*desktop.MainKt*' } | Stop-Process -Force; 'stopped'" ;;
+    ps "Stop-ScheduledTask KanadeEngine -ErrorAction SilentlyContinue; Get-Process kanade-engine -ErrorAction SilentlyContinue | Stop-Process -Force; Get-Process java,javaw -ErrorAction SilentlyContinue | Where-Object { \$_.CommandLine -like '*desktop.MainKt*' } | Stop-Process -Force; 'stopped'" ;;
   type)
     RICH=""
     if [ "${2:-}" = "--rich" ]; then RICH="--rich"; shift; fi

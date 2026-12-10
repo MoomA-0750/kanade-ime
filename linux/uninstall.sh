@@ -14,7 +14,7 @@ if [ "${1:-}" = "--qt" ]; then
   fi
   exit 0
 fi
-pkill -f 'dev.mooma.kanade.desktop.MainKt serve' 2>/dev/null || true
+pkill -f 'dev\.mooma\.kanade\.desktop\.MainKt serve|bin/kanade-engine serve' 2>/dev/null || true
 FCITX_USER=${XDG_DATA_HOME:-$HOME/.local/share}/fcitx5
 rm -f "$FCITX_USER/addon/kanade.conf" "$FCITX_USER/inputmethod/kanade.conf"
 # 前の版は /usr に入れていた

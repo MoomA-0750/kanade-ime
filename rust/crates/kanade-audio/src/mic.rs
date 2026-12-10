@@ -53,7 +53,7 @@ fn choose_config(dev: &cpal::Device) -> Result<(StreamConfig, SampleFormat), Str
             if r.min_sample_rate() <= TARGET_RATE && TARGET_RATE <= r.max_sample_rate() && matches!(r.sample_format(), SampleFormat::I16 | SampleFormat::F32) {
                 let c = r.with_sample_rate(TARGET_RATE);
                 // モノラルを優先
-                if best.as_ref().map_or(true, |b| c.channels() < b.channels()) {
+                if best.as_ref().is_none_or(|b| c.channels() < b.channels()) {
                     best = Some(c);
                 }
             }
