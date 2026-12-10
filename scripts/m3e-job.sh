@@ -9,7 +9,9 @@ BASE=950a3ad
 say() { echo "== $* ($(date +%T))"; }
 
 say build
-./gradlew -q :app:prepareKanadeAssets --rerun || exit 1
+# 部品の取得先（GitHub など）は時々 503 を返すので、数回やり直す
+assets() { for t in 1 2 3 4 5; do ./gradlew -q :app:prepareKanadeAssets --rerun && return 0; echo "assets 失敗 $t 回目"; sleep 45; done; return 1; }
+assets || exit 1
 ./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64 || exit 1
 say test
 scripts/rust-dict-prepare.sh /tmp/kd >"$O/dict.log" 2>&1
@@ -22,7 +24,7 @@ say base-build
 ./gradlew --stop -q
 B=$HOME/base   # /tmp はメモリ上なので置かない
 rm -rf "$B" && git clone -q . "$B" && git -C "$B" checkout -q $BASE && cp -a .cache "$B/"
-(cd "$B" && git submodule update --init -q && ./gradlew -q :app:prepareKanadeAssets --rerun && ./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64) >"$O/base-build.log" 2>&1
+(cd "$B" && git submodule update --init -q && assets && ./gradlew -q :app:assembleDebug -Pkanade.abis=x86_64) >"$O/base-build.log" 2>&1
 echo "base rc=$?"
 cp "$B"/app/build/outputs/apk/debug/app-debug.apk "$HOME/base.apk"
 ./gradlew --stop -q
