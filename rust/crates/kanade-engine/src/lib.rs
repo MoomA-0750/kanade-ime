@@ -12,6 +12,7 @@ pub mod engine;
 pub mod fake;
 pub mod log;
 mod predict;
+mod reconvert;
 pub mod types;
 
 pub use engine::{Engine, Source, MAX_CONTEXT};

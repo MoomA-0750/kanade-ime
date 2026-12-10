@@ -25,7 +25,8 @@ fn engine_layer_matches_kotlin() {
         assert_eq!(rep.skipped, 0, "{}", rep.summary());
         diffs.extend(rep.diffs.iter().map(|d| format!("{}\n{d}", rep.summary())));
     }
-    assert!(scenes >= 373, "engine の層の場面が少ない: {scenes}");
+    // 再変換・typo の 24 場面（engine-reconv）を含む
+    assert!(scenes >= 398, "engine の層の場面が少ない: {scenes}");
     // 入力の記録の場面（各ステップの log まで比べる）
     assert!(log_scenes >= 77, "入力の記録の場面が少ない: {log_scenes}");
     assert_eq!(
@@ -34,8 +35,8 @@ fn engine_layer_matches_kotlin() {
         "一致しない場面がある:\n{}",
         diffs.join("\n")
     );
-    // host の層（seeds 26・fuzz 100・host-special 31・host-afuzz 50）。再変換の 24 は未対応のまま（脇 B）
+    // host の層（seeds 26・fuzz 100・host-special 31・host-afuzz 50）
     assert!(host_scenes >= 207, "host の層の場面が少ない: {host_scenes}");
     assert_eq!(host_matched, host_scenes, "host の層に一致しない場面がある:\n{}", diffs.join("\n"));
-    assert!(unsupported >= 24, "未対応の場面の数: {unsupported}");
+    assert_eq!(unsupported, 0, "未対応の場面がある");
 }

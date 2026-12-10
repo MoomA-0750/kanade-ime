@@ -49,7 +49,7 @@ object GoldenEngine {
         /** `resetDirectTyped` */
         data object ResetDirect : Op
 
-        // 再変換（`dict.reverse` で逆引きの辞書を付けた場面。Rust はフェーズ 3 まで未対応）
+        // 再変換（`dict.reverse` で逆引きの辞書を付けた場面。Rust も kanade-engine の reconvert・reading_of で流す）
         /** `reconvert(text)`。null なら `consumed=false` で命令なし、そうでなければ `consumed=true` と命令 */
         data class Reconvert(val text: String) : Op
         /** `readingOf(text)`。答えは step の `ret`（読み、読めなければ null） */
@@ -66,9 +66,9 @@ object GoldenEngine {
         val sha256: Map<String, String> = emptyMap(),
         val now: String = "",
         val userDict: List<String> = emptyList(),
-        /** 逆引きの辞書（`reverse.kdic`）を付ける（`sha256` にも入る）。Rust はフェーズ 3 まで未対応 */
+        /** 逆引きの辞書（`reverse.kdic`）を付ける（`sha256` にも入る） */
         val reverse: Boolean = false,
-        /** 打ち間違いの直し（`typoCorrection`。フリック専用）を付ける。Rust はフェーズ 3 まで未対応 */
+        /** 打ち間違いの直し（`typoCorrection`。フリック専用）を付ける */
         val typo: Boolean = false,
     )
 

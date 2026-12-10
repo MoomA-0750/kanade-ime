@@ -99,7 +99,7 @@ object GoldenSystem {
     /** 打ち間違いのあるローマ字（濁点・小書きの付け忘れ） */
     private val TYPO_INPUTS = listOf("arikatou", "tiyotuto", "hanahi", "tenkika", "hijyutukan", "kakkouheiku", "tahenoyasai", "sakurahanahasaku")
 
-    /** 再変換（逆引き・覚えた文・かなだけ・読めない・できない状態）と、打ち間違いの直しの場面。Rust はフェーズ 3 まで未対応 */
+    /** 再変換（逆引き・覚えた文・かなだけ・読めない・できない状態）と、打ち間違いの直しの場面 */
     fun reconvScenes(): List<GoldenEngine.Scene> = buildList {
         fun add(id: String, note: String, typo: Boolean = false, settings: EngineSettings = EngineSettings(), block: GoldenEngine.Builder.() -> Unit) =
             add(GoldenEngine.scene("reconv-$id", "3-1", note, GoldenEngine.build(reconvDict(typo), settings, block = block)))

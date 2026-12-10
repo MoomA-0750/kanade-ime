@@ -323,15 +323,7 @@ pub(crate) fn new_engine(j: &Value) -> Result<Engine, Outcome> {
         Some("fake") => Some(Arc::new(FakeSource::new(
             j["dict"]["predict"].as_bool().unwrap_or(false),
         ))),
-        Some("system") => {
-            // 逆引き・打ち間違いの直しを付ける場面（再変換・typo。Kotlin の記録だけ作ってある）はフェーズ 3 まで未対応
-            if j["dict"]["reverse"].as_bool().unwrap_or(false)
-                || j["dict"]["typo"].as_bool().unwrap_or(false)
-            {
-                return Err(bad("逆引き・打ち間違いの直し（再変換・typo）".into()));
-            }
-            Some(system_source(&j["dict"])?)
-        }
+        Some("system") => Some(system_source(&j["dict"])?),
         other => return Err(bad(format!("辞書 {other:?}"))),
     };
     let settings = settings_of(&j["settings"]).map_err(bad)?;
@@ -350,6 +342,8 @@ struct SystemParts {
     symbols: Arc<kanade_dict::SymbolTable>,
     emoji: Arc<kanade_dict::SymbolTable>,
     english: Arc<kanade_dict::SymbolTable>,
+    /// 逆引きの辞書（再変換の場面だけで使う。無くてもほかの場面は流す）
+    reverse_sha: Result<String, String>,
 }
 
 fn system_parts() -> Result<&'static SystemParts, String> {
@@ -365,7 +359,8 @@ fn system_parts() -> Result<&'static SystemParts, String> {
                 let t = std::fs::read_to_string(dir.join(f)).map_err(|e| format!("{f}: {e}"))?;
                 Ok(Arc::new(kanade_dict::SymbolTable::parse(&t)))
             };
-            Ok(SystemParts { symbols: table("symbol.ksym")?, emoji: table("emoji.ksym")?, english: table("english.ksym")?, sha, dir })
+            let reverse_sha = crate::sha256_hex(&dir.join("reverse.kdic")).map_err(|e| format!("reverse.kdic: {e}"));
+            Ok(SystemParts { reverse_sha, symbols: table("symbol.ksym")?, emoji: table("emoji.ksym")?, english: table("english.ksym")?, sha, dir })
         })
         .as_ref()
         .map_err(|e| e.clone())
@@ -373,11 +368,16 @@ fn system_parts() -> Result<&'static SystemParts, String> {
 
 fn system_source(d: &Value) -> Result<Arc<dyn CandidateSource>, Outcome> {
     let p = system_parts().map_err(Outcome::Skipped)?;
+    let reverse = d["reverse"].as_bool().unwrap_or(false);
     let want: std::collections::BTreeMap<String, String> = d["sha256"]
         .as_object()
         .map(|o| o.iter().map(|(k, v)| (k.clone(), v.as_str().unwrap_or("").to_string())).collect())
         .unwrap_or_default();
-    if want != p.sha {
+    let mut have = p.sha.clone();
+    if reverse {
+        have.insert("reverse.kdic".into(), p.reverse_sha.clone().map_err(Outcome::Skipped)?);
+    }
+    if want != have {
         return Err(Outcome::Differ { steps: 0, diff: format!("辞書が記録と違う: 記録 {want:?}、今 {:?}", p.sha) });
     }
     let io = |e: std::io::Error| Outcome::Skipped(e.to_string());
@@ -388,7 +388,7 @@ fn system_source(d: &Value) -> Result<Arc<dyn CandidateSource>, Outcome> {
     let pos = kanade_dict::PosTable::read(&std::fs::read(p.dir.join("pos.kpos")).map_err(io)?)
         .map_err(|e| Outcome::Skipped(format!("pos.kpos: {e:?}")))?;
     let now = d["now"].as_str().and_then(kanade_engine::DateTime::parse);
-    let s = kanade_engine::DictSource::new(
+    let mut s = kanade_engine::DictSource::new(
         converter,
         kanade_convert::Segmenter::new(pos),
         p.symbols.clone(),
@@ -399,6 +399,12 @@ fn system_source(d: &Value) -> Result<Arc<dyn CandidateSource>, Outcome> {
     let user = d["userDict"].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).collect::<Vec<_>>().join("\n"));
     s.set_user_dictionary(kanade_dict::UserDictionary::parse(&user.unwrap_or_default()));
     s.set_learning(Some(kanade_dict::LearningHistory::default()));
+    if reverse {
+        s.set_reverse(Some(kanade_dict::ReverseDictionary::new(
+            kanade_dict::SystemDictionary::open(p.dir.join("reverse.kdic")).map_err(io)?,
+        )));
+    }
+    s.typo_correction.store(d["typo"].as_bool().unwrap_or(false), std::sync::atomic::Ordering::Relaxed);
     Ok(Arc::new(s))
 }
 
@@ -427,6 +433,9 @@ enum Op {
     },
     VoiceCmd(String),
     ResetDirect,
+    Reconvert(U16String),
+    /// 答えは ret（run_scene で比べる）。ここでは呼ぶだけ
+    ReadingOf(U16String),
 }
 
 fn string(v: &Value, name: &str) -> Result<String, String> {
@@ -482,6 +491,8 @@ fn parse_op(s: &Value) -> Result<Op, String> {
         },
         "voiceCmd" => Op::VoiceCmd(string(s, "cmd")?),
         "resetDirect" => Op::ResetDirect,
+        "reconvert" => Op::Reconvert(s16(&s["text"])?),
+        "readingOf" => Op::ReadingOf(s16(&s["text"])?),
         op => return Err(format!("知らない op {op}")),
     })
 }
@@ -543,6 +554,14 @@ fn exec(e: &mut Engine, op: Op, t: i64) -> (Vec<ImeCommand>, Option<bool>) {
         }
         Op::VoiceCmd(cmd) => {
             e.log_voice_command(&cmd, t);
+            (Vec::new(), None)
+        }
+        Op::Reconvert(text) => match e.reconvert(&text) {
+            Some(cmds) => (cmds, Some(true)),
+            None => (Vec::new(), Some(false)),
+        },
+        Op::ReadingOf(text) => {
+            std::hint::black_box(e.reading_of(&text));
             (Vec::new(), None)
         }
         Op::ResetDirect => {
@@ -684,8 +703,9 @@ fn run_scene(file: &str, j: &Value, allowed: &Allowed) -> Outcome {
             "voice",
             "voiceCmd",
             "resetDirect",
+            "reconvert",
+            "readingOf",
         ];
-        // 再変換の op（reconvert・readingOf）は known に入れない: 未対応のまま
         if !known.contains(&op) {
             return Outcome::Unsupported(format!("知らない op {op}"));
         }
@@ -694,6 +714,21 @@ fn run_scene(file: &str, j: &Value, allowed: &Allowed) -> Outcome {
     e.set_recording(record);
     let mut used_allowed = false;
     for (i, s) in steps.iter().enumerate() {
+        // 読みを返すだけの op（答えは ret。命令は無い）
+        if s["op"] == "readingOf" {
+            let text = match s16(&s["text"]) {
+                Ok(t) => t,
+                Err(err) => return Outcome::Unsupported(format!("ステップ {i}: {err}")),
+            };
+            let got = e.reading_of(&text).map_or(Value::Null, |r| Value::String(String::from_utf16_lossy(&r)));
+            if got != s["ret"] {
+                return Outcome::Differ {
+                    steps: i,
+                    diff: format!("{file} {id} ステップ {i} readingOf {}\n    Kotlin: {}\n    Rust:   {}", s["text"], s["ret"], got),
+                };
+            }
+            continue;
+        }
         let (cmds, consumed) = match apply(&mut e, s) {
             Ok(x) => x,
             Err(err) => return Outcome::Unsupported(format!("ステップ {i}: {err}")),

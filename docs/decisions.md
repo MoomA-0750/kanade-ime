@@ -1329,3 +1329,8 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - 共有の受け口の「追加中」は回転で戻さない（追加の最中に回転すると、もう一度押せて二重に入りうる）
 - 戻し方: この監査の commit を戻す（`git log --grep REQ-153`）
 - 2026-12-11 パネルで戻る: IME が戻るの受け口を登録するには、自分のマニフェストの `enableOnBackInvokedCallback="true"` が要る（AOSP の `WindowOnBackInvokedDispatcher` は、無効のアプリの登録を黙って捨てる）。この指定は設定などの画面にも効き、Android 13〜15 でも予測型の戻るになる
+
+## 2026-12-11 Rust へ再変換と打ち間違いの直しを写した（REQ-269 フェーズ 2）
+- `kanade-engine` に `reconvert.rs`（`reconvert`・`reading_of`・`can_reconvert`、`pieces_of` の区切りの少ない分け方）、`kanade-convert` に `typo.rs`（`FlickTypos` の表と `typo_corrections`）を足した。`DictSource` は `typo_correction` が立っていれば、文全体の N-best と文節の候補に直した候補を Kotlin と同じ位置に混ぜる（上位 3 件に打ったままの 1 位を残す、文節の読みは打った読みから切り出し直す）
+- typo の同じコストの並びは Kotlin の `HashMap<String, Int>` を回した順に依存する。Rust は Java の `String.hashCode` と箱の数（16 から 0.75 で倍）で箱の順を求め、同じ箱の中は入れた順にして写した（1 つの箱が木になる場合は写していない。直しの候補は多くて数十なので起きない）。`typo-*.tsv` 5 本（661 読み）が全件一致
+- 結果: `golden check` は engine 398/398（engine-reconv 24 を含む）・host 294/294・未対応 0。`golden_match` の試験は未対応 0 を求める形に替えた

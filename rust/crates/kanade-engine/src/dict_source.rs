@@ -6,7 +6,7 @@
 //! 日付の候補は時刻を外から渡す（固定なら [`DateCandidates::new`]、常駐するなら引くたびに今を返す [`DateCandidates::with_clock`]。エンジンは時計を持たない）
 
 use crate::types::{CandidateSource, Conversion, Segment};
-use kanade_convert::{ExtraWords, KanaKanjiConverter, Segmenter};
+use kanade_convert::{Candidate, ExtraWords, KanaKanjiConverter, Segmenter};
 use kanade_dict::{LearningHistory, ReverseDictionary, SymbolTable, UserDictionary};
 use kanade_text::{brackets, u16s, width, U16String};
 use std::sync::{Arc, Mutex, RwLock};
@@ -276,6 +276,8 @@ pub struct DictSource {
     reverse: Option<ReverseDictionary>,
     /// 学習しないよう求める入力欄にいるあいだ true
     pub learning_paused: std::sync::atomic::AtomicBool,
+    /// フリック入力の打ち間違いの直しを混ぜるか（Kotlin の `typoCorrection`。フリック専用）
+    pub typo_correction: std::sync::atomic::AtomicBool,
 }
 
 fn distinct(v: Vec<U16String>) -> Vec<U16String> {
@@ -311,6 +313,7 @@ impl DictSource {
             learned: Mutex::new(Learned { history: None, entries: Vec::new(), changed: false }),
             reverse: None,
             learning_paused: Default::default(),
+            typo_correction: Default::default(),
         }
     }
 
@@ -389,6 +392,36 @@ impl DictSource {
         }
     }
 
+    fn typo_on(&self) -> bool {
+        self.typo_correction.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    /// 打ち間違いを直した候補を、コスト（直したぶんを足したもの）の順に混ぜる。ただし上位3件には、打ったままの読みの
+    /// 変換を少なくとも1つ残す（azooKey と同じ保険）。2 つ目は打ったままの読みの変換か
+    fn with_typos(&self, conv: &KanaKanjiConverter, reading: &[u16], n_best: Vec<Candidate>) -> Vec<(Candidate, bool)> {
+        if !self.typo_on() || n_best.is_empty() {
+            return n_best.into_iter().map(|c| (c, false)).collect();
+        }
+        let typos: Vec<Candidate> = conv
+            .typo_corrections(reading, 3)
+            .into_iter()
+            .filter(|t| !n_best.iter().any(|c| c.text() == t.text()))
+            .collect();
+        if typos.is_empty() {
+            return n_best.into_iter().map(|c| (c, false)).collect();
+        }
+        let mut merged: Vec<(Candidate, bool)> = n_best.iter().cloned().map(|c| (c, false)).chain(typos.into_iter().map(|c| (c, true))).collect();
+        merged.sort_by_key(|(c, _)| c.cost); // 安定（Kotlin の sortedBy）
+        if merged.iter().take(3).all(|(c, _)| !n_best.contains(c)) {
+            let first = &n_best[0];
+            let at = merged.iter().position(|(c, _)| c == first).expect("打ったままの 1 位");
+            let x = merged.remove(at);
+            merged.insert(2, x);
+        }
+        // Kotlin は `c !in nBest`（同じ語・コストのものが nBest にあれば直していない扱い）
+        merged.into_iter().map(|(c, _)| { let corrected = !n_best.contains(&c); (c, corrected) }).collect()
+    }
+
     fn predict_words(&self, prefix: &[u16], n: usize) -> Vec<(U16String, U16String)> {
         let mut user: Vec<(U16String, U16String)> = with_prefix(&self.user.read().unwrap_or_else(|e| e.into_inner()), prefix).collect();
         user.extend(with_prefix(&self.learned().entries, prefix));
@@ -401,19 +434,29 @@ impl DictSource {
 
 impl CandidateSource for DictSource {
     fn convert(&self, reading: &[u16], n: i32) -> Vec<Conversion> {
-        let n_best = self.conv().convert(reading, n.max(0) as usize);
-        let list: Vec<Conversion> = n_best
-            .iter()
-            .map(|c| {
-                Conversion::new(
-                    self.segmenter
+        let list: Vec<Conversion> = {
+            let conv = self.conv();
+            let n_best = conv.convert(reading, n.max(0) as usize);
+            self.with_typos(&conv, reading, n_best)
+                .into_iter()
+                .map(|(c, corrected)| {
+                    // 文節の読みを、打った読みから切り出し直す（直しは 1 字を 1 字に替えるだけなので、長さは変わらない）
+                    let mut pos = 0usize;
+                    let segments = self
+                        .segmenter
                         .segments(&c.words)
                         .into_iter()
-                        .map(|s| Segment { reading: s.reading, surface: s.surface })
-                        .collect(),
-                )
-            })
-            .collect();
+                        .map(|s| {
+                            let end = (pos + s.reading.len()).min(reading.len());
+                            let r = reading[pos.min(end)..end].to_vec();
+                            pos += s.reading.len();
+                            Segment { reading: r, surface: s.surface }
+                        })
+                        .collect();
+                    Conversion { segments, corrected }
+                })
+                .collect()
+        };
         // カタカナの語（英語の表記がある）が文節に分かれていたら、1 つの文節にまとめる
         let katakana = width::to_katakana(reading);
         if let Some(top) = list.first() {
@@ -435,6 +478,10 @@ impl CandidateSource for DictSource {
         base.extend(lattice.iter().take(SYMBOL_POSITION).cloned());
         base.push(reading.to_vec());
         base.push(width::to_katakana(reading));
+        // 打ち間違いを直した候補は、打ったままの読みの上位3件とひらがな・カタカナの後ろに置く
+        if self.typo_on() {
+            base.extend(conv.typo_corrections(reading, 3).iter().map(|c| c.text()));
+        }
         base.extend(brackets::alternatives(reading));
         base.extend(self.english.lookup(reading));
         base.extend(dates.iter().cloned());

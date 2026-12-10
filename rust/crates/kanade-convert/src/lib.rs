@@ -4,6 +4,7 @@
 pub mod converter;
 pub mod java_pq;
 pub mod segmenter;
+pub mod typo;
 
 pub use converter::{Candidate, ExtraWords, KanaKanjiConverter, Word};
 pub use segmenter::{Segment, Segmenter};

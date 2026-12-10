@@ -264,7 +264,6 @@ Kotlin（利用中の版）に入っていて、Rust にまだ無いもの。202
 
 | # | 中身 | Kotlin の commit | Rust の今 | 確かめ方 |
 |---|---|---|---|---|
-| 1 | エンジンの再変換（`reconvert`・`readingOf`）と打ち間違いの直し（typo） | 70e46de（記録）ほか前から | 逆引きの辞書を読むだけ。`golden check` で engine-reconv 24 場面が未対応 | engine-reconv 24 場面・`typo-*.tsv`・`reverse-*.tsv` の全件一致 |
 | 2 | PC の再変換の host: key の 8 欄目（選んでいる文字）で始める、Ctrl+Shift+R、始められないときは日本語オンにせずアプリへ渡す | ded573a・ace5071・ce8375d | 無い | EngineHostTest の再変換の試験の写し |
 | 3 | アプリごとの打ち始め（`AppRules`、アプリ・タイトルで英字／日本語、Windows のタスクバー・検索・スタートは離れたと数えない） | efc4f6f・6d22841 | `app_rules` の設定を読み書きするだけ | AppRulesTest・EngineHostTest の打ち始めの試験の写し |
 | 4 | 声の前に打っている途中の文字を確定する（REQ-263、SPEC 8-19） | 作業中（別の担当） | 作業ツリーで作業中 | 直した Kotlin で録り直した host-voice の全件一致 |

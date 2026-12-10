@@ -369,7 +369,7 @@ impl Engine {
     }
 }
 
-fn new_seg(reading: &[u16], surface: &[u16], source: &dyn CandidateSource, count: i32) -> Seg {
+pub(crate) fn new_seg(reading: &[u16], surface: &[u16], source: &dyn CandidateSource, count: i32) -> Seg {
     let pinned = source.pinned(reading);
     let candidates = distinct(
         pinned

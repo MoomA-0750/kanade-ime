@@ -319,6 +319,38 @@ pub fn check_reverse(
     Ok(rep)
 }
 
+/// 打ち間違いの直しの記録（typo-*.tsv。`T 読み 件数` に続けて `Y コスト 表記`）を比べる
+pub fn check_typo(d: &Dict, dict_dir: &Path, path: &Path) -> Result<Report, String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    check_hashes(&text, dict_dir)?;
+    let mut rep = Report::new(&path.file_name().unwrap().to_string_lossy());
+    let mut lines = text.lines().filter(|l| !l.starts_with('#')).peekable();
+    while let Some(t) = lines.next() {
+        let f: Vec<&str> = t.split('\t').collect();
+        if f[0] != "T" {
+            return Err(format!("{}: T の行が来るはずの所に {t}", rep.name));
+        }
+        let reading = unesc(f[1]).ok_or("読みの書き方")?;
+        let mut want = vec![t.to_string()];
+        while let Some(l) = lines.peek() {
+            if l.starts_with("T\t") {
+                break;
+            }
+            want.push(lines.next().unwrap().to_string());
+        }
+        let got_c = d.converter.typo_corrections(&reading, 3);
+        let mut got = vec![format!("T\t{}\t{}", esc(&reading), got_c.len())];
+        got.extend(got_c.iter().map(|c| format!("Y\t{}\t{}", c.cost, esc(&c.text()))));
+        rep.total += 1;
+        if got == want {
+            rep.matched += 1;
+        } else {
+            rep.diff(format!("{}\n  記録: {}\n  Rust: {}", f[1], want.join(" / "), got.join(" / ")));
+        }
+    }
+    Ok(rep)
+}
+
 /// Kotlin の `lineSequence()` のように \r\n・\n・\r で分ける
 fn kotlin_lines(text: &str) -> Vec<&str> {
     let mut out = Vec::new();
@@ -558,6 +590,15 @@ pub fn reverse_files(root: &Path) -> Vec<PathBuf> {
             .to_string_lossy()
             .starts_with("reverse-")
     });
+    v.sort();
+    v
+}
+
+pub fn typo_files(root: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = fs::read_dir(root.join("testdata/nbest"))
+        .map(|d| d.filter_map(|e| e.ok().map(|e| e.path())).collect())
+        .unwrap_or_default();
+    v.retain(|p| p.file_name().unwrap().to_string_lossy().starts_with("typo-"));
     v.sort();
     v
 }

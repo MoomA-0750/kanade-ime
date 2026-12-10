@@ -54,3 +54,14 @@ fn reverse_and_tables_match_kotlin() {
     }
     assert_all(&check_tables(&dir, &root.join("testdata/nbest/tables.tsv")).unwrap());
 }
+
+#[test]
+fn typo_corrections_match_kotlin() {
+    let files = typo_files(&repo_root());
+    assert_eq!(files.len(), 5, "testdata/nbest の typo の記録の数");
+    let dir = dict_or_fail(&files);
+    let d = Dict::open(&dir).unwrap();
+    for f in &files {
+        assert_all(&check_typo(&d, &dir, f).unwrap());
+    }
+}

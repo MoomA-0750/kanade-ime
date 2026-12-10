@@ -63,6 +63,10 @@ fn others(root: &std::path::Path) -> Result<bool, String> {
     for f in &files {
         ok &= print(&check_reverse(&rev, &dir, f)?);
     }
+    let d = Dict::open(&dir).map_err(|e| e.to_string())?;
+    for f in &typo_files(root) {
+        ok &= print(&check_typo(&d, &dir, f)?);
+    }
     ok &= print(&check_tables(
         &dir,
         &root.join("testdata/nbest/tables.tsv"),
@@ -114,7 +118,7 @@ fn golden(root: &std::path::Path, files: &[String]) -> Result<bool, String> {
         }
         ok &= diffs.is_empty() && n > 0;
     }
-    println!("計: engine の層 {matched}/{scenes}、host の層 {host_matched}/{host_scenes} 場面一致（許した違い {allowed_n}）。未対応 {unsupported}（再変換など。合格に含めない）、飛ばし {skipped}");
+    println!("計: engine の層 {matched}/{scenes}、host の層 {host_matched}/{host_scenes} 場面一致（許した違い {allowed_n}）。未対応 {unsupported}（合格に含めない）、飛ばし {skipped}");
     Ok(ok && scenes > 0)
 }
 
