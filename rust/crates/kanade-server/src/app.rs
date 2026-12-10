@@ -40,6 +40,8 @@ pub struct DesktopApp {
     log_writer: Mutex<Option<Arc<InputLogWriter>>>,
     /// `save` と `apply` を 1 つずつ行う錠（見張り・admin・終わりが同時に書いて古い内容が勝たないように）
     save_lock: Mutex<()>,
+    /// recent-apps.txt を 1 つずつ書き足す錠
+    recent_lock: Mutex<()>,
     /// 設定の画面を開く実行ファイル（`KANADE_SETTINGS`）。無ければファイルをエディタで開く
     settings_exe: Option<PathBuf>,
     /// 音声（付けていなければ設定の音声の欄は host の分だけ入れる）
@@ -61,6 +63,7 @@ impl DesktopApp {
             settings: Arc::new(Mutex::new(DesktopSettings::default())),
             log_writer: Mutex::new(None),
             save_lock: Mutex::new(()),
+            recent_lock: Mutex::new(()),
             settings_exe: std::env::var_os("KANADE_SETTINGS").map(PathBuf::from),
             voice: Mutex::new(None),
             earcons: Mutex::new(None),
@@ -104,6 +107,27 @@ impl DesktopApp {
                 if let Some(app) = w.upgrade() {
                     app.handle_menu(a);
                 }
+            }
+        });
+        self.host.set_on_app({
+            let w = weak.clone();
+            // 同じアプリは 1 回だけ。ファイルの読み書きはキーの処理を待たせないように別のスレッドで
+            let seen = Mutex::new(std::collections::HashSet::new());
+            move |name| {
+                if !lock(&seen).insert(name.to_string()) {
+                    return;
+                }
+                let (w, name) = (w.clone(), name.to_string());
+                let spawned = std::thread::Builder::new().name("recent-apps".into()).spawn(move || {
+                    if let Some(app) = w.upgrade() {
+                        // 2 つのアプリが同時に来ても片方が消えないように
+                        let _g = lock(&app.recent_lock);
+                        if let Err(e) = app.store.add_recent_app(&name) {
+                            (app.log)(&format!("使ったアプリを保存できない: {e}"));
+                        }
+                    }
+                });
+                drop(spawned);
             }
         });
         self.apply(true);
@@ -169,6 +193,7 @@ impl DesktopApp {
         self.host.set_key_style(s.key_style);
         self.host.set_zenz_correct(s.zenz_mode == "CORRECT");
         self.host.set_start_mode(&s.start_mode);
+        self.host.set_app_rules(kanade_engine::parse_app_rules(&s.app_rules));
         self.host.set_mac_switch_keys(&s.mac_switch_keys);
         self.host.set_remote_apps(&s.remote_apps);
         self.host.set_voice_keys(&s.voice_hold_keys, &s.voice_toggle_key);

@@ -4,10 +4,10 @@
 use crate::host::Client;
 use crate::jobs::Jobs;
 use crate::winkey::{KeyStyle, WinKeyMapper};
-use kanade_engine::{Engine, FieldKind, ImeCommand, InputEvent, KeyInput, LogField};
+use kanade_engine::{AppRule, Engine, FieldKind, ImeCommand, InputEvent, KeyInput, LogField};
 use kanade_text::U16String;
 use kanade_voice::VoiceSession;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, RwLock};
 
 pub type Clock = Arc<dyn Fn() -> i64 + Send + Sync>;
@@ -36,6 +36,36 @@ pub(crate) struct Env {
     pub listener: RwLock<Option<RequestListener>>,
 }
 
+/// アプリごとの打ち始めの状態
+#[derive(Default)]
+pub(crate) struct StartState {
+    /// 設定の app_rules
+    pub rules: Vec<AppRule>,
+    pub app_names: HashMap<u32, String>,
+    pub titles: HashMap<u32, String>,
+    /// fcitx5 のアドオンのつなぎ（打ち始めは `enter` で決める）
+    pub fcitx_fronts: HashSet<u32>,
+    /// focus 1 を受けて、まだアプリの分からない相手
+    pub entering: HashSet<u32>,
+    /// フォーカスのある相手
+    pub focused: Option<u32>,
+    /// 今いる場所（アプリと、当たっている規則）。変わったときだけ規則のモードにそろえ、そのあと本人が切り替えたら触らない
+    pub place: Option<(String, Option<AppRule>)>,
+    /// キーを押して初めて気づいたタイトルの変化（相手と、そろえるモード）。次のキーが切り替えのキーなら捨てる
+    pub late: Option<(u32, bool)>,
+}
+
+impl StartState {
+    pub fn forget(&mut self, id: u32) {
+        self.titles.remove(&id);
+        self.app_names.remove(&id);
+        self.entering.remove(&id);
+        if self.late.is_some_and(|(c, _)| c == id) {
+            self.late = None;
+        }
+    }
+}
+
 /// host の錠の中の、音声以外の状態（エンジン・つなぎ・`active` など）。VoiceSession には `VoiceHost` 越しに渡す
 pub struct Core {
     engine: Engine,
@@ -44,6 +74,8 @@ pub struct Core {
     pub(crate) mapper: WinKeyMapper,
     pub(crate) active: Option<Arc<dyn Client>>,
     pub(crate) fields: HashMap<u32, LogField>,
+    /// アプリごとの打ち始め（SPEC 2-6。start.rs。つなぎは id で持つ）
+    pub(crate) start: StartState,
     /// fcitx5・macOS のつなぎ（録音キーを教える相手。入った順）
     pub(crate) fcitx: Vec<Arc<dyn Client>>,
     /// 録音を取り消した Esc を取ったか（離しもアプリへ渡さない）
@@ -68,6 +100,7 @@ impl Core {
             mapper: WinKeyMapper::new(),
             active: None,
             fields: HashMap::new(),
+            start: StartState::default(),
             fcitx: Vec::new(),
             esc_taken: false,
             start_mode: "LAST".into(),
@@ -156,6 +189,13 @@ impl Core {
         let now = self.now();
         self.engine.reset(now);
         self.after();
+    }
+
+    /// 選んでいる文字の再変換（始められなければ None）
+    pub(crate) fn reconvert(&mut self, selected: &[u16]) -> Option<Vec<ImeCommand>> {
+        let c = self.engine.reconvert(selected);
+        self.after();
+        c.map(|c| self.run(c))
     }
 
     pub(crate) fn set_context(&mut self, left: U16String, right: U16String) {

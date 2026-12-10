@@ -2,7 +2,7 @@
 //! 辞書は Android 版の assets と同じもの。gzip のまま（`.kgz`）置いてあればキャッシュのフォルダへ展開する（`.kgz` が新しければ展開し直す）
 
 use kanade_convert::{KanaKanjiConverter, Segmenter};
-use kanade_dict::{ConnectionMatrix, PosTable, SymbolTable, SystemDictionary};
+use kanade_dict::{ConnectionMatrix, PosTable, ReverseDictionary, SymbolTable, SystemDictionary};
 use kanade_engine::{DateCandidates, DictSource};
 use std::fs;
 use std::io;
@@ -162,12 +162,22 @@ impl Resources {
             })?,
             Err(e) => return Err(e),
         };
-        Ok(self.source_from(dict, conn, pos, dates))
+        let mut source = self.source_from(dict, conn, pos, dates);
+        source.set_reverse(self.reverse());
+        Ok(source)
     }
 
     /// 辞書のファイルが無い・壊れているときの、語の無い候補（かなと記号・絵文字・英語の表だけ）。エンジンを止めずに動かし続ける
     pub fn empty_dict_source(&self, dates: DateCandidates) -> DictSource {
         self.source_from(SystemDictionary::empty(), ConnectionMatrix::empty(), PosTable::default(), dates)
+    }
+
+    /// 表記→読みの逆引き（再変換）。無い・壊れていれば None（Kanade が確定した文とかなだけ再変換できる）
+    fn reverse(&self) -> Option<ReverseDictionary> {
+        let open = |again| self.file_with("reverse.kdic", again).ok().and_then(|p| SystemDictionary::open(p).ok());
+        let dict = open(false).or_else(|| open(true))?;
+        dict.release_pages();
+        Some(ReverseDictionary::new(dict))
     }
 
     fn open_dict(&self, again: bool) -> io::Result<(SystemDictionary, ConnectionMatrix, PosTable)> {

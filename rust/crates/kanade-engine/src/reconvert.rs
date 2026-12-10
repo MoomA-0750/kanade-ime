@@ -17,6 +17,23 @@ struct Piece {
 /// 分け方の途中（始まり, 終わり, 覚えた文節か, 読み）の並び
 type Split = Vec<(usize, usize, bool, U16String)>;
 
+/// かなか漢字（Unicode の Hiragana・Katakana・Han の字。長音「ー」は含まない）を含むか。
+/// Space・Ctrl+Shift+R で再変換を始める選択の条件（Kotlin の `hasJapaneseText`）
+pub fn has_japanese_text(text: &[u16]) -> bool {
+    char::decode_utf16(text.iter().copied()).filter_map(Result::ok).any(|c| {
+        matches!(u32::from(c),
+            // Hiragana
+            0x3041..=0x3096 | 0x309D..=0x309F | 0x1B001..=0x1B11F | 0x1B132 | 0x1B150..=0x1B152 | 0x1F200
+            // Katakana
+            | 0x30A1..=0x30FA | 0x30FD..=0x30FF | 0x31F0..=0x31FF | 0x32D0..=0x32FE | 0x3300..=0x3357
+            | 0xFF66..=0xFF6F | 0xFF71..=0xFF9D | 0x1AFF0..=0x1AFFE | 0x1B000 | 0x1B120..=0x1B122 | 0x1B155 | 0x1B164..=0x1B167
+            // Han
+            | 0x2E80..=0x2E99 | 0x2E9B..=0x2EF3 | 0x2F00..=0x2FD5 | 0x3005 | 0x3007 | 0x3021..=0x3029 | 0x3038..=0x303B
+            | 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFA6D | 0xFA70..=0xFAD9 | 0x16FE2..=0x16FE3 | 0x16FF0..=0x16FF1
+            | 0x20000..=0x2A6DF | 0x2A700..=0x2EE5D | 0x2F800..=0x2FA1D | 0x30000..=0x323AF)
+    })
+}
+
 /// Kotlin の `Char.isISOControl`
 fn is_iso_control(c: u16) -> bool {
     c <= 0x1F || (0x7F..=0x9F).contains(&c)
@@ -179,4 +196,19 @@ fn known_seg(reading: &[u16], surface: &[u16], source: &dyn crate::types::Candid
     let mut seg = Seg::new(reading.to_vec(), candidates, pinned);
     seg.reranked = true;
     seg
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn japanese_text_is_kana_or_han() {
+        for t in ["仮名", "あ", "ア", "ｱ", "abc漢", "𠮟"] {
+            assert!(has_japanese_text(&kanade_text::u16s(t)), "{t}");
+        }
+        for t in ["", "abc", "ー", "。", "、 123", "ａｂｃ", "😀"] {
+            assert!(!has_japanese_text(&kanade_text::u16s(t)), "{t}");
+        }
+    }
 }

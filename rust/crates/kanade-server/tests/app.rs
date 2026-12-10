@@ -278,3 +278,44 @@ fn voice_settings_reach_voice_host_and_earcons() {
     e.app.shutdown();
     voice.close(Instant::now() + Duration::from_secs(1));
 }
+
+#[derive(Default)]
+struct Dll(Mutex<Vec<String>>);
+
+impl kanade_host::Client for Dll {
+    fn id(&self) -> u32 {
+        1
+    }
+    fn send(&self, lines: Vec<String>) {
+        self.0.lock().unwrap().extend(lines);
+    }
+}
+
+/// 設定の app_rules が host に届き、使ったアプリが残る。逆引きの辞書で、覚えていない漢字の文も再変換できる
+#[test]
+fn app_rules_recent_apps_and_reverse_dictionary() {
+    let e = env(
+        "front",
+        |s| {
+            let settings = DesktopSettings { app_rules: "app=a.exe&title=&start=JAPANESE".into(), ..Default::default() };
+            s.save_settings(&settings).unwrap();
+        },
+        true,
+    );
+    let dll = Arc::new(Dll::default());
+    let client: Arc<dyn kanade_host::Client> = dll.clone();
+    for line in ["hello\t1\t1\tfake", "focus\t1", "field\tnormal\ta.exe\t"] {
+        e.host.on_line(&client, line);
+    }
+    assert!(e.host.is_japanese());
+    dll.0.lock().unwrap().clear();
+    e.host.on_line(&client, "key\t7\td\t32\t32\t0\t0\t日本語");
+    let out = dll.0.lock().unwrap().clone();
+    assert!(out.iter().any(|l| l.starts_with("c\t7\tcompose\t日本語\t")), "{out:?}");
+    let file = e.dir.join("cfg").join("recent-apps.txt");
+    let until = Instant::now() + Duration::from_secs(3);
+    while fs::read_to_string(&file).unwrap_or_default() != "a.exe\n" {
+        assert!(Instant::now() < until, "recent-apps.txt が書かれない");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}

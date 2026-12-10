@@ -1,5 +1,6 @@
 package dev.mooma.kanade.desktop
 
+import dev.mooma.kanade.core.AppRules
 import dev.mooma.kanade.core.CandidateSource
 import dev.mooma.kanade.core.Conversion
 import dev.mooma.kanade.core.EngineSettings
@@ -69,9 +70,11 @@ object Golden {
         val predict: Boolean = false,
         /** 音声入力をつけるか（偽の認識・偽の音。docs/GOLDEN.md「音声の場面」） */
         val voice: GoldenVoice.Spec? = null,
+        /** アプリごとの打ち始め（設定の app_rules の文字列。`host` の `appRules`。空なら書かない） */
+        val appRules: String = "",
     ) {
-        fun withVoice(voice: GoldenVoice.Spec?) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict, voice)
-        fun withSteps(steps: List<Step>) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict, voice)
+        fun withVoice(voice: GoldenVoice.Spec?) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict, voice, appRules)
+        fun withSteps(steps: List<Step>) = Scene(id, spec, note, dict, settings, keyStyle, startMode, toggles, snippets, steps, record, predict, voice, appRules)
     }
 
     class StepResult(
@@ -92,6 +95,7 @@ object Golden {
             it.keyStyle = scene.keyStyle
             it.startMode = scene.startMode
             it.toggles = scene.toggles
+            it.appRules = AppRules.parse(scene.appRules)
         }
         val requests = mutableListOf<JSONObject>()
         val out = mutableListOf<String>()
@@ -223,7 +227,8 @@ object Golden {
         val json = JSONObject().put("v", VERSION).put("id", scene.id).put("spec", scene.spec).put("note", scene.note).put("layer", "host")
             .put("dict", JSONObject().put("kind", scene.dict).also { if (scene.predict) it.put("predict", true) }).put("settings", settingsJson(scene.settings))
             .put("host", JSONObject().put("keyStyle", scene.keyStyle.name).put("startMode", scene.startMode)
-                .put("toggles", JSONArray(scene.toggles.map { it.name }.sorted())))
+                .put("toggles", JSONArray(scene.toggles.map { it.name }.sorted()))
+                .also { if (scene.appRules.isNotEmpty()) it.put("appRules", scene.appRules) })
             .put("snippets", JSONArray(scene.snippets.lines().filter { it.isNotEmpty() })).put("userDict", JSONArray())
             .put("steps", steps)
         if (scene.record) json.put("record", true)
@@ -267,7 +272,7 @@ object Golden {
             j.getString("id"), j.optString("spec"), j.optString("note"), j.getJSONObject("dict").getString("kind"), settingsOf(j.getJSONObject("settings")),
             KeyStyle.valueOf(h.getString("keyStyle")), h.getString("startMode"), h.getJSONArray("toggles").strings().map { WinToggle.valueOf(it) }.toSet(),
             j.getJSONArray("snippets").strings().joinToString("\n"), steps, j.optBoolean("record", false), j.getJSONObject("dict").optBoolean("predict", false),
-            j.optJSONObject("voice")?.let { GoldenVoice.Spec.parse(it) },
+            j.optJSONObject("voice")?.let { GoldenVoice.Spec.parse(it) }, h.optString("appRules"),
         )
         return scene to recorded
     }

@@ -30,6 +30,7 @@ pub mod vk {
     pub const RIGHT: i32 = 0x27;
     pub const DOWN: i32 = 0x28;
     pub const DELETE: i32 = 0x2E;
+    pub const R: i32 = 0x52;
     pub const LWIN: i32 = 0x5B;
     pub const RWIN: i32 = 0x5C;
     pub const APPS: i32 = 0x5D;

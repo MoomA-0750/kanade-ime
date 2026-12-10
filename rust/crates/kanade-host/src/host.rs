@@ -6,11 +6,11 @@
 //! 並べ替えの作業のスレッドは [`Host::start_worker`]（jobs.rs）
 
 use crate::jobs::{Deliver, Jobs, OpenModel, WorkerConfig};
-use crate::protocol::{self, java_str};
+use crate::protocol::{self, java_str, Mods};
 use crate::state::{Clock, Core, DiagLog, EarconSink, Env, HostState, LogSink, RequestListener};
 use crate::voice::VOICE_KEY;
 use crate::winkey::{vk, KeyStyle, WinKey, WinToggle};
-use kanade_engine::{Engine, ImeCommand, KeyInput, LogField, MAX_CONTEXT};
+use kanade_engine::{app_rules, has_japanese_text, AppStart, AppRule, Engine, FieldKind, ImeCommand, KeyInput, LogField, MAX_CONTEXT};
 use kanade_text::{u16s, U16String};
 use kanade_log::InputLogWriter;
 use kanade_voice::{Scheduler, VoiceEvent, VoiceService, VoiceSession, VoiceState};
@@ -39,6 +39,7 @@ pub struct Host {
     env: Arc<Env>,
     on_menu: RwLock<Menu>,
     on_admin: RwLock<Admin>,
+    on_app: RwLock<Menu>,
     /// 入力の記録の書き手（付いている間だけ）。錠の順: host の錠 → これ（host の錠の中でこれを取る側は無い。取る側は host の錠を持たずに取る）
     log_writer: Mutex<Option<Arc<InputLogWriter>>>,
     /// 聞き続けるモードで区切っている録音の回（VoiceSession と共有。錠の外で `Audio` を捨てる。Kotlin の `@Volatile listening`）
@@ -92,6 +93,7 @@ impl Host {
             st: Mutex::new(HostState::new(engine, env.clone())),
             env,
             on_menu: RwLock::new(Arc::new(|_| {})),
+            on_app: RwLock::new(Arc::new(|_| {})),
             on_admin: RwLock::new(Arc::new(|_, _| (false, kanade_strings::t("admin.unavailable", &[])))),
             log_writer: Mutex::new(None),
             voice_listening: Arc::new(AtomicU32::new(0)),
@@ -251,6 +253,30 @@ impl Host {
         *self.on_admin.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(f);
     }
 
+    /// 使ったアプリの名前を知らせる口（設定の画面の「最近使ったアプリ」）。**host の錠の中で呼ばれる**ので待たない
+    pub fn set_on_app(&self, f: impl Fn(&str) + Send + Sync + 'static) {
+        *self.on_app.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(f);
+    }
+
+    fn saw_app(&self, app: &str) {
+        if !app.trim().is_empty() {
+            let f = self.on_app.read().unwrap_or_else(|e| e.into_inner()).clone();
+            f(app);
+        }
+    }
+
+    /// アプリごとの打ち始めの規則（設定の app_rules）。変わったら場所を忘れて、次にアプリへ入るかタイトルが変わったときから決める
+    pub fn set_app_rules(&self, rules: Vec<AppRule>) {
+        self.locked(|st| {
+            if st.start.rules != rules {
+                st.start.rules = rules;
+                st.start.place = None;
+                st.start.late = None;
+                st.start.entering.clear();
+            }
+        });
+    }
+
     fn lock(&self) -> MutexGuard<'_, HostState> {
         self.st.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -301,6 +327,9 @@ impl Host {
             "hello" => {
                 let mut st = self.lock();
                 client.send(reply(0, &[ImeCommand::ModeChanged(st.engine().japanese())], false));
+                if arg(3) == Some("fcitx5") {
+                    st.start.fcitx_fronts.insert(client.id());
+                }
                 // fcitx5 のアドオンと macOS の入力方式には、どの入力方式でも効く録音キーを教える（Windows の DLL は F12 をキーとして送ってくる）
                 if matches!(arg(3), Some("fcitx5" | "macos")) {
                     if !st.fcitx.iter().any(|c| same(c, client)) {
@@ -317,8 +346,10 @@ impl Host {
             }
             "key" => {
                 let (Some(key), Some(id)) = (parse_key(&f, 2), f.get(1).and_then(|s| s.parse::<i32>().ok())) else { return };
+                // 8 欄目（無くてもよい）は、アプリで選んでいる文字（再変換のため）
+                let selected = u16s(arg(7).unwrap_or(""));
                 let mut st = self.lock();
-                client.send(key_line(&mut st, client, id, &key));
+                client.send(key_line(&mut st, client, id, &key, &selected));
             }
             "commitall" => {
                 let Some(id) = f.get(1).and_then(|s| s.parse::<i32>().ok()) else { return };
@@ -355,9 +386,60 @@ impl Host {
                 let mut st = self.lock();
                 let field = st.field_of(arg(1), arg(2).unwrap_or(""), arg(3).unwrap_or(""));
                 st.fields.insert(client.id(), field.clone());
+                let kind = field.kind;
                 if st.active.as_ref().is_some_and(|a| same(a, client)) {
                     st.set_log_field(field);
                 }
+                let app = arg(2).unwrap_or("");
+                self.saw_app(app);
+                let id = client.id();
+                // 秘密の欄では場所を動かさない（キーはアプリへ渡るので、そろえても意味が無い）
+                if kind != FieldKind::Secret && !st.start.fcitx_fronts.contains(&id) {
+                    let unknown = st.start.app_names.insert(id, app.to_string()).is_none();
+                    if st.start.entering.remove(&id) {
+                        let want = place_start(&mut st, id, true);
+                        apply_start(&mut st, client, want);
+                    } else if unknown && !st.start.rules.is_empty() && st.start.focused == Some(id) {
+                        // field より先にキーが来て、アプリが分からないまま決めていた
+                        let want = place_start(&mut st, id, false);
+                        apply_start(&mut st, client, want);
+                    }
+                } else if st.start.entering.remove(&id) {
+                    let want = global_start(&st);
+                    apply_start(&mut st, client, want);
+                }
+            }
+            // ウィンドウのタイトル（アプリごとの打ち始め。SPEC 2-6）。title <タイトル> [late]。
+            // focus 1 のあと field の前と、フォーカスがあるまま変わったときに送ってくる。late はキーを押して初めて変化に気づいた印
+            "title" => {
+                let mut st = self.lock();
+                let id = client.id();
+                st.start.titles.insert(id, arg(1).unwrap_or("").to_string());
+                // 裏のウィンドウのタイトルの変化（回る記号など）では何もしない。focus 1 の直後は field で決める
+                if st.start.focused != Some(id) || st.start.entering.contains(&id) {
+                    return;
+                }
+                let Some(want) = place_start(&mut st, id, false) else { return };
+                if arg(2) == Some("late") {
+                    st.start.late = Some((id, want));
+                } else {
+                    apply_start(&mut st, client, Some(want));
+                }
+            }
+            // fcitx5 のアドオン: 入力欄に入った・タイトルが変わった（どの入力方式でも送る）。enter <app> <タイトル> <focus|title>。
+            // Linux の英字は fcitx5 の keyboard-us なので、返事は入力方式の切り替え（startim 1 は Kanade、0 は英字）
+            "enter" => {
+                let mut st = self.lock();
+                let id = client.id();
+                let app = arg(1).unwrap_or("");
+                self.saw_app(app);
+                st.start.app_names.insert(id, app.to_string());
+                st.start.titles.insert(id, arg(2).unwrap_or("").to_string());
+                let Some(want) = place_start(&mut st, id, arg(3) != Some("title")) else { return };
+                client.send(vec![
+                    protocol::encode(&["c", "0", "startim", if want { "1" } else { "0" }]),
+                    protocol::encode(&["done", "0", "0"]),
+                ]);
             }
             "focus" => {
                 let mut st = self.lock();
@@ -375,22 +457,27 @@ impl Host {
                 } else {
                     st.flush_log();
                 }
-                if arg(1) == Some("1") {
+                let id = client.id();
+                let focus = arg(1) == Some("1");
+                st.start.forget(id);
+                if !focus && st.start.focused == Some(id) {
+                    st.start.focused = None;
+                }
+                if focus {
+                    st.start.focused = Some(id);
                     activate(&mut st, client);
                     // 入力欄が替わったので、前の欄の左右の文脈を捨てる（新しい ctx が届くまで、変換・確定の記録の ctx は空）
                     st.set_context(Vec::new(), Vec::new());
-                    // 入力欄に入るたびに、設定の始めのモード（日本語・英字）にそろえる（LAST は前のまま）
-                    let want = match st.start_mode.as_str() {
-                        "JAPANESE" => Some(true),
-                        "ENGLISH" => Some(false),
-                        _ => None,
-                    };
-                    match want {
-                        Some(w) if st.engine().japanese() != w => {
-                            let switched = st.handle_by("focus", KeyInput::SetJapanese(w));
-                            client.send(reply(0, &switched, false));
-                        }
-                        _ => client.send(reply(0, &[ImeCommand::ModeChanged(st.engine().japanese())], false)),
+                    // 入力欄に入るたびに、設定の始めのモード（日本語・英字）にそろえる（LAST は前のまま）。
+                    // アプリごとの規則があるときは、アプリが分かる field（来なければ最初のキー）で決める。
+                    // fcitx5 のアドオンは enter で決める（英字はエンジンの中に無い）
+                    let by_field = !st.start.rules.is_empty() && !st.start.fcitx_fronts.contains(&id);
+                    let want = if st.start.rules.is_empty() && !st.start.fcitx_fronts.contains(&id) { global_start(&st) } else { None };
+                    if by_field {
+                        st.start.entering.insert(id);
+                    }
+                    if !apply_start(&mut st, client, want) {
+                        client.send(reply(0, &[ImeCommand::ModeChanged(st.engine().japanese())], false));
                     }
                 }
             }
@@ -467,6 +554,12 @@ impl Host {
         let mut st = self.lock();
         st.fcitx.retain(|c| !same(c, client));
         st.fields.remove(&client.id());
+        let id = client.id();
+        st.start.fcitx_fronts.remove(&id);
+        st.start.forget(id);
+        if st.start.focused == Some(id) {
+            st.start.focused = None;
+        }
         {
             let HostState { core, voice } = &mut *st;
             if let Some(v) = voice {
@@ -578,7 +671,133 @@ fn test(st: &mut HostState, client: &Arc<dyn Client>, key: &WinKey) -> bool {
     }
 }
 
-fn key_line(st: &mut HostState, client: &Arc<dyn Client>, id: i32, key: &WinKey) -> Vec<String> {
+// ---- アプリごとの打ち始め（SPEC 2-6） ----
+
+/// Windows のスタート・検索などの画面（タスクバーの explorer は別に見る）
+const SHELL_APPS: [&str; 4] = ["searchhost", "startmenuexperiencehost", "shellexperiencehost", "shellhost"];
+
+fn global_start(st: &Core) -> Option<bool> {
+    match st.start_mode.as_str() {
+        "JAPANESE" => Some(true),
+        "ENGLISH" => Some(false),
+        _ => None,
+    }
+}
+
+/// 相手 `id` の今の場所で、そろえるモード（日本語なら true）。触らないなら None。
+/// `entering` は入力欄に入ったとき（全体の設定は欄に入るたび、規則は場所が変わったときだけ）
+fn place_start(st: &mut Core, id: u32, entering: bool) -> Option<bool> {
+    let app = st.start.app_names.get(&id).map_or("", String::as_str);
+    let title = st.start.titles.get(&id).map_or("", String::as_str);
+    let rule = app_rules::match_rule(&st.start.rules, app, title).cloned();
+    let key = app_rules::app_key(app);
+    // タスクバー・スタート・検索は通り道。アプリを離れたと数えない（explorer はタイトルの無い窓だけで、フォルダーの窓は数える）
+    if rule.is_none() && (SHELL_APPS.contains(&key.as_str()) || (key == "explorer" && title.trim().is_empty())) {
+        return if entering { global_start(st) } else { None };
+    }
+    let start = rule.as_ref().map(|r| r.start);
+    let now = Some((key, rule));
+    let moved = now != st.start.place;
+    st.start.place = now;
+    if moved {
+        st.start.late = None;
+    }
+    match start {
+        Some(AppStart::Japanese) => moved.then_some(true),
+        Some(AppStart::English) => moved.then_some(false),
+        _ if entering => global_start(st),
+        _ => None,
+    }
+}
+
+/// モードをそろえる。入力中の文字があるときは触らない
+fn switch_start(st: &mut Core, client: &Arc<dyn Client>, want: bool) -> Vec<ImeCommand> {
+    let mine = st.active.as_ref().is_some_and(|a| same(a, client));
+    if st.engine().japanese() == want || (mine && st.engine().is_composing()) {
+        return Vec::new();
+    }
+    activate(st, client);
+    st.handle_by("focus", KeyInput::SetJapanese(want))
+}
+
+/// モードをそろえて相手に知らせる。変えなかったら false
+fn apply_start(st: &mut Core, client: &Arc<dyn Client>, want: Option<bool>) -> bool {
+    let Some(want) = want else { return false };
+    let commands = switch_start(st, client, want);
+    if commands.is_empty() {
+        return false;
+    }
+    client.send(reply(0, &commands, false));
+    true
+}
+
+/// キーを処理する前に、待たせていた打ち始めを決める。そろえた分の命令を返す
+fn start_before_key(st: &mut Core, client: &Arc<dyn Client>, input: &KeyInput) -> Vec<ImeCommand> {
+    let id = client.id();
+    if st.start.entering.remove(&id) {
+        // field を送らない相手（古いフロント）は、ここで決める
+        if let Some(want) = place_start(st, id, true) {
+            st.start.late = Some((id, want));
+        }
+    }
+    let Some((target, want)) = st.start.late else { return Vec::new() };
+    if target != id || *input == KeyInput::Other {
+        return Vec::new();
+    }
+    st.start.late = None;
+    // 切り替えのキーは、見えていたモードからの本人の操作として扱う
+    if matches!(input, KeyInput::SetJapanese(_) | KeyInput::ToggleJapanese) {
+        return Vec::new();
+    }
+    switch_start(st, client, want)
+}
+
+/// 選んでいる文字の再変換（SPEC 4-9）。始めたら返事を、始めないキー・読めない文字なら None（ふだんのキーの処理へ）。
+/// 変換キーと Ctrl+Shift+R（US 配列にもあるキー）は日本語オフでもオンにする。Space・かなキーは日本語オンのときだけ。
+/// Space と Ctrl+Shift+R は、アプリのふだんの働き（空白への置き換え・再読み込みなど）を壊さないよう、かなか漢字を含む選択だけ
+fn reconvert(st: &mut HostState, client: &Arc<dyn Client>, id: i32, key: &WinKey, selected: &[u16]) -> Option<Vec<String>> {
+    if !key.down || key.repeat {
+        return None;
+    }
+    let japanese = st.engine().japanese();
+    let wanted = match key.vk {
+        vk::CONVERT => true,
+        vk::KANA => japanese,
+        vk::SPACE => japanese && key.mods == 0 && has_japanese_text(selected),
+        vk::R => key.mods == (Mods::CTRL | Mods::SHIFT) && has_japanese_text(selected),
+        _ => false,
+    };
+    if !wanted || st.fields.get(&client.id()).is_some_and(|f| f.kind == FieldKind::Secret) {
+        return None;
+    }
+    // ほかの相手の入力中の文字は activate が捨てる
+    if st.active.as_ref().is_some_and(|a| same(a, client)) && st.engine().is_composing() {
+        return None;
+    }
+    if !st.engine().can_reconvert(selected) {
+        return None;
+    }
+    activate(st, client);
+    let switched = if st.engine().japanese() { Vec::new() } else { st.handle(KeyInput::SetJapanese(true)).0 };
+    let Some(commands) = st.reconvert(selected) else {
+        // 始められなければ、ふだんのキーの処理へ（変換キーでオンにした分はここで返す）。
+        // Ctrl+Shift+R はアプリのショートカットなので、オンにした分を戻してアプリへ渡す
+        if switched.is_empty() {
+            return None;
+        }
+        if key.vk != vk::R {
+            return Some(reply(id, &switched, true));
+        }
+        st.handle(KeyInput::SetJapanese(false));
+        return None;
+    };
+    let mut cmds = switched;
+    cmds.extend(commands);
+    cmds.extend(voice_pending(st, client));
+    Some(reply(id, &cmds, true))
+}
+
+fn key_line(st: &mut HostState, client: &Arc<dyn Client>, id: i32, key: &WinKey, selected: &[u16]) -> Vec<String> {
     if st.voice.is_some() && key.vk == VOICE_KEY {
         return voice_key(st, client, id, key);
     }
@@ -595,10 +814,17 @@ fn key_line(st: &mut HostState, client: &Arc<dyn Client>, id: i32, key: &WinKey)
             return reply(id, &[], true);
         }
     }
+    if !selected.is_empty() {
+        if let Some(lines) = reconvert(st, client, id, key, selected) {
+            return lines;
+        }
+    }
     let input = if key.down { st.mapper.on_key_down(key) } else { st.mapper.on_key_up(key) };
     let Some(input) = input else { return reply(id, &[], false) };
+    let mut cmds = if key.down { start_before_key(st, client, &input) } else { Vec::new() };
     activate(st, client);
-    let (mut cmds, consumed) = st.handle(input);
+    let (handled, consumed) = st.handle(input);
+    cmds.extend(handled);
     cmds.extend(voice_pending(st, client));
     reply(id, &cmds, consumed)
 }

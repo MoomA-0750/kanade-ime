@@ -22,9 +22,10 @@ object GoldenHost {
         val predict: Boolean = false,
         val record: Boolean = false,
         val voice: GoldenVoice.Spec? = null,
+        val appRules: String = "",
     ) {
         private val uiBefore = Ui.english
-        private val run = Golden.Run(Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, emptyList(), record, predict, voice))
+        private val run = Golden.Run(Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, emptyList(), record, predict, voice, appRules))
         private val steps = mutableListOf<Golden.Step>()
         private var now = if (record || voice != null) 1_000_000L else 0L
         private var rawId = 5000
@@ -46,6 +47,14 @@ object GoldenHost {
 
         fun send(vararg lines: String, client: Int = 1) = add(Golden.Step(client = client, send = lines.toList()))
         fun keys(script: String, client: Int = 1) = add(Golden.Step(client = client, input = script))
+
+        /** アプリで文字を選ぶ（次の `keys` の再変換を始めうるキーの 8 欄目に付く） */
+        fun select(text: String, client: Int = 1) = run.client(client).second.selectText(text)
+
+        /** 新しいフロントの順番: focus 1 → title → field */
+        fun enter(app: String, title: String = "") =
+            send(Protocol.encode("focus", 1), Protocol.encode("title", title), Protocol.encode("field", "normal", app, ""))
+        fun title(title: String, late: Boolean = false) = send(Protocol.encode(listOf("title", title) + if (late) listOf("late") else emptyList()))
 
         /** `hello`・`focus 1`・`field` の前置き（`field` を送らないなら null） */
         fun prelude(client: Int = 1, kind: String = "fake", field: List<String>? = listOf("normal", "", "")) {
@@ -82,7 +91,7 @@ object GoldenHost {
         fun build(): Golden.Scene {
             run.host.close()
             Ui.english = uiBefore
-            return Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, steps.toList(), record, predict, voice)
+            return Golden.Scene(id, spec, note, "fake", settings, keyStyle, startMode, toggles, snippets, steps.toList(), record, predict, voice, appRules)
         }
     }
 
@@ -490,11 +499,141 @@ object GoldenHost {
         return b.build()
     }
 
+    private const val RULES = "app=WindowsTerminal.exe&title=&start=ENGLISH;app=&title=%40claude-code&start=JAPANESE;app=claude.exe&title=&start=JAPANESE"
+    private const val TERM = "WindowsTerminal.exe"
+
+    private fun front(id: String, spec: String, note: String, rules: String = "", startMode: String = "LAST", block: Builder.() -> Unit): Golden.Scene =
+        Builder(id, spec, note, startMode = startMode, appRules = rules).apply(block).build()
+
+    /** 偽の辞書の「かな」の変換（確定すると、再変換のための読みを覚える） */
+    private fun Builder.selectedWord() {
+        prelude()
+        keys("{Henkan}kana{Space}{Enter}")
+        select("{かな}")
+    }
+
+    /** 再変換とアプリごとの打ち始め（`host-front.jsonl`。EngineHostTest の同じ名前の試験の流れ） */
+    fun fronts(): List<Golden.Scene> = buildList {
+        add(front("host-reconv-space", "4-9", "Space で選んだ文字を変換し直し、Esc で戻す") {
+            selectedWord()
+            keys("{Space}{Space}{Esc}")
+        })
+        add(front("host-reconv-henkan", "4-9", "変換キーは日本語オフでもオンにして始める") {
+            selectedWord()
+            keys("{Muhenkan}{Henkan}{Enter}")
+        })
+        add(front("host-reconv-ctrl-shift-r", "4-9", "Ctrl+Shift+R は日本語オン・オフのどちらからでも始める") {
+            selectedWord()
+            keys("{Ctrl+Shift+R}{Esc}{Muhenkan}")
+            select("{かな}")
+            keys("{Ctrl+Shift+R}{Esc}")
+        })
+        add(front("host-reconv-left-to-app", "4-9", "英数字だけの選択・秘密の欄・日本語オフの Space では始めない（日本語もオンにしない）") {
+            selectedWord()
+            keys("{Muhenkan}")
+            select("abc")
+            keys("{Ctrl+Shift+R}{Space}{Henkan}")
+            select("abc")
+            keys("{Space}")
+            send(Protocol.encode("field", "secret", "", ""))
+            select("{かな}")
+            keys("{Henkan}{Muhenkan}{Ctrl+Shift+R}")
+        })
+        add(front("host-reconv-unreadable", "4-9", "読めない漢字は何もしない。変換キーは日本語オンにするだけ") {
+            prelude()
+            keys("{Henkan}")
+            select("漢字")
+            keys("{Space}{Muhenkan}")
+            select("漢字")
+            keys("{Ctrl+Shift+R}{Henkan}")
+        })
+        add(front("host-apps-enter", "2-6", "規則はアプリに入ったときだけ。同じ場所では本人の切り替えを保つ", RULES) {
+            prelude(field = null)
+            enter("claude.exe")
+            enter(TERM, "PowerShell")
+            keys("{Ctrl+Space}")
+            send(Protocol.encode("focus", 0))
+            enter(TERM, "PowerShell")
+            enter("notepad.exe")
+            enter(TERM, "PowerShell")
+            send("bye")
+        })
+        add(front("host-apps-shell", "2-6", "タスクバー・検索はアプリを離れたと数えない。フォルダーの窓は数える", RULES) {
+            prelude(field = null)
+            enter("windowsterminal.exe", "PowerShell")
+            keys("{Ctrl+Space}")
+            enter("explorer.exe")
+            enter("searchhost.exe", "検索")
+            enter("windowsterminal.exe", "PowerShell")
+            enter("explorer.exe", "ダウンロード")
+            enter("windowsterminal.exe", "PowerShell")
+        })
+        add(front("host-apps-title", "2-6", "端末の中のタイトルの変化でそろえる。裏のウィンドウは見ない", RULES) {
+            prelude(field = null)
+            enter(TERM, "PowerShell")
+            title("✳ Claude Code")
+            keys("{Ctrl+Space}")
+            title("◐ kanade-ime")
+            title("◑ kanade-ime")
+            title("PowerShell")
+            title("✳ kanade-ime")
+            title("PowerShell")
+            send(Protocol.encode("focus", 0))
+            title("✳ kanade-ime")
+        })
+        add(front("host-apps-late-title", "2-6", "キーで気づいたタイトルの変化は、次が切り替えのキーなら捨てる", RULES) {
+            prelude(field = null)
+            enter(TERM, "PowerShell")
+            title("✳ x", late = true)
+            keys("{Ctrl+Space}")
+            enter("notepad.exe")
+            enter(TERM, "PowerShell")
+            title("✳ x", late = true)
+            keys("ka")
+        })
+        add(front("host-apps-global", "2-6", "規則の無いアプリは全体の設定。秘密の欄は場所を動かさない。field の無いフロントは最初のキーで決める", RULES, "ENGLISH") {
+            prelude(field = null)
+            enter("notepad.exe")
+            keys("{Ctrl+Space}")
+            enter("notepad.exe")
+            enter("claude.exe")
+            keys("{Ctrl+Space}")
+            send(Protocol.encode("focus", 1), Protocol.encode("field", "secret", "msedge.exe", ""))
+            enter("claude.exe")
+            keys("{Ctrl+Space}")
+            send(Protocol.encode("focus", 1))
+            keys("a")
+        })
+        add(front("host-apps-field-after-key", "2-6", "field より先にキーが来たら、アプリが分かった field でそろえ直す", RULES) {
+            prelude(field = null)
+            send(Protocol.encode("focus", 1))
+            keys("a")
+            send(Protocol.encode("field", "normal", "claude.exe", ""))
+        })
+        add(front("host-apps-fcitx", "2-6", "fcitx5 は enter で入力方式の切り替えを返す", RULES) {
+            prelude(kind = "fcitx5", field = null)
+            fun enterIm(app: String, title: String, why: String) = send(Protocol.encode("enter", app, title, why))
+            send(Protocol.encode("focus", 1), Protocol.encode("field", "normal", "claude.exe", ""))
+            enterIm("claude.exe", "", "focus")
+            enterIm("claude.exe", "", "focus")
+            enterIm(TERM, "zsh", "focus")
+            enterIm(TERM, "✳ x", "title")
+        })
+        add(front("host-apps-fcitx-global", "2-6", "全体の「英字」は、規則の無いアプリで入力方式を英字にする", RULES, "ENGLISH") {
+            prelude(kind = "fcitx5", field = null)
+            send(Protocol.encode("enter", "gedit", "", "focus"))
+            send(Protocol.encode("enter", "gedit", "b", "title"))
+        })
+    }
+
     fun record(dir: File) {
+        File(dir, "host-front.jsonl").writeText(GoldenSeeds.recordLines(fronts()).joinToString("
+", postfix = "
+"))
         File(dir, "host-special.jsonl").writeText(GoldenSeeds.recordLines(specials()).joinToString("\n", postfix = "\n"))
         File(dir, "host-afuzz.jsonl").writeText(GoldenSeeds.recordLines(fuzz()).joinToString("\n", postfix = "\n"))
         File(dir, "host-voice.jsonl").writeText(GoldenVoice.recordAll().joinToString("\n", postfix = "\n"))
     }
 
-    fun recordAll(): List<String> = GoldenSeeds.recordLines(specials()) + GoldenSeeds.recordLines(fuzz()) + GoldenVoice.recordAll()
+    fun recordAll(): List<String> = GoldenSeeds.recordLines(fronts()) + GoldenSeeds.recordLines(specials()) + GoldenSeeds.recordLines(fuzz()) + GoldenVoice.recordAll()
 }

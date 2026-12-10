@@ -394,6 +394,7 @@ fn run_scene_with(file: &str, j: &Value, idle_voice: bool) -> Outcome {
     host.set_key_style(style);
     host.set_start_mode(h["startMode"].as_str().unwrap_or("LAST"));
     host.set_toggles(toggles);
+    host.set_app_rules(kanade_engine::parse_app_rules(h["appRules"].as_str().unwrap_or("")));
     let fake: SharedFake = Arc::default();
     if has_voice || idle_voice {
         host.set_voice(Box::new(FakeService(fake.clone())), Box::new(FakeScheduler(fake.clone(), now.clone())));
