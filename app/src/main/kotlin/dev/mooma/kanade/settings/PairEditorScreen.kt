@@ -62,6 +62,8 @@ enum class PairKind(
     val store: (Context) -> TextStore,
     /** 「既定に戻す」で書き戻す中身（null ならボタンを出さない） */
     val defaultText: String? = null,
+    /** 一覧のキーの列の幅の比（値の列は 1）。話して入れる記号は値が 1〜2 文字なので、言い方を広くする */
+    val keyWeight: Float = 1f,
 ) {
     DICTIONARY(
         R.string.input_dictionary_title,
@@ -84,6 +86,7 @@ enum class PairKind(
         R.string.voice_symbols_text_help,
         "spoken_symbols_text_mode", { TextStore.spokenSymbols(it) },
         dev.mooma.kanade.core.voice.SpokenPunctuation.DEFAULT_TEXT,
+        keyWeight = 2.5f,
     ),
 }
 
@@ -166,7 +169,7 @@ fun ColumnScope.PairEditorScreen(kind: PairKind) {
                     .padding(horizontal = KasaneSpace.s4, vertical = 6.dp),
             ) {
                 val header = MaterialTheme.typography.labelMedium.copy(color = MaterialTheme.colorScheme.onSecondaryContainer)
-                Text(stringResource(kind.keyLabelRes), Modifier.weight(1f), style = header)
+                Text(stringResource(kind.keyLabelRes), Modifier.weight(kind.keyWeight), style = header)
                 Text(stringResource(kind.valueLabelRes), Modifier.weight(1f), style = header)
             }
             if (list.isEmpty()) Note(stringResource(R.string.input_none_yet))
@@ -179,7 +182,7 @@ fun ColumnScope.PairEditorScreen(kind: PairKind) {
                 ) { Row {
                     // キーと値を2列に並べる（値に「→」のような記号があっても区切りと紛れないように）
                     Text(
-                        e.key, Modifier.weight(1f).padding(end = KasaneSpace.s2), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace,
+                        e.key, Modifier.weight(kind.keyWeight).padding(end = KasaneSpace.s2), style = MaterialTheme.typography.bodyLarge, fontFamily = FontFamily.Monospace,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     Text(
