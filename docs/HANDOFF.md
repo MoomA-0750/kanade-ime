@@ -78,7 +78,7 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
 - **配布済み**: Android 0.4.2 build 12（7a455a0）。戻すとき: `appshelf remove -app kanade -os android -id 20261211-050403-12-aarch64`。試験 308 件・lint 通過。REQ-263 の直しも入っている
 - V17（パネルで戻るとキーボードごと閉じる）は直した。SPEC 7-21、理由は decisions の 12-11、確認は `scripts/m3e-back.sh`（起きているエミュレーターで BACK-OK）
 - 監査と直した番号は `docs/m3e-audit.md`。直していない小さい点もそこの「撮影と計測」
-- 残り: 直す前との描画の比較（`claude-lab job build . --mem 7G --wait 7200 --pull build/m3eshots -- 'bash scripts/m3e-job.sh gfx'`）と、設定の一覧が下までスクロールできるかの確認（撮影の `s00`・`s01` が同じで、下の 2 区分が撮れなかった。直す前の版でも同じ）
+- **REQ-153・REQ-240 は完了**。描画の比較は後退なし（`docs/m3e-audit.md`）。本人に実機（Fold 7）で見てもらうのは確認一覧
 - VM の注意: エミュレーターを起こしたまま gradle を回すと固まる。配布版（arm64 の C++）を組むときは `--max-workers=2`。`claude-lab sync push` は VM の `.cache` を消すので、組み直す前に `:app:prepareKanadeAssets --rerun`
 
 ## REQ-263（音声入力で未確定の文字が消える。2026-12-11 済み）
