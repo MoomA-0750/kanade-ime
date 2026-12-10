@@ -85,6 +85,7 @@
         <!-- ほかのアプリの「共有」で、文字や画像をクリップボードに足す（確かめの窓を出してから） -->
         <activity
             android:name=".ClipboardShareActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
             android:label="@string/ime_clipboard_share_title"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:taskAffinity=""

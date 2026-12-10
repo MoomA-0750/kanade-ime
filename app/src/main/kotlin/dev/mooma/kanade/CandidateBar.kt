@@ -102,6 +102,15 @@ class CandidateBar(context: Context, private val onSelect: (Int) -> Unit = {}) :
         }
     }
 
+    // 描く前に窓が外れると、聞き手は捨てられた窓に残って呼ばれない。次の窓で付け直せるように戻す
+    override fun onDetachedFromWindow() {
+        if (scrollPending) {
+            scroll.viewTreeObserver.removeOnPreDrawListener(keepSelectedVisible)
+            scrollPending = false
+        }
+        super.onDetachedFromWindow()
+    }
+
     private var scrollTarget = 0
     private var scrollPending = false
     private val keepSelectedVisible = object : ViewTreeObserver.OnPreDrawListener {
