@@ -337,6 +337,13 @@ impl Engine {
         self.s.remember_readings = on;
     }
 
+    /// 学習しないよう求める入力欄にいるあいだ true にする
+    pub fn set_learning_paused(&mut self, paused: bool) {
+        if let Some(source) = &self.source {
+            source.set_learning_paused(paused);
+        }
+    }
+
     /// 入力の記録の受け箱を使うか（既定はオフ。Kotlin の `recorder == null`）
     pub fn set_recording(&mut self, on: bool) {
         self.s.log.recording = on;

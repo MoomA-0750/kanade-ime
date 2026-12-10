@@ -405,10 +405,16 @@ class EngineHost(
         return switchStart(client, want)
     }
 
-    /** 今の入力欄の種類をエンジンに入れる。秘密の欄・学習しない欄では、再変換のための読みを覚えない */
+    /**
+     * 今の入力欄の種類をエンジンに入れる。秘密の欄・学習しない欄では、変換の学習をせず、再変換のための読みも覚えない。
+     * 種類が分からない間（focus のあと field が届くまで）は、前の欄の扱いのまま
+     */
     private fun useField(field: LogField) {
         engine.logField = field
-        engine.rememberReadings = field.kind != FieldKind.SECRET && field.kind != FieldKind.NOLEARN
+        if (field.kind == FieldKind.UNKNOWN) return
+        val learn = field.kind != FieldKind.SECRET && field.kind != FieldKind.NOLEARN
+        engine.rememberReadings = learn
+        engine.candidateSource?.learningPaused = !learn
     }
 
     /** DLL ごとの、いまの入力欄の種類（入力の記録。`field` 行で届く） */

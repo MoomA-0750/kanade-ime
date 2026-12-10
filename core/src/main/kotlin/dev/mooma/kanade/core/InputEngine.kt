@@ -172,6 +172,11 @@ interface CandidateSource {
     /** 文節で、最初に出した候補と違うものを選んで確定した（学習する） */
     fun learn(reading: String, surface: String) {}
 
+    /** 学習しないよう求める入力欄にいるあいだ true にする（その間の [learn] は何も覚えない） */
+    var learningPaused: Boolean
+        get() = false
+        set(_) {}
+
     /** 入力中の読みの先を予測した候補（よい順） */
     fun predict(reading: String, n: Int): List<String> = emptyList()
 

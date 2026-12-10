@@ -489,6 +489,10 @@ impl CandidateSource for DictSource {
         Some(u16s(label))
     }
 
+    fn set_learning_paused(&self, paused: bool) {
+        self.learning_paused.store(paused, std::sync::atomic::Ordering::Relaxed);
+    }
+
     fn learn(&self, reading: &[u16], surface: &[u16]) {
         if self.learning_paused.load(std::sync::atomic::Ordering::Relaxed) {
             return;

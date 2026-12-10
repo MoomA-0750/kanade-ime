@@ -90,7 +90,7 @@ class DictionaryCandidateSource(
     @Volatile var learningChanged = false
 
     /** 学習しないよう求める入力欄（パスワード欄・シークレットモードなど）にいるあいだ true */
-    @Volatile var learningPaused = false
+    @Volatile override var learningPaused = false
 
     override fun learn(reading: String, surface: String) {
         if (learningPaused) return

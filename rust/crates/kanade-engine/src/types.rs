@@ -236,6 +236,8 @@ pub trait CandidateSource: Send + Sync {
         None
     }
     fn learn(&self, _reading: &[u16], _surface: &[u16]) {}
+    /// 学習しないよう求める入力欄にいるあいだ true にする（その間の `learn` は何も覚えない）
+    fn set_learning_paused(&self, _paused: bool) {}
     /// 予測の候補を、予測した読みとの組で（読みが分からなければ空）
     fn predict_with_readings(&self, _reading: &[u16], _n: i32) -> Vec<(U16String, U16String)> {
         Vec::new()

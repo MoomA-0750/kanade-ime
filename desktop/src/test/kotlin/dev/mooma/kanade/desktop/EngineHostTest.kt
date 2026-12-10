@@ -3,7 +3,10 @@ package dev.mooma.kanade.desktop
 import dev.mooma.kanade.core.AppRule
 import dev.mooma.kanade.core.AppRules
 import dev.mooma.kanade.core.AppStart
+import dev.mooma.kanade.core.CandidateSource
+import dev.mooma.kanade.core.Conversion
 import dev.mooma.kanade.core.InputEngine
+import dev.mooma.kanade.core.Segment
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,6 +14,43 @@ import kotlin.test.assertTrue
 
 class EngineHostTest {
     private fun dll(host: EngineHost = EngineHost(InputEngine())) = FakeDll.inProcess(host).apply { hello() }
+
+    /** 学習した表記を覚えておくだけの辞書 */
+    private class LearningSource : CandidateSource {
+        val learned = mutableListOf<String>()
+        override var learningPaused = false
+        override fun convert(reading: String, n: Int) = listOf(Conversion(listOf(Segment(reading, "{$reading}"))))
+        override fun segmentCandidates(reading: String, n: Int) = listOf("{$reading}", "<$reading>")
+        override fun learn(reading: String, surface: String) {
+            if (!learningPaused) learned += surface
+        }
+    }
+
+    @Test
+    fun noLearningInPrivateAndSecretFields() {
+        val source = LearningSource()
+        val d = dll(EngineHost(InputEngine(candidateSource = source)))
+        d.type("{Ctrl+Space}")
+        // 2 番目の候補を選んで確定する（学習する操作）
+        fun chooseSecond(reading: String) = d.type("$reading{Space}{Space}{Enter}")
+        fun enter(kind: String) {
+            d.focus(false)
+            d.focus()
+            d.field(kind, "browser")
+        }
+        enter("normal")
+        chooseSecond("a")
+        enter("nolearn")
+        chooseSecond("i")
+        // field が届くまでは、前の欄の扱いのまま
+        d.focus()
+        chooseSecond("u")
+        enter("secret")
+        chooseSecond("e")
+        enter("plain")
+        chooseSecond("o")
+        assertEquals(listOf("<あ>", "<お>"), source.learned)
+    }
 
     @Test
     fun protocolEscapes() {

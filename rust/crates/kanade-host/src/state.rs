@@ -196,7 +196,14 @@ impl Core {
         self.run(c)
     }
 
+    /// 秘密の欄・学習しない欄では、変換の学習をせず、再変換のための読みも覚えない（Kotlin の `useField`）
     pub(crate) fn set_log_field(&mut self, field: LogField) {
+        // 種類が分からない間（focus のあと field が届くまで）は、前の欄の扱いのまま
+        if field.kind != FieldKind::Unknown {
+            let learn = !matches!(field.kind, FieldKind::Secret | FieldKind::NoLearn);
+            self.engine.set_remember_readings(learn);
+            self.engine.set_learning_paused(!learn);
+        }
         let now = self.now();
         self.engine.set_log_field(field, now);
         self.after();
