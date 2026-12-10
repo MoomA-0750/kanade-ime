@@ -18,6 +18,9 @@ pub struct ImportResult {
     pub files: usize,
 }
 
+/// `recent-apps.txt` に残すアプリの数
+const RECENT_APPS: usize = 40;
+
 pub struct Store {
     pub dir: PathBuf,
 }
@@ -98,6 +101,22 @@ impl Store {
     }
 
     /// 入力の記録の置き場（日ごとの `YYYY-MM-DD.jsonl`）
+    /// 設定の画面で選べるように、使ったアプリの名前を新しい順に覚える（名前だけ。タイトルは残さない）
+    pub fn recent_apps_file(&self) -> PathBuf {
+        self.dir.join("recent-apps.txt")
+    }
+
+    pub fn add_recent_app(&self, app: &str) -> std::io::Result<()> {
+        let name = app.trim().replace('\n', " ");
+        let text = self.read(&self.recent_apps_file());
+        let now: Vec<&str> = text.lines().filter(|l| !l.trim().is_empty()).collect();
+        if name.is_empty() || now.contains(&name.as_str()) {
+            return Ok(());
+        }
+        let out: String = std::iter::once(name.as_str()).chain(now).take(RECENT_APPS).map(|l| format!("{l}\n")).collect();
+        write_atomic(&self.recent_apps_file(), &out)
+    }
+
     pub fn input_log_dir(&self) -> PathBuf {
         self.dir.join("input-log")
     }

@@ -106,6 +106,7 @@ Rust でも実装する契約。読みはひらがなの文字列で、次のと
 - 答えのステップ: `{"op":"rerank"|"predRank","id":3,"ranked":[…],"out":[…],"req":[…]}`（`client`・`send` は無い。`v` は据え置き）。意味は「作業のスレッドがこの答えを出し終えた」。`EngineHost.deliverReranked`・`deliverPredictions`（作業のスレッドと同じ関数）を直に呼ぶ。世代の確かめ（中断）は通らない。届け先は今の `active` なので、`out` は全つなぎの行を届いた順に集めたもの（`active` が無ければ空）。答えが出した依頼（予測の答えなど）は `req`
 - 場面の `dict` の `predict`（`true` のときだけ書く）: 偽の辞書が予測も出す（engine 層と同じ決まり）。予測の依頼は読みが 2 文字以上のとき出る
 - 場面の `record`（`true` のときだけ書く）: 入力の記録を取る。各ステップに `t`（ms。正の値。1 ステップごとに 10 ずつ進み、`later` で飛ぶ）と `log`（そのステップで出た出来事。`t`・`seq` を除く。engine 層と同じ形）。答えのステップにも書く。Rust は `Host` の時計を `t` に合わせる
+- `host-front.jsonl`（13 場面）: 再変換（SPEC 4-9。`key` の 8 欄目）とアプリごとの打ち始め（SPEC 2-6。`title`・`enter`、`host` の `appRules` は設定の `app_rules` の文字列で、無ければ規則なし）
 - `host-special.jsonl`（31 場面）: EngineHostTest のうち `seeds` に無い流れ（日本語のオン/オフのキー・右 Alt の組み合わせ・`test` 行・ショートカット・幅・大文字・知らない命令・始めのモード・`mode`・`select`・`bye`・`ctx`・`commitall`・`reset`・`hello` の種類 fcitx5/macos・`field` の種類）、答えのステップ（最新・古い id・別のつなぎへ移った後・`bye` の後・文節・覚え済み・ふぞろいな答え・予測）、入力の記録（`inputLog*` 4 つと、答え・入力欄の切り替え・`bye`）
 - `host-afuzz.jsonl`（50 場面×40 操作、種 20261130）: 2 つのつなぎを行き来し、キー・`commitall`・`reset`・`ctx`・`select`・`mode`・`focus`・`bye`・答え（最新が多め・古い・どの依頼でもない id・混ぜた答え）を混ぜる。片割れの代用対が出た場面は捨てて作り直す
 - 流さないもの: `menu`・`admin`（別のスレッドで返事が来て順が決まらない）、音声（`voice` 行は音声なしの動き = 何もしない、だけ）

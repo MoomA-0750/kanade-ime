@@ -36,7 +36,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
    - 再起動の直後に install.ps1 を走らせると、起動し直したエンジンが jvm.dll をつかんで失敗することがある（もう一度で通る）。jar の差し替え中にエンジンが起きると、壊れたまま動き続ける
    - デスクトップ（入力欄の無い所）で打つと、左上に小さい変換の窓が出る
 3. **REQ-141 の残り: Linux の配布物**（aarch64、cramgent で組む）。2026-12-10 は cramgent が offline（最後に見えたのは 3 日前）。本人がほぼ使っていないので起こすよう頼まない。起きていたら: claude-lab の job で `:desktop:installDist -Pkanade.target=linux-aarch64` → `desktop/build/pkg/linux-aarch64/` へ写して `--pull` → `KANADE_ENGINE_DIR=… scripts/linux.sh build cramgent` → `fetch` → `appshelf publish -app kanade -os linux -arch aarch64` → `relay.py done REQ-141`。載せれば、アプリごとの打ち始め・再変換・学習停止がまとめて Linux に入る
-4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節。3b の手順 6（本人の Mac の前での確かめ）は確認一覧
+4. **REQ-269（Rust コアへの移行の続き）**: 下の「REQ-269」の節（フェーズ 3 まで済、次はフェーズ 4）。3b の手順 6（本人の Mac の前での確かめ）は確認一覧
 5. DeX のキー表（`docs/DEX-KEYS.md`。CLAUDE.md の本人の指示。本人の DeX の操作が要る）、日英混在 P0（`docs/MIXED-INPUT.md`）
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
@@ -108,7 +108,10 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
   - 結果: `golden check` engine 398/398（engine-reconv 24 を含む）・host 294/294・log-json 583 行一致・**未対応 0**。`kanade-tool check` で `typo-*.tsv` 5 本 661 読み・`reverse-*.tsv` 234 文が全件一致。`cargo test --workspace --release` 214 件通過、clippy（`-D warnings`）無警告。`golden_match` は未対応 0 を求める形に替えた
   - typo の同じコストの並びは Java の HashMap の箱の順を写した（理由は docs/RUST-PHASE2.md「再変換と打ち間違いの直しを Rust へ」）。**この決定は docs/decisions.md にまだ写していない**: main の作業ツリーで REQ-263 が decisions.md を編集中だったため。REQ-263 の commit の後に同じ文を decisions.md へ足す
   - 移植待ち（docs/REWRITE-PLAN.md 付録）の 1 を消した。残りは 2〜4
-- 次（フェーズ 3。REQ-276 として 12-11 に次のセッションを立てた）: PC の再変換の host（key の 8 欄目の選んでいる文字で始める・Ctrl+Shift+R・始められないときは日本語オンにせずアプリへ渡す。Kotlin の ded573a・ace5071・ce8375d、EngineHostTest の再変換の試験を写す）、アプリごとの打ち始め（`AppRules`。efc4f6f・6d22841、AppRulesTest・EngineHostTest の打ち始めの試験）、REQ-263 の見本（REQ-263 が commit して host-voice を録り直したら全件一致を確かめる。まだなら待つ）。エンジン側の `reconvert`・`can_reconvert` は今回できたので、host から呼ぶだけ
+- **フェーズ 3（済、REQ-276、12-11）**: PC の再変換の host（選んでいる文字で始める・Ctrl+Shift+R・始められないときはアプリへ渡す）とアプリごとの打ち始め（`kanade-engine/src/app_rules.rs`、`title`・`enter`・`field` の行、最近のアプリの保存）を写した。`kanade-server` が逆引きの辞書 `reverse.kdic` を読む。REQ-263 の見本は main の merge で入り、host-voice 86/86 一致
+  - Kotlin 側に足したのは記録の道具だけ（`Golden.kt`・`GoldenHost.kt`）。`testdata/golden/host-front.jsonl` 13 場面を録った。claude-lab で `:core:test :desktop:test` 通過
+  - 結果: `golden check` engine 398/398・host 307/307・log-json 583 行一致・未対応 0。`cargo test --workspace --release` 234 件通過、clippy（`-D warnings`）無警告。決定は docs/decisions.md の 2026-12-11。移植待ち（docs/REWRITE-PLAN.md 付録）は無し
+- 次（フェーズ 4）: 関門B の数（docs/REWRITE-PLAN.md の関門B。M1 の CPU 時間・メモリ・起動を Kotlin と比べる）と change-reviewer（Rust への移植の差分 11/30 以降を、目的と受け入れ条件だけ渡して見てもらう）。そのあとフェーズ 5（配布の切り替えの準備と本人の判断）。利用中の Kotlin の版はまだ替えない
 - 関門B の基準のうち「cramgent で本人が使って困らない」は、本人が今 cramgent をほぼ使っていないので、使う機械（Windows・Mac）に置き換えるかを本人に聞く（フェーズ 5 で確認一覧へ）
 
 ## REQ-277（取りまとめ役: Android 0.4.2 を appshelf へ。2026-12-11 02 時台）
