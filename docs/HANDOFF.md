@@ -1,4 +1,4 @@
-# 引き継ぎ（今の状態、2026-12-10 午後）
+# 引き継ぎ（今の状態、2026-12-11 朝）
 
 前の経過の日誌（各セッションの詳しい結果・仮決定）は git の `25946be` の `docs/HANDOFF.md` にある。
 
@@ -14,7 +14,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
   - 既定の設定なら 0.4.0 でも効いていた。効かないのは配列ごとの言語を絞っているときで、使える配列へ移るように直した。パスワード欄で画面キーボードがかな漢字の入力中になるのも直した（理由は decisions の 12-10）
   - claude-lab の Android 16 のエミュレーターで、指で打つ経路を確認: テンキー・グライド・フルキー、日本語と英字の規則、ホームや別のアプリから戻る、同じアプリの手動の切り替えを保つ、配列を絞った設定、設定の画面（日英）。試験 303 件すべて通過
   - 本人の端末の設定は見ていない。本人が見た「効かない」が上の原因かは未確認。直っていなければ、配列の設定と、どのアプリでどうなったかを聞く
-- **appshelf に載せた**（12-09）: Android 0.4.0 build 10（efc4f6f。今の最新は上の 0.4.1）、Windows 202612091123・macOS 2026.12.09.1124（公証済み。どちらも 6d22841）。Linux は 2026.12.06.2347 のまま（この機能も再変換も無い）。GitHub の Release と Homebrew の tap には出さない（本人、12-08）
+- **appshelf に載せた**（12-09）: Android 0.4.0 build 10（efc4f6f。今の最新は下の REQ-153 の 0.4.2）、Windows 202612091123・macOS 2026.12.09.1124（公証済み。どちらも 6d22841）。Linux は 2026.12.06.2347 のまま（この機能も再変換も無い）。GitHub の Release と Homebrew の tap には出さない（本人、12-08）
   - 戻すとき: `appshelf remove -app kanade -os android -id 20261209-121830-10-aarch64`・`-os windows -id 20261209-115515-x86_64`・`-os macos -id 20261209-115517-aarch64`
 - **アプリごとの打ち始め**（SPEC 2-6、理由は decisions の 12-09）。確かめたこと:
   - Android 16 のエミュレーター: 日本語の規則・英字の規則・戻ったとき・同じアプリの中の手動の切り替えを保つ。設定の画面（日英）
@@ -41,12 +41,12 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 6. 前からある小さい点: 英字入力で物理キーを一度に流し込むと連絡先の欄で文字順が崩れることがある／画面キーボードの ?123 キーのアイコンの重なり／グループ名の欄が空だとカーソルが出ない／arm64 版を x86_64 でないエミュレーターの設定で動かすと zenz が落ちる
 
 ## 次のセッションが最初にやること
-1. `git status` と下の REQ-153 の節を見る（別のセッションが `app/`・`SPEC.md`・`docs/decisions.md`・`scripts/m3e-shots.sh` を作業中のことがある。動いていれば触らない）
+1. `git status` と下の REQ ごとの節を見る（別のセッションが同じ作業ツリーや worktree で動いていることがある。動いていれば触らない）
 2. `tailscale status` で cramgent が起きていれば、REQ-141 の Linux の版（「残っていること」の 3）
-3. 本人が試した結果（アプリごとの打ち始め。Android は 0.4.1）があれば聞く
+3. 本人が試した結果（アプリごとの打ち始め・画面の直し。Android は 0.4.2）があれば聞く
 
 ## 本人の判断待ち（確認一覧）
-決めてもらうことは無い。試してもらうこと: アプリごとの打ち始め（2026-12-09 の項目と、画面キーボードの 12-10 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.1 でまとめて試せる。
+決めてもらうことは無い。試してもらうこと: アプリごとの打ち始め（2026-12-09 の項目と、画面キーボードの 12-10 の項目）。前からの Fold 7 の項目（グループ名の欄・再変換）は 0.4.2 でまとめて試せる。
 未 push の commit がある（Windows の直し dcf8eaf 以降すべて。push は本人の確認のあと。アプリごとの打ち始めは change-reviewer を 12-09 に通して指摘を直した。TSF の DLL は全アプリに読み込まれる）。
 
 ## 触ってはいけないもの・注意
@@ -57,7 +57,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 - Mac の `~/kanade-build/dist` はほかのセッションと共有。組む前に他に組んでいないか確かめる
 - 自分のプロセスは PID で止める
 - `passwordless-sudo on` は使わない。壊れたモデルの再現実験は `ulimit -v` を付ける
-- 未 commit のまま: `.claude/`（手元の設定。commit しない）と、REQ-153 の `app/`・`.m3e-ignore`（下の節。PC の版を組むときは混ざらない写しから。claude-lab は作業ツリーを丸ごと送る）。`.cache/`・`dist/`・`.trash/` は git の外。裏で動かしている作業は無い
+- 未 commit のまま: `.claude/`（手元の設定。commit しない）。claude-lab は作業ツリーを丸ごと送る。`.cache/`・`dist/`・`.trash/` は git の外。裏で動かしている作業は無い
 
 ## 試し方
 - Kotlin と Android: claude-lab の job。辞書の要る試験は VM で `:app:assembleDebug` → `scripts/rust-dict-prepare.sh /tmp/kd` → `KANADE_DICT_DIR=/tmp/kd ./gradlew :core:test :desktop:test :app:testDebugUnitTest`（`claude-lab job build <最上位> --mem 8G … -- '…'`。VM の枠が無ければ `--on tofu --wait 3600`。`.cache/ui/lab-retry-long.sh` は終わるまで出力を抱え込み、上限で打ち切られると記録が残らないので使わない）。作業ツリーに他の人の書きかけがあるときは、`rsync` で写し（`build/`・`.cache/`・`dist/`・`.claude/` を除く）を作り、そこの該当箇所を `git checkout HEAD --` で戻してから送る
@@ -75,20 +75,12 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 ## 資料
 SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめたこと）、docs/PLAN.md・STATUS.md、docs/WINDOWS-PROTOCOL.md、docs/REWRITE-PLAN.md・RUST-PHASE{1,2,3A,3B}*.md、docs/GOLDEN.md、docs/FCITX5-TEST.md、docs/ui-wording/、Vault の `Human/Projects/Kanade.md`
 
-## REQ-153（Android の M3E 監査。2026-12-10、使用量の上限で中断・2回目）
-- 済み: 監査 `docs/m3e-audit.md`、直し（commit 済み）。to-fu で組み立て・単体試験・lint が通り、設定と画面キーボードを撮って screen-auditor の指摘も直した。SPEC 7-20・9-6、decisions
-  - 最後の小さい直し（音声の札の色・画面の切り替えの fadeOut・一時ログの除去）は組み立てていない
-- **直っていない**: パネル（絵文字・クリップボード）で戻ると、キーボードごと閉じる（V17）。`updateBackCallback`（OnBackInvokedCallback、PRIORITY_OVERLAY）を入れたが Android 16 のエミュレーターで効かない。次は一時ログ（登録の有無・呼ばれるか・onKeyDown に届くか）を取る
-- 12-11 夜: Android 10 に無い画面の大きさの API（`CursorAnchor`・`OverlayBar` も `screenBounds()` に）と使い方の「左の一番上」を直し、`docs/m3e-audit.md` の「直したもの」を書いた。**この直しも未組み立て**。VM の空きが無く（lpve は他の job で埋まり、to-fu は VR 中）、戻るの調べは始められていない
-  - 戻るの調べ方の当て: 登録先を `window.window?.onBackInvokedDispatcher` から AOSP の InputMethodService と同じ `window.onBackInvokedDispatcher`（Dialog の方）に替えてみる。ログは `updateBackCallback`・受け口・`onKeyDown` に入れ、絵文字（☺ を上へ払う: `input swipe 196 2198 196 2050 150`）→ `input keyevent BACK` と左端からの払いの両方で見る
-- 12-11 未明（REQ-240 のセッション）: V17 の直しを入れた（マニフェストの `enableOnBackInvokedCallback="true"` と、入力の接続が替わったときの登録し直し。**まだ確かめていない**。一時ログ `KanadeBack` が `KanadeInputMethodService.kt` に残っているので、確かめたら消す）。確認は `scripts/m3e-job.sh`（組み立て・試験・lint・直す前の組み立て・`scripts/m3e-back.sh`・撮影・gfxinfo を 1 回の job で）。記録は `.cache/ui/req153-job.log`、撮ったものは `build/m3eshots/`
-- 残り（REQ-153・REQ-240）:
-  1. V17 の確認、組み立て・試験
-  2. 直す前（950a3ad の clone。サブモジュールを `submodule update --init` する）との gfxinfo の比較。直す前の job はエミュレーターが起動せず撮れていない。直した版（to-fu の swiftshader、参考値）: 設定 Janky 64%・打鍵とグライド 48〜63%・パネル 37%
-  3. `docs/m3e-audit.md` の「撮影と計測」「直したもの」を埋める
-  4. 版を上げて appshelf、`relay.py done REQ-153`
-- 撮影: `claude-lab job build . --on tofu --wait 7200 --mem 7G --emulator --pull build/m3eshots -- '<:app:prepareKanadeAssets --rerun → :app:assembleDebug -Pkanade.abis=x86_64 → bash scripts/m3e-shots.sh [settings|keyboard|transitions]>'`（「エミュレーターが見えない」はもう一度）
-- appshelf への配布は夜間モードの間は積むだけ（朝の確認一覧）。昼に引き継いだら、試験が通れば確認なしで載せて戻し方を記録する
+## REQ-153・REQ-240（Android の M3E の直し。2026-12-11 朝）
+- **配布済み**: Android 0.4.2 build 12（7a455a0）。戻すとき: `appshelf remove -app kanade -os android -id 20261211-050403-12-aarch64`。試験 308 件・lint 通過。REQ-263 の直しも入っている
+- V17（パネルで戻るとキーボードごと閉じる）は直した。SPEC 7-21、理由は decisions の 12-11、確認は `scripts/m3e-back.sh`（起きているエミュレーターで BACK-OK）
+- 監査と直した番号は `docs/m3e-audit.md`。直していない小さい点もそこの「撮影と計測」
+- 残り: 直す前との描画の比較（`claude-lab job build . --mem 7G --wait 7200 --pull build/m3eshots -- 'bash scripts/m3e-job.sh gfx'`）と、設定の一覧が下までスクロールできるかの確認（撮影の `s00`・`s01` が同じで、下の 2 区分が撮れなかった。直す前の版でも同じ）
+- VM の注意: エミュレーターを起こしたまま gradle を回すと固まる。配布版（arm64 の C++）を組むときは `--max-workers=2`。`claude-lab sync push` は VM の `.cache` を消すので、組み直す前に `:app:prepareKanadeAssets --rerun`
 
 ## REQ-263（音声入力で未確定の文字が消える。2026-12-11 済み）
 - 本人は Windows の visor 経由で使っていた。原因と直しは `docs/decisions.md` の 12-11、仕様は SPEC 8-19。commit b7e0ae1（Kotlin・Rust・共通の見本の録り直し）
