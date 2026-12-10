@@ -121,7 +121,7 @@ impl WavInput {
 
 /// 16kHz・モノラル・16bit の wav の音（44 バイトの見出しの後。Kotlin の読み方と同じ）
 pub fn read_wav_samples(bytes: &[u8]) -> Vec<f32> {
-    bytes.get(44..).unwrap_or(&[]).chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect()
+    bytes.get(44..).unwrap_or(&[]).as_chunks::<2>().0.iter().map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect()
 }
 
 struct WavSource {
@@ -324,7 +324,10 @@ impl Shared {
             return;
         }
         if let Some(s) = self.sink.upgrade() {
-            s.voice_event(ev);
+            // host の中の panic で、送り・認識の作業のスレッドを死なせない（Kotlin の Executor は次の仕事を続ける）
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| s.voice_event(ev))).is_err() {
+                eprintln!("[kanade] 音声の出来事の処理が panic した（この出来事は捨てた）");
+            }
         }
     }
 
@@ -796,16 +799,19 @@ fn send_loop(sh: &Shared, rx: Receiver<SendCmd>, rec_tx: Sender<RecCmd>, job_tx:
                     .unwrap_or_else(|e| e.into_inner());
                 let mut chunks = Vec::new();
                 while b.ring.len() >= CHUNK {
-                    let c: Vec<f32> = b.ring.drain(..CHUNK).collect();
-                    if b.samples.len() < MAX_SAMPLES {
-                        b.samples.extend_from_slice(&c);
-                    }
-                    chunks.push(c);
+                    chunks.push(b.ring.drain(..CHUNK).collect::<Vec<f32>>());
                 }
                 (chunks, b.ended)
             };
             let sent = chunks.len() * CHUNK;
             for chunk in chunks {
+                // 1 塊足すごとに届ける: まとめて足すと、届けた先の trim が後の塊の分だけずれて頭が欠ける
+                {
+                    let mut b = lock(&rec.buf);
+                    if b.samples.len() < MAX_SAMPLES {
+                        b.samples.extend_from_slice(&chunk);
+                    }
+                }
                 if finish.is_some() {
                     continue;
                 }

@@ -59,7 +59,7 @@ fn hex(s: &str) -> Result<Option<Vec<u8>>, String> {
     if s == "!" {
         return Ok(None);
     }
-    if s.len() % 2 != 0 {
+    if !s.len().is_multiple_of(2) {
         return Err(format!("16進の長さが奇数: {s}"));
     }
     (0..s.len())

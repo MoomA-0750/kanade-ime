@@ -91,7 +91,7 @@ impl KanaKanjiConverter {
             for a in alternatives(reading[i]) {
                 let one = with(reading, i, a);
                 if let Some(s) = try_variant(&one, 1) {
-                    if best_one.as_ref().map_or(true, |b| s < b.1) {
+                    if best_one.as_ref().is_none_or(|b| s < b.1) {
                         best_one = Some((one.clone(), s));
                     }
                 }

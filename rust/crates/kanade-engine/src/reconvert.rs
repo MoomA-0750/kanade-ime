@@ -142,7 +142,7 @@ impl Engine {
         let mut best: Vec<Option<Split>> = vec![None; n + 1];
         best[0] = Some(Vec::new());
         let offer = |best: &mut Vec<Option<Split>>, end: usize, list: Split| {
-            if best[end].as_ref().map_or(true, |cur| cur.len() > list.len()) {
+            if best[end].as_ref().is_none_or(|cur| cur.len() > list.len()) {
                 best[end] = Some(list);
             }
         };

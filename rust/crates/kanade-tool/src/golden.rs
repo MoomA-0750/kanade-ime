@@ -75,7 +75,7 @@ impl Allowed {
         let v: Value = serde_json::from_str(&text).map_err(|e| format!("allowed.json: {e}"))?;
         let list = v.as_array().ok_or("allowed.json は配列")?.clone();
         for a in &list {
-            if a["why"].as_str().map_or(true, str::is_empty) {
+            if a["why"].as_str().is_none_or(str::is_empty) {
                 return Err(format!("allowed.json に理由（why）の無い要素: {a}"));
             }
         }

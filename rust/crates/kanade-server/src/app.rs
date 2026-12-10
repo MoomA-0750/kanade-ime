@@ -142,7 +142,7 @@ impl DesktopApp {
                         app.apply(false);
                     }
                     tick += 1;
-                    if tick % 15 == 0 {
+                    if tick.is_multiple_of(15) {
                         app.save();
                     }
                 }));
@@ -275,6 +275,7 @@ impl DesktopApp {
         if let Some(l) = learning {
             if let Err(e) = write_atomic(&self.store.learning_file(), &l) {
                 (self.log)(&format!("学習を保存できない: {e}"));
+                self.source.mark_learning_changed();
             }
         }
         let japanese = self.host.is_japanese();
@@ -293,12 +294,13 @@ impl DesktopApp {
         }
     }
 
-    /// 終わるとき: 保存して、入力の記録の書き手を閉じ、作業のスレッドを止める
-    pub fn shutdown(&self) {
+    /// 終わるとき: 保存して、入力の記録の書き手を閉じ、作業のスレッドを止める。
+    /// 作業のスレッドが時間内に終わらなければ false（FFI の中のまま普通に終えると落ちうる）
+    pub fn shutdown(&self) -> bool {
         self.save();
         *lock(&self.log_writer) = None;
         self.host.disable_input_log();
-        self.host.close();
+        self.host.close()
     }
 
     /// タスクバーの入力の表示の右クリックのメニュー（DLL から届く）。設定の画面を、選んだものの画面で開く
@@ -316,7 +318,7 @@ impl DesktopApp {
             _ => return,
         };
         if let Some(exe) = self.settings_exe.as_ref().filter(|e| e.exists()) {
-            if let Err(e) = std::process::Command::new(exe).arg(page).spawn() {
+            if let Err(e) = std::process::Command::new(exe).arg(page).spawn().map(reap) {
                 (self.log)(&format!("設定の画面を開けない: {} {e}", exe.display()));
             }
         } else {
@@ -369,8 +371,15 @@ impl DesktopApp {
         } else {
             std::process::Command::new("xdg-open").arg(file).spawn()
         };
-        if let Err(e) = r {
+        if let Err(e) = r.map(reap) {
             (self.log)(&format!("開けない: {} {e}", file.display()));
         }
     }
+}
+
+/// 起こした画面の終わりを待つ（待たないと Linux・macOS ではゾンビが残る）
+fn reap(mut child: std::process::Child) {
+    let _ = std::thread::Builder::new().name("reap".into()).spawn(move || {
+        let _ = child.wait();
+    });
 }

@@ -10,6 +10,9 @@
 //! ```
 //! `type`（キー列を同じプロセスで流す）は未実装（Kotlin の `KeyScript` の写しが要る）。設定・学習・入力の記録は `app`（DesktopApp の役）
 
+// Windows: 常駐のエンジンはタスクから起こすので、コンソールの窓を出さない（Kotlin の javaw）。CLI は main の頭で呼んだ側の画面につなぐ
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use kanade_dict::EmojiShortcodes;
 use kanade_engine::{CandidateSource, DateCandidates, DictSource, Engine, EngineSettings};
 use kanade_host::jobs::{default_threads, ModelBox, WorkerConfig};
@@ -27,6 +30,18 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+/// 呼んだ側のコンソールがあればつなぐ（出力先を指定して起こされたときは、そのまま）
+#[cfg(windows)]
+fn attach_console() {
+    use windows_sys::Win32::System::Console::{AttachConsole, GetStdHandle, ATTACH_PARENT_PROCESS, STD_OUTPUT_HANDLE};
+    // SAFETY: 引数の要らない Win32 の呼び出し。失敗しても何も起きない
+    unsafe {
+        if GetStdHandle(STD_OUTPUT_HANDLE).is_null() {
+            AttachConsole(ATTACH_PARENT_PROCESS);
+        }
+    }
+}
 
 fn usage() -> ExitCode {
     println!(
@@ -84,6 +99,8 @@ fn take_option(args: &mut Vec<String>, name: &str) -> Option<String> {
 }
 
 fn main() -> ExitCode {
+    #[cfg(windows)]
+    attach_console();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let data = take_option(&mut args, "--data").map_or_else(default_data_dir, PathBuf::from);
     let socket = take_option(&mut args, "--socket").map_or_else(default_path, PathBuf::from);
@@ -106,7 +123,7 @@ fn main() -> ExitCode {
         },
         Some(_) => usage(),
         None => {
-            usage();
+            let _ = usage();
             ExitCode::SUCCESS
         }
     }
@@ -195,19 +212,30 @@ fn serve(data: PathBuf, socket: PathBuf, store_dir: PathBuf) -> ExitCode {
     log("終わる");
     // 締め切りは host の作業のスレッドと音声を合わせて 1 秒（V9）。音声は Host::close の後に閉じる
     let deadline = Instant::now() + Duration::from_secs(1);
-    app.shutdown();
-    if let Some(v) = voice {
-        if !v.close(deadline) {
-            // 認識の途中（FFI の中）のスレッドを残したまま普通に終えると落ちうるので、記録を書いた後すぐ終える
-            log("音声のスレッドを待たずに終える");
-            #[cfg(unix)]
-            // SAFETY: 後始末をせずにプロセスを終えるだけ（記録は書き終えている）
-            unsafe {
-                libc::_exit(0)
-            };
-        }
+    let zenz_done = app.shutdown();
+    let voice_done = voice.is_none_or(|v| v.close(deadline));
+    if !zenz_done || !voice_done {
+        // 推論・認識の途中（FFI の中）のスレッドを残したまま普通に終えると落ちうるので、記録を書いた後すぐ終える
+        log("作業のスレッドを待たずに終える");
+        exit_now();
     }
     ExitCode::SUCCESS
+}
+
+/// 後始末（static のデストラクタ）をせずにプロセスを終える
+fn exit_now() -> ! {
+    #[cfg(unix)]
+    // SAFETY: 後始末をせずにプロセスを終えるだけ（記録は書き終えている）
+    unsafe {
+        libc::_exit(0)
+    };
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::System::Threading::{GetCurrentProcess, TerminateProcess};
+        // SAFETY: 自分のプロセスを終えるだけ
+        unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+        std::process::abort()
+    }
 }
 
 /// 作業のスレッドを起こせたか
@@ -302,7 +330,7 @@ fn zenz(data: PathBuf, readings: &[String]) -> ExitCode {
 /// 16kHz・モノラル・16bit の wav の音（44 バイトの見出しの後。Kotlin の `transcribeWav` と同じ読み方）
 fn read_wav(path: &str) -> Result<Vec<f32>, String> {
     let b = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    Ok(b.get(44..).unwrap_or(&[]).chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect())
+    Ok(b.get(44..).unwrap_or(&[]).as_chunks::<2>().0.iter().map(|c| i16::from_le_bytes([c[0], c[1]]) as f32 / 32768.0).collect())
 }
 
 /// 音声認識の確かめ（Kotlin の `voiceCheck`）。`--listen`・`--mic` は DesktopVoice（手順 4 の後半）

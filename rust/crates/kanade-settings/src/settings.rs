@@ -66,6 +66,18 @@ pub fn override_default_voice_final(id: Option<&'static str>) {
     *DEFAULT_VOICE_FINAL_OVERRIDE.write().unwrap_or_else(|e| e.into_inner()) = id;
 }
 
+/// 一致試験用: 既定のキーの流儀を差し替える（見本は Linux で録ったので、macOS でも PC で比べる）。本番では呼ばない
+static DEFAULT_KEY_STYLE_OVERRIDE: std::sync::RwLock<Option<KeyStyle>> = std::sync::RwLock::new(None);
+
+#[doc(hidden)]
+pub fn override_default_key_style(style: Option<KeyStyle>) {
+    *DEFAULT_KEY_STYLE_OVERRIDE.write().unwrap_or_else(|e| e.into_inner()) = style;
+}
+
+fn default_key_style() -> KeyStyle {
+    DEFAULT_KEY_STYLE_OVERRIDE.read().unwrap_or_else(|e| e.into_inner()).unwrap_or_else(KeyStyle::default_for_os)
+}
+
 /// 既定: Windows は whisper-small、ほかは parakeet（`VoiceFinal.DEFAULT`。SPEC 8-8・10-3）
 pub fn default_voice_final() -> &'static str {
     if let Some(id) = *DEFAULT_VOICE_FINAL_OVERRIDE.read().unwrap_or_else(|e| e.into_inner()) {
@@ -155,7 +167,7 @@ impl Default for DesktopSettings {
             mac_switch_keys: "KANADE".into(),
             remote_apps: String::new(),
             toggles: WinToggle::ALL.to_vec(),
-            key_style: KeyStyle::default_for_os(),
+            key_style: default_key_style(),
             spoken_punctuation: true,
             voice_sounds: true,
             voice_commands: true,
