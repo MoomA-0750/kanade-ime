@@ -112,4 +112,4 @@ SPEC.md（仕様の正本）、docs/decisions.md（理由・試してやめた�
 - 関門B の基準のうち「cramgent で本人が使って困らない」は、本人が今 cramgent をほぼ使っていないので、使う機械（Windows・Mac）に置き換えるかを本人に聞く（フェーズ 5 で確認一覧へ）
 
 ## REQ-277（取りまとめ役: Android 0.4.2 を appshelf へ。2026-12-11 02 時台）
-- 02:00 の時点で appshelf の最新は 0.4.1。0.4.2（versionCode 12）は REQ-153 の担当の受け持ちなので、どちらが組むかを問い合わせ中。REQ-263 の Android の直しは HEAD（b7e0ae1）にある。載ったら `relay.py done REQ-277`
+- 済み: REQ-153 の担当が Android 0.4.2 build 12 を 05:04 に載せた（commit 7a455a0、REQ-263 の直しを含む）。戻すとき: `appshelf remove -app kanade -os android -id 20261211-050403-12-aarch64`
