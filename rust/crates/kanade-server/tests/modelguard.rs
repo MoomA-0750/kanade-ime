@@ -132,7 +132,10 @@ fn broken_chosen_model_falls_back_then_none() {
     };
     let mut models = Models::new(places, Arc::new(move |s: &str| l.lock().unwrap().push(s.to_string())));
     assert!(models.get(false, WHISPER_KOTOBA).is_none());
+    // 開けなかったものは、ファイルが入れ替わるまで試し直さない（認識のたびに読み直さない）
+    assert!(models.get(false, WHISPER_KOTOBA).is_none());
     let log = log.lock().unwrap();
+    assert_eq!(log.iter().filter(|l| l.contains("を読めない")).count(), 2, "{log:?}");
     for id in [WHISPER_KOTOBA.id, fallback.id] {
         assert!(log.iter().any(|l| l.starts_with(&format!("{id} を読めない: 形が壊れている"))), "{id}: {log:?}");
     }
