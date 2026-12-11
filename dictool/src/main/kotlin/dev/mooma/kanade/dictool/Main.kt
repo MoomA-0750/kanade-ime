@@ -1,6 +1,7 @@
 package dev.mooma.kanade.dictool
 
 import dev.mooma.kanade.core.CharWidth
+import dev.mooma.kanade.core.ImeCommand
 import dev.mooma.kanade.core.dict.WordEntry
 
 import dev.mooma.kanade.core.convert.KanaKanjiConverter
@@ -63,6 +64,11 @@ const val GLIDE_JAPANESE_READINGS = 60000
 const val ZENZ_URL = "https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf/resolve/4f5423f0fad41a73b1242eb96fe5c12ae4fdca83/ggml-model-Q5_K_M.gguf"
 const val ZENZ_FILE = "zenz-v3.2-xsmall-Q5_K_M.gguf"
 const val ZENZ_SHA256 = "00c64b3d318045a708d0cad5434faccab10f5481a49e6362864551fd0995fa58"
+
+/** Android 版の zenz（同じ v3.2 の大きい方）。PC 版と試験は上の xsmall のまま */
+const val ZENZ_SMALL_URL = "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/c67e03e07d215c869f591b274c1631170d3e11fe/ggml-model-Q5_K_M.gguf"
+const val ZENZ_SMALL_FILE = "zenz-v3.2-small-Q5_K_M.gguf"
+const val ZENZ_SMALL_SHA256 = "29c223d4c23327b80fd13ebb5ab2555057a46317997d5da391584ffbef0db673"
 val MOZC_FILES = (0..9).map { "dictionary0$it.txt" } + listOf("connection_single_column.txt", "id.def", "evaluation.tsv", "README.txt")
 
 fun main(args: Array<String>) {
@@ -94,6 +100,7 @@ fun main(args: Array<String>) {
         "tune-glide" -> tuneGlide(File(args[1]), args.getOrNull(2)?.toFloat() ?: 0.25f)
         "eval-tap" -> evaluateTap(File(args[1]), args.getOrNull(2)?.toFloat() ?: 0.3f)
         "eval-glide-zenz" -> evaluateGlideZenz(File(args[1]), File(args[2]), File(args[3]), File(args[4]), args.getOrNull(5)?.toFloat() ?: 0.25f)
+        "eval-live" -> evaluateLive(File(args[1]), File(args[2]), File(args[3]), args.drop(4).map(::File))
         "eval-zenzai" -> evaluateZenzai(File(args[1]), File(args[2]), File(args[3]), File(args[4]))
         // Rust 書き直しのフェーズ 2 の段②（LmRecord.kt、docs/RUST-PHASE2.md）
         "lm-record" -> lmRecord(File(args[1]), File(args[2]), File(args[3]), File(args[4]), args.drop(5).map(::File))
@@ -120,6 +127,7 @@ fun main(args: Array<String>) {
                   zenz <outDir> <gguf> <libkanade_zenz.so> <かな...>        zenz の並べ替えと生成を試す
                   eval-zenz <outDir> <tsv> <gguf> <libkanade_zenz.so> [topK] zenz ありで評価する
                   eval-context <outDir> <tsv> <gguf> <libkanade_zenz.so>   左の文脈ありとなしで並べ替えを比べる
+                  eval-live <outDir> <gguf> <libkanade_zenz.so> <tsv>…      打っているときと同じ依頼（確かめて直す）で、辞書の守りのあり・なしを比べる
                   whisper <ggml> <libkanade_whisper.so> <wav...>           音声認識を試す（16kHz・モノラル・16bit の wav）
                 """.trimIndent()
             )
@@ -152,14 +160,14 @@ fun fetch(cacheDir: File) {
     println(dir.path)
 }
 
-fun fetchModel(cacheDir: File): File {
+fun fetchModel(cacheDir: File, url: String = ZENZ_URL, name: String = ZENZ_FILE, hash: String = ZENZ_SHA256): File {
     val dir = File(cacheDir, "models").apply { mkdirs() }
-    val f = File(dir, ZENZ_FILE)
-    if (!f.exists() || sha256(f) != ZENZ_SHA256) {
-        println("取得: $ZENZ_URL")
-        val tmp = File(dir, "$ZENZ_FILE.part")
-        URI(ZENZ_URL).toURL().openStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
-        check(sha256(tmp) == ZENZ_SHA256) { "zenz のハッシュが合わない" }
+    val f = File(dir, name)
+    if (!f.exists() || sha256(f) != hash) {
+        println("取得: $url")
+        val tmp = File(dir, "$name.part")
+        URI(url).toURL().openStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        check(sha256(tmp) == hash) { "zenz のハッシュが合わない" }
         tmp.renameTo(f)
     }
     return f
@@ -355,6 +363,7 @@ fun assets(cacheDir: File, outDir: File) {
         File(built, name).copyTo(File(outDir, name), overwrite = true)
     }
     model.copyTo(File(outDir, "zenz.gguf"), overwrite = true)
+    fetchModel(cacheDir, ZENZ_SMALL_URL, ZENZ_SMALL_FILE, ZENZ_SMALL_SHA256).copyTo(File(outDir, "zenz-small.gguf"), overwrite = true)
     fetchSherpa(cacheDir)
     // 画面キーボードの絵文字パネル（グループごとの並び）
     // 検索に使う日本語の言葉は Mozc の emoji_data.tsv（読み・名前・説明）から
@@ -587,6 +596,40 @@ fun evaluateZenz(outDir: File, tsv: File, model: File, lib: File, topK: Int, bet
  */
 /** eval-zenzai の方式の記録での名前（LmRecord.kt。Rust の kanade-tool の方式の名前と同じ） */
 val ZENZAI_MODE_CODES = listOf("rerank10", "correct1", "correct3", "correct5", "rerank+correct1", "correct3+rerank", "correct1+rerank")
+
+/**
+ * ライブ変換の依頼と同じ道（Reranker.rerank の「確かめて直す」）で、辞書の守り（Reranker.guard）のなし・ありの正解数を出す。
+ * [tsv] の行は「読み<TAB>正解」か「左の文脈<TAB>読み<TAB>正解[<TAB>右の文脈]」（正解は | で複数）
+ */
+fun evaluateLive(outDir: File, model: File, lib: File, tsvs: List<File>) {
+    val converter = loadConverter(outDir)
+    openZenz(model, lib).use { zenz ->
+        val reranker = Reranker(zenz)
+        println("モデル ${model.name}。評価セット: 件数、辞書だけ、確かめて直す（守りなし）、守りあり")
+        for (tsv in tsvs) {
+            val rows = tsv.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split('\t') }
+            val pass = IntArray(3)
+            for (f in rows) {
+                val context = f.size > 2
+                val left = if (context) f[0] else ""
+                val reading = f[if (context) 1 else 0]
+                val answers = f[if (context) 2 else 1].split('|')
+                val right = f.getOrElse(3) { "" }
+                val dict = converter.convert(reading, 10).map { it.text }
+                val request = ImeCommand.RequestRerank(0, left, reading, dict, right, true)
+                val constrained = { prefix: String -> converter.convertWithPrefix(reading, prefix)?.text }
+                val cost = { r: String, t: String -> converter.convertWithPrefix(r, t)?.takeIf { it.text == t }?.cost }
+                val tops = listOf(
+                    dict.first(),
+                    reranker.rerank(request, Reranker.CORRECT_LIMIT, constrained)!!.first(),
+                    reranker.rerank(request, Reranker.CORRECT_LIMIT, constrained, cost)!!.first(),
+                )
+                tops.forEachIndexed { i, top -> if (top in answers) pass[i]++ }
+            }
+            println("${tsv.name}\t${rows.size}\t${pass.joinToString("\t")}")
+        }
+    }
+}
 
 fun evaluateZenzai(outDir: File, tsv: File, model: File, lib: File, rec: LmRecorder? = null) {
     val converter = loadConverter(outDir)

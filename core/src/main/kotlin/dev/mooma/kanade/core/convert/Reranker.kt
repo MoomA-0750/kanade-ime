@@ -49,19 +49,72 @@ class Reranker(
     companion object {
         /** Zenzai の方式で、1回の変換で確かめる回数の上限（評価セットで 3 と 5 は同じ正解率だった） */
         const val CORRECT_LIMIT = 3
+
+        /** [guard] で、直した文の辞書のコストが 1000 大きいごとに要る、モデルの対数確率の差 */
+        const val DICTIONARY_WEIGHT = 0.5f
+
+        /** [guard] が節に分ける所（句読点の直後） */
+        private val CLAUSE_END = Regex("(?<=[、。，．！？!?,.])")
     }
 
     /**
      * IME からの依頼をこなす。[correctLimit] が 0 より大きく、文全体の依頼で [constrained] があれば、Zenzai の方式で
-     * 辞書の1位を直し、それを先頭にして辞書の順のまま返す（並べ替えはしない）。そうでなければ上位を並べ替える。中断なら null
+     * 辞書の1位を直し、それを先頭にして辞書の順のまま返す（並べ替えはしない）。そうでなければ上位を並べ替える。中断なら null。
+     * [cost]（読みと表記から辞書のコスト。分からなければ null）があれば、直した文は [guard] を通ったところだけ使う
      */
-    fun rerank(request: ImeCommand.RequestRerank, correctLimit: Int, constrained: ((String) -> String?)?): List<String>? {
+    fun rerank(
+        request: ImeCommand.RequestRerank,
+        correctLimit: Int,
+        constrained: ((String) -> String?)?,
+        cost: ((String, String) -> Int?)? = null,
+    ): List<String>? {
         val first = request.candidates.firstOrNull()
         if (correctLimit > 0 && request.sentence && constrained != null && first != null) {
-            val top = correct(request.leftContext, request.reading, first, correctLimit, request.rightContext, constrained) ?: return null
+            var top = correct(request.leftContext, request.reading, first, correctLimit, request.rightContext, constrained) ?: return null
+            if (cost != null) top = guard(request.leftContext, request.reading, first, top, request.rightContext, cost) ?: return null
             return (listOf(top) + request.candidates).distinct()
         }
         return rerank(request.leftContext, request.reading, request.candidates, rightContext = request.rightContext)?.candidates
+    }
+
+    /**
+     * 直した文 [corrected] が辞書の1位 [first] を覆してよいかを、句読点で区切った節ごとに見る。直した節の辞書のコストが
+     * 大きいほど、モデルが元の節よりはっきり高く見積もっていることを求め、足りなければ元の節に戻す
+     * （モデルは僅差でも一番の字を選ぶので、辞書がはっきり選んでいる語まで書き換えていた。「広い画面」→「拾い画面」）。
+     * 節の数が合わなければ文全体で見る。中断なら null
+     */
+    fun guard(
+        leftContext: String,
+        reading: String,
+        first: String,
+        corrected: String,
+        rightContext: String = "",
+        cost: (String, String) -> Int?,
+    ): String? {
+        if (first == corrected) return corrected
+        var readings = reading.split(CLAUSE_END).filter { it.isNotEmpty() }
+        var firsts = first.split(CLAUSE_END).filter { it.isNotEmpty() }
+        var nexts = corrected.split(CLAUSE_END).filter { it.isNotEmpty() }
+        if (readings.size != firsts.size || readings.size != nexts.size) {
+            readings = listOf(reading)
+            firsts = listOf(first)
+            nexts = listOf(corrected)
+        }
+        val out = StringBuilder()
+        for (i in readings.indices) {
+            var pick = nexts[i]
+            if (pick != firsts[i]) {
+                val base = cost(readings[i], firsts[i])
+                val next = cost(readings[i], pick)
+                if (base != null && next != null && next > base) {
+                    val right = if (i == readings.lastIndex) rightContext else ""
+                    val scores = model.score(leftContext + out, readings[i], listOf(firsts[i], pick), right) ?: return null
+                    if (scores[1] - scores[0] <= DICTIONARY_WEIGHT * (next - base) / 1000f) pick = firsts[i]
+                }
+            }
+            out.append(pick)
+        }
+        return out.toString()
     }
 
     /**

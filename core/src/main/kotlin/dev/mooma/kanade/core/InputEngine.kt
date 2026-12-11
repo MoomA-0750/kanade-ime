@@ -186,6 +186,9 @@ interface CandidateSource {
     /** 表記が [prefix] で始まる変換のうち一番よいもの（Zenzai の探し直し）。なければ null */
     fun convertWithPrefix(reading: String, prefix: String): Conversion? = null
 
+    /** [reading] を表記 [text] にする変換の辞書のコスト（小さいほど辞書が推す）。分からなければ null */
+    fun cost(reading: String, text: String): Int? = null
+
     /** 漢字の入った文の読み（表記→読みの逆引きの辞書で）。読めなければ null */
     fun reverseReading(text: String): String? = null
 

@@ -43,7 +43,12 @@ class ZenzReranker(
         val m = model() ?: return null
         val s = source
         if (correct && s != null) {
-            return Reranker(m).rerank(request, Reranker.CORRECT_LIMIT) { prefix -> s.convertWithPrefix(request.reading, prefix)?.text }
+            return Reranker(m).rerank(
+                request,
+                Reranker.CORRECT_LIMIT,
+                constrained = { prefix -> s.convertWithPrefix(request.reading, prefix)?.text },
+                cost = { reading, text -> s.cost(reading, text) },
+            )
         }
         return Reranker(m).rerank(request.leftContext, request.reading, request.candidates, rightContext = request.rightContext)?.candidates
     }

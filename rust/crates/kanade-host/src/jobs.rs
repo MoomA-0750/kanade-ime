@@ -403,9 +403,10 @@ impl Worker<'_> {
                 let ranked = match (&self.cfg.source, self.jobs.correct.load(Ordering::SeqCst)) {
                     (Some(s), true) => {
                         let mut c = |p: &[u16]| s.convert_with_prefix(&req.reading, p).map(|c| c.text());
-                        r.rerank_request(m, &req, CORRECT_LIMIT, Some(&mut c))?
+                        let mut cost = |reading: &[u16], text: &[u16]| s.cost(reading, text);
+                        r.rerank_request(m, &req, CORRECT_LIMIT, Some(&mut c), Some(&mut cost))?
                     }
-                    _ => r.rerank_request(m, &req, 0, None)?,
+                    _ => r.rerank_request(m, &req, 0, None, None)?,
                 };
                 Ok(Some(ranked))
             }

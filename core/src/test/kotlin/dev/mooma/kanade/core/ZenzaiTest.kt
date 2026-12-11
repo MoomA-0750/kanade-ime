@@ -37,6 +37,25 @@ class ZenzaiTest {
 
     private fun InputEngine.type(s: String) = s.map { handle(KeyInput.Text(it)) }.flatMap { it.commands }
 
+    /** 決まった点を返すモデル（1つめが辞書の1位、2つめが直した文） */
+    private class Scores(vararg val scores: Float) : LanguageModel {
+        override fun score(leftContext: String, reading: String, candidates: List<String>, rightContext: String) = scores
+        override fun generate(leftContext: String, reading: String, rightContext: String): String? = null
+        override fun cancel() {}
+    }
+
+    @Test
+    fun correctionOverridesTheDictionaryOnlyWhenTheModelIsSureEnough() {
+        // 辞書のコストの差 2000 には、対数確率で 1.0 を超える差が要る
+        val cost = { _: String, text: String -> if (text.startsWith("広")) 1000 else 3000 }
+        fun run(reading: String, first: String, corrected: String, vararg scores: Float) =
+            Reranker(Scores(*scores)).guard("", reading, first, corrected, cost = cost)
+        assertEquals("広い", run("ひろい", "広い", "拾い", -1.0f, -0.5f))
+        assertEquals("拾い", run("ひろい", "広い", "拾い", -2.0f, -0.5f))
+        // 節ごとに見る（足りない節だけ元に戻し、コストが大きくない節は直したまま）
+        assertEquals("広い、広う", run("ひろい、ひろい", "広い、拾う", "拾い、広う", -1.0f, -0.5f))
+    }
+
     @Test
     fun backspaceToAnEarlierReadingUsesTheRememberedRanking() {
         val e = engine()
@@ -131,10 +150,10 @@ class ZenzaiTest {
     fun correctModeOnlyAppliesToWholeSentences() {
         val reranker = Reranker(Model())
         val sentence = ImeCommand.RequestRerank(1, "", "はし", listOf("橋", "箸", "端"), sentence = true)
-        assertEquals(listOf("箸", "橋", "端"), reranker.rerank(sentence, 3) { prefix -> listOf("橋", "箸", "端").firstOrNull { it.startsWith(prefix) } })
+        assertEquals(listOf("箸", "橋", "端"), reranker.rerank(sentence, 3, constrained = { prefix -> listOf("橋", "箸", "端").firstOrNull { it.startsWith(prefix) } }))
         // 文節の並べ替えは、直さずに採点で並べる
         val segment = sentence.copy(sentence = false)
-        assertEquals("箸", reranker.rerank(segment, 3) { null }!!.first())
+        assertEquals("箸", reranker.rerank(segment, 3, constrained = { null })!!.first())
     }
 
     @Test

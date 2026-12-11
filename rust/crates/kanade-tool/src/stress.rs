@@ -187,7 +187,10 @@ fn baseline(m: &mut dyn LanguageModel, conv: &KanaKanjiConverter, reqs: &[Req]) 
             };
             m.clear_cancel();
             let mut c = |p: &[u16]| conv.convert_with_prefix(reading, p).map(|c| c.text());
-            let v = r.rerank_request(m, &req, CORRECT_LIMIT, Some(&mut c)).map_err(|e| format!("基準 {}: {e}", lossy(reading)))?;
+            let mut cost = |reading: &[u16], text: &[u16]| {
+                conv.convert_with_prefix(reading, text).filter(|c| c.text() == text).map(|c| c.cost)
+            };
+            let v = r.rerank_request(m, &req, CORRECT_LIMIT, Some(&mut c), Some(&mut cost)).map_err(|e| format!("基準 {}: {e}", lossy(reading)))?;
             out.insert((false, *id), Some(v));
         }
         if let Some(ImeCommand::RequestPredictionRank { id, left_context, items }) = &q.predict {

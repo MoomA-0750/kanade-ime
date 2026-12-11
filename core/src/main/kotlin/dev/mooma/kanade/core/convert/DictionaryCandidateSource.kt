@@ -218,6 +218,9 @@ class DictionaryCandidateSource(
     override fun convertWithPrefix(reading: String, prefix: String): Conversion? =
         converter.convertWithPrefix(reading, prefix)?.let { Conversion(segmenter.segments(it.words)) }
 
+    override fun cost(reading: String, text: String): Int? =
+        converter.convertWithPrefix(reading, text)?.takeIf { it.text == text }?.cost
+
     override fun isLearned(reading: String, surface: String): Boolean = learning?.lookup(reading) == surface
 
     override fun pinned(reading: String): List<String> =

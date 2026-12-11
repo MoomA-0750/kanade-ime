@@ -9,6 +9,18 @@ use std::collections::HashSet;
 /// Zenzai の方式で、1回の変換で確かめる回数の上限
 pub const CORRECT_LIMIT: usize = 3;
 
+/// `guard` で、直した文の辞書のコストが 1000 大きいごとに要る、モデルの対数確率の差
+pub const DICTIONARY_WEIGHT: f32 = 0.5;
+
+/// 読みと表記から辞書のコストを返す（分からなければ `None`）
+pub type Cost<'a> = dyn FnMut(&[u16], &[u16]) -> Option<i32> + 'a;
+
+/// 句読点の直後で区切る（Kotlin の `Reranker.CLAUSE_END`）
+fn clauses(s: &[u16]) -> Vec<&[u16]> {
+    const ENDS: &str = "、。，．！？!?,.";
+    s.split_inclusive(|&c| ENDS.encode_utf16().any(|e| e == c)).collect()
+}
+
 /// 並べ替えの依頼（エンジンの `ImeCommand::RequestRerank` の中身）
 #[derive(Debug, Clone, Default)]
 pub struct RerankRequest {
@@ -95,6 +107,7 @@ impl Reranker {
         request: &RerankRequest,
         correct_limit: usize,
         constrained: Option<&mut Constrained<'_>>,
+        cost: Option<&mut Cost<'_>>,
     ) -> Result<Vec<U16String>, LmError> {
         if let (true, true, Some(c), Some(first)) = (
             correct_limit > 0,
@@ -102,7 +115,7 @@ impl Reranker {
             constrained,
             request.candidates.first(),
         ) {
-            let top = self.correct(
+            let mut top = self.correct(
                 model,
                 &request.left_context,
                 &request.reading,
@@ -111,6 +124,17 @@ impl Reranker {
                 &request.right_context,
                 c,
             )?;
+            if let Some(cost) = cost {
+                top = self.guard(
+                    model,
+                    &request.left_context,
+                    &request.reading,
+                    first,
+                    &top,
+                    &request.right_context,
+                    cost,
+                )?;
+            }
             return Ok(distinct(
                 std::iter::once(top).chain(request.candidates.iter().cloned()),
             ));
@@ -125,6 +149,47 @@ impl Reranker {
                 &request.right_context,
             )?
             .candidates)
+    }
+
+    /// 直した文が辞書の1位を覆してよいかを、節ごとに見る（Kotlin の `Reranker.guard`）。直した節の辞書のコストが
+    /// 大きいほど、モデルが元の節よりはっきり高く見積もっていることを求め、足りなければ元の節に戻す
+    #[allow(clippy::too_many_arguments)]
+    pub fn guard<M: LanguageModel + ?Sized>(
+        &self,
+        model: &mut M,
+        left: &[u16],
+        reading: &[u16],
+        first: &[u16],
+        corrected: &[u16],
+        right: &[u16],
+        cost: &mut Cost<'_>,
+    ) -> Result<U16String, LmError> {
+        if first == corrected {
+            return Ok(corrected.to_vec());
+        }
+        let (mut readings, mut firsts, mut nexts) = (clauses(reading), clauses(first), clauses(corrected));
+        if readings.len() != firsts.len() || readings.len() != nexts.len() {
+            (readings, firsts, nexts) = (vec![reading], vec![first], vec![corrected]);
+        }
+        let mut out: U16String = Vec::new();
+        for i in 0..readings.len() {
+            let mut pick = nexts[i];
+            if pick != firsts[i] {
+                if let (Some(base), Some(next)) = (cost(readings[i], firsts[i]), cost(readings[i], pick)) {
+                    if next > base {
+                        let right: &[u16] = if i + 1 == readings.len() { right } else { &[] };
+                        let context: U16String = left.iter().chain(out.iter()).copied().collect();
+                        let pair = [firsts[i].to_vec(), pick.to_vec()];
+                        let scores = model.score(&context, readings[i], &pair, right)?;
+                        if scores[1] - scores[0] <= DICTIONARY_WEIGHT * (next - base) as f32 / 1000.0 {
+                            pick = firsts[i];
+                        }
+                    }
+                }
+            }
+            out.extend_from_slice(pick);
+        }
+        Ok(out)
     }
 
     /// Zenzai の方式で1位を直す（[`Reranker::drafts`] の最後）
@@ -347,6 +412,28 @@ mod tests {
     }
 
     #[test]
+    fn guard_keeps_the_dictionary_unless_the_model_is_sure_enough() {
+        let r = Reranker::default();
+        // 辞書のコストの差 2000 には、対数確率で 1.0 を超える差が要る
+        let mut cost = |_: &[u16], t: &[u16]| Some(if lossy(t).starts_with('広') { 1000 } else { 3000 });
+        let mut run = |scores: Vec<f32>, reading: &str, first: &str, corrected: &str| {
+            let mut m = Fixed { scores, verifies: vec![], calls: 0 };
+            let v = r
+                .guard(&mut m, &[], &u16s(reading), &u16s(first), &u16s(corrected), &[], &mut cost)
+                .unwrap();
+            lossy(&v)
+        };
+        assert_eq!(run(vec![-1.0, -0.5], "ひろい", "広い", "拾い"), "広い");
+        assert_eq!(run(vec![-2.0, -0.5], "ひろい", "広い", "拾い"), "拾い");
+        // 節ごとに見る（足りない節だけ元に戻し、コストが大きくない節は直したまま）
+        assert_eq!(run(vec![-1.0, -0.5], "ひろい、ひろい", "広い、拾う", "拾い、広う"), "広い、広う");
+    }
+
+    fn lossy(s: &[u16]) -> String {
+        String::from_utf16_lossy(s)
+    }
+
+    #[test]
     fn correct_follows_constrained_until_pass_or_repeat() {
         let r = Reranker::default();
         let mut m = Fixed {
@@ -371,7 +458,7 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            strs(&r.rerank_request(&mut m, &req, 3, Some(&mut none)).unwrap()),
+            strs(&r.rerank_request(&mut m, &req, 3, Some(&mut none), None).unwrap()),
             ["s", "t"]
         );
     }

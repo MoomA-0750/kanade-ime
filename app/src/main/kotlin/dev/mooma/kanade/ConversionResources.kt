@@ -51,7 +51,7 @@ object ConversionResources {
     fun zenz(context: Context): ZenzModel? {
         val app = context.applicationContext
         zenz?.let { return it }
-        // 以前の版で取り込めた small（74MB）は使わなくなったので消す（xsmall と体感が変わらず遅いだけだったため）
+        // 以前の版で設定から取り込んだモデルは使わないので消す（今の small は APK に入っている）
         runCatching { java.io.File(app.getExternalFilesDir("models"), "zenz-v3.2-small-Q5_K_M.gguf").delete() }
         return runCatching {
             NativeLibs.load("kanade_zenz")
@@ -90,12 +90,14 @@ object ConversionResources {
         }
     }
 
+    private const val ZENZ_ASSET = "zenz-small.gguf"
+
     private fun copyModel(context: Context): File {
         val dest = File(context.noBackupFilesDir, "zenz.gguf")
-        val length = context.assets.openFd("zenz.gguf").use { it.length }
+        val length = context.assets.openFd(ZENZ_ASSET).use { it.length }
         if (!dest.exists() || dest.length() != length) {
             val tmp = File(dest.path + ".part")
-            context.assets.open("zenz.gguf").use { input -> tmp.outputStream().use { input.copyTo(it) } }
+            context.assets.open(ZENZ_ASSET).use { input -> tmp.outputStream().use { input.copyTo(it) } }
             tmp.renameTo(dest)
         }
         return dest

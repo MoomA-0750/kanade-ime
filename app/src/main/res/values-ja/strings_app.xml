@@ -82,7 +82,7 @@
     <string name="app_bench_progress">計測中 %1$d/%2$d</string>
     <string name="app_bench_percent">%1$d/%2$d（%3$s%%）</string>
     <string name="app_bench_stat">中央値 %1$sms・95%% %2$sms</string>
-    <string name="app_bench_eval_header">評価セット %1$s、zenz xsmall、%2$s</string>
+    <string name="app_bench_eval_header">評価セット %1$s、zenz small、%2$s</string>
     <string name="app_bench_eval_dictionary_only">辞書だけ: %1$s、%2$s</string>
     <string name="app_bench_eval_zenz_generate">zenz 生成: %1$s</string>
     <string name="app_bench_eval_zenz_rerank">zenz 並べ替え: %1$s、%2$s</string>

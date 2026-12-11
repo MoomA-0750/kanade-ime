@@ -578,6 +578,10 @@ impl CandidateSource for DictSource {
             .collect()
     }
 
+    fn cost(&self, reading: &[u16], text: &[u16]) -> Option<i32> {
+        let c = self.conv().convert_with_prefix(reading, text)?;
+        (c.text() == text).then_some(c.cost)
+    }
     fn convert_with_prefix(&self, reading: &[u16], prefix: &[u16]) -> Option<Conversion> {
         let c = self.conv().convert_with_prefix(reading, prefix)?;
         Some(Conversion::new(

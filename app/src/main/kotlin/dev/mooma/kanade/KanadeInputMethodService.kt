@@ -1833,7 +1833,8 @@ class KanadeInputMethodService : InputMethodService() {
             val model = zenz ?: return@execute
             val ranked = runCatching {
                 val constrained = source?.let { s -> { prefix: String -> s.convertWithPrefix(request.reading, prefix)?.text } }
-                Reranker(model).rerank(request, if (correct) Reranker.CORRECT_LIMIT else 0, constrained)
+                val cost = source?.let { s -> { reading: String, text: String -> s.cost(reading, text) } }
+                Reranker(model).rerank(request, if (correct) Reranker.CORRECT_LIMIT else 0, constrained, cost)
             }.getOrNull() ?: return@execute
             main.post { apply(engine.onReranked(request.id, ranked)) }
         }

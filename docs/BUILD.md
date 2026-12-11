@@ -32,6 +32,7 @@ $D fetch .cache && $D build .cache/mozc-<コミット> .cache/out      # 辞書�
 $D convert .cache/out きょうはいいてんきですね                      # 辞書だけで変換
 scripts/build-host-zenz.sh                                           # 手元用の libkanade_zenz.so
 $D eval-zenz .cache/out eval/daily.tsv .cache/models/zenz-v3.2-xsmall-Q5_K_M.gguf .cache/host-zenz/libkanade_zenz.so 10
+$D eval-live .cache/out .cache/models/zenz-v3.2-small-Q5_K_M.gguf .cache/host-zenz/libkanade_zenz.so eval/homophone.tsv eval/context.tsv eval/daily.tsv eval/daily2.tsv   # 打っているときと同じ道で、辞書の守りのあり・なし
 $D eval-zenzai .cache/out eval/daily.tsv .cache/models/zenz-v3.2-xsmall-Q5_K_M.gguf .cache/host-zenz/libkanade_zenz.so   # 並べ替えと Zenzai の方式（確かめて直す）を比べる
 $D typo .cache/out しやしん ちよつと                                  # テンキーの打ち間違いを直した候補
 $D reading .cache/out 漢字が書けない                                    # 逆引きの辞書（reverse.kdic）で文の読みを求める

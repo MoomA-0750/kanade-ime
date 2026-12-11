@@ -58,8 +58,8 @@ android {
         applicationId = "dev.mooma.kanade"
         minSdk = 29
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.4.2"
+        versionCode = 13
+        versionName = "0.4.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
             // 既定は実機（Fold 7）の arm64 だけ。to-fu のエミュレータで試すときは -Pkanade.abis=arm64-v8a,x86_64
@@ -97,6 +97,9 @@ android {
     androidResources {
         // 圧縮せずに入れ、辞書は APK から直接 mmap する
         noCompress += listOf("kpos", "gguf", "kgz")
+        // zenz は Android では small（zenz-small.gguf）を使う。xsmall の zenz.gguf は PC 版の組み立てと試験の分なので APK に入れない。
+        // ignoreAssetsPattern は既定の一覧を置き換えるので、既定の分も並べる
+        ignoreAssetsPattern = "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~:!zenz.gguf"
     }
 
     buildTypes {

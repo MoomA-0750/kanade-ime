@@ -245,6 +245,10 @@ pub trait CandidateSource: Send + Sync {
     fn convert_with_prefix(&self, _reading: &[u16], _prefix: &[u16]) -> Option<Conversion> {
         None
     }
+    /// `reading` を表記 `text` にする変換の辞書のコスト（小さいほど辞書が推す）。分からなければ `None`
+    fn cost(&self, _reading: &[u16], _text: &[u16]) -> Option<i32> {
+        None
+    }
     fn reverse_reading(&self, _text: &[u16]) -> Option<U16String> {
         None
     }
