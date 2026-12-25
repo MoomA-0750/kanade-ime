@@ -291,6 +291,39 @@ impl kanade_host::Client for Dll {
     }
 }
 
+/// PC の field 行を通して、候補選択の学習が保存されるかを確かめる。
+#[test]
+fn private_fields_do_not_save_learning() {
+    let e = env("private-learning", |_| {}, true);
+    let dll = Arc::new(Dll::default());
+    let client: Arc<dyn kanade_host::Client> = dll.clone();
+    for line in ["hello\t1\t1\tfake", "focus\t1", "mode\t1"] {
+        e.host.on_line(&client, line);
+    }
+    let mut id = 0;
+    let mut choose = |kind: &str, reading: &str| {
+        e.host.on_line(&client, &format!("field\t{kind}\tbrowser\t"));
+        dll.0.lock().unwrap().clear();
+        let keys = reading.chars().map(|c| (c.to_ascii_uppercase() as u32, c as u32));
+        for (vk, ch) in keys.chain([(32, 32), (32, 32), (13, 0)]) {
+            id += 1;
+            e.host.on_line(&client, &format!("key\t{id}\td\t{vk}\t{ch}\t0\t0"));
+            id += 1;
+            e.host.on_line(&client, &format!("key\t{id}\tu\t{vk}\t0\t0\t0"));
+        }
+        assert!(dll.0.lock().unwrap().iter().any(|line| line.contains("\tcommit\t")), "{kind}: 確定しなかった");
+        e.app.save();
+        fs::read_to_string(e.app.store().learning_file()).unwrap()
+    };
+    let normal = choose("normal", "henkan");
+    assert!(!normal.is_empty(), "通常の欄で学習されなかった");
+    assert_eq!(choose("nolearn", "kanji"), normal);
+    assert_eq!(choose("secret", "tenki"), normal);
+    let resumed = choose("plain", "kanji");
+    assert_ne!(resumed, normal, "通常の欄に戻っても学習されない");
+    assert_ne!(choose("plain", "tenki"), resumed, "秘密の欄と同じ読みでも通常の欄なら学習する");
+}
+
 /// 設定の app_rules が host に届き、使ったアプリが残る。逆引きの辞書で、覚えていない漢字の文も再変換できる
 #[test]
 fn app_rules_recent_apps_and_reverse_dictionary() {

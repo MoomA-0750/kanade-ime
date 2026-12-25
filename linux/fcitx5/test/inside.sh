@@ -87,7 +87,7 @@ if [ "${KANADE_RECONV:-0}" = 1 ]; then
 fi
 
 echo "== 道 1: D-Bus の入力の口"
-python3 "$T/drive_dbus.py" "$OUT/conv.txt"; r1=$?
+KANADE_TEST_LEARNING=1 python3 "$T/drive_dbus.py" "$OUT/conv.txt"; r1=$?
 
 echo "== 道 2: GTK3 の入力欄（GTK_IM_MODULE=fcitx）に xdotool で打つ"
 rm -f /tmp/kanade-gtk-done
@@ -111,6 +111,14 @@ if [ -z "$w" ]; then echo "NG  GTK の窓が出ない"; else
 fi
 xdotool search --name kanade-gtk-test >/dev/null 2>&1 && kill $GPID 2>/dev/null
 pkill -TERM kanade-engine; sleep 0.5
+# 場面 4 で通常の欄の学習は保存され、Sensitive の欄の学習は残らない。
+learning="$XDG_CONFIG_HOME/kanade/learning.txt"
+if [ -f "$learning" ] && grep -q '^かんじ[[:space:]]' "$learning" && grep -q '^かいぎ[[:space:]]' "$learning" && ! grep -q '^てんき[[:space:]]' "$learning"; then
+  echo "OK  通常の欄だけ学習した"
+else
+  echo "NG  学習の保存: $(cat "$learning" 2>/dev/null)"
+  r1=1
+fi
 kill $FPID 2>/dev/null; wait $FPID 2>/dev/null
 find /tmp/home -name 'engine.log' -exec cp {} "$OUT/" \; 2>/dev/null
 echo "== 結果: D-Bus=$([ $r1 = 0 ] && echo 通過 || echo 失敗) GTK=$([ $r2 = 0 ] && echo 通過 || echo 失敗)"

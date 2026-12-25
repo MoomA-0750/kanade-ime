@@ -9,7 +9,8 @@
 - 先に要るもの: `rust/target/release/kanade-engine`（`cd rust && cargo build --release`）、`app/build/generated/kanadeAssets`（辞書。app の組み立てで出る）、zenz を使うなら `.cache/host-zenz/libkanade_zenz.so`（`bash scripts/build-host-zenz.sh`）
 - 像 `localhost/kanade-fcitx5-test`（`linux/fcitx5/test/Containerfile`。Fedora 44・fcitx5・fcitx5-gtk・Xvfb・xdotool・dbus）を初回に作る
 - 中でやること（`inside.sh`）: アドオンを組んで `/usr` に入れる → 入力方式の一覧（profile）を keyboard-us と kanade にする → Xvfb と D-Bus のつなぎを起こし → fcitx5 を起こす。エンジンは **fcitx5 のアドオンが自分で起こす**（`KANADE_ENGINE` に Rust の `kanade-engine` を指す。本物と同じ道）
-- 道 1（`drive_dbus.py`）: fcitx5-gtk などが使うのと同じ D-Bus の入力の口（`org.fcitx.Fcitx.InputContext1`）からキーを打ち、入力中の文字・候補の窓・確定の知らせを見る。場面は 3 つ: ローマ字 → ライブ変換の入力中の文字 → Space で変換と候補の窓 → Enter で確定／1 語を Space で候補の窓 → Space で次 → 数字の 3 で選んで確定／Escape で取り消し・BackSpace
+- 道 1（`drive_dbus.py`）: fcitx5-gtk などが使うのと同じ D-Bus の入力の口（`org.fcitx.Fcitx.InputContext1`）からキーを打ち、入力中の文字・候補の窓・確定の知らせを見る。ローマ字 → ライブ変換の入力中の文字 → Space で変換と候補の窓 → Enter で確定／1 語を Space で候補の窓 → Space で次 → 数字の 3 で選んで確定／Escape で取り消し・BackSpace
+- コンテナ内では同じ D-Bus の入力欄の `Sensitive` をオフ → オン → オフにして候補を確定する。Rust エンジン終了後の `learning.txt` に、オフのときに選んだ表記だけが入ることを確かめる（SPEC 1-4）
 - 道 2（`gtk_entry.py`）: GTK3 の入力欄（`GTK_IM_MODULE=fcitx`）に xdotool で X のキーを打ち、欄に入った文字が道 1 の変換と同じかを見る
 - リポジトリは読むだけでつなぐ（SELinux の札は貼り替えない `label=disable`）
 

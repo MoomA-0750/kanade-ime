@@ -1376,3 +1376,9 @@ C++ の abort・例外の突き抜け・OOM は同じプロセスの中では拾
 - **PC の版は xsmall のまま**（守りは入る。Kotlin と Rust の両方）。報告の端末が Android で、PC の small の速さは測っていないため。
 - **戻し方**: appshelf の 0.4.3 を消せば 0.4.2 に戻る。small だけをやめるなら `ConversionResources.ZENZ_ASSET` と `app/build.gradle.kts` の `ignoreAssetsPattern` を戻す。
 - **やっていないこと**: 打鍵のあとに zenz の結果が届くまで辞書の1位が出るので、その間に確定すると直る前が入る。前の直しを次の打鍵に持ち越す仕組み（azooKey にはある）は入れていない。「主要」の類が実機で続くなら次の候補。
+
+## 2026-12-24 デスクトップの非学習欄の再確認（REQ-141・REQ-430）
+
+- Windows の TSF は `IS_PRIVATE` を `nolearn` にする。fcitx5 は `Sensitive` を既存の `secret` として伝え、両エンジンはどちらの種類でも学習と再変換の読みの記憶を止める。Linux の SPEC を実装に合わせた。Chromium の Wayland text-input-v3 は `should_do_learning` が偽のとき `sensitive_data` を設定し、fcitx5 の Wayland フロントはこれを `Sensitive` に変える。ブラウザとコンポジターをつないだ実機での確認は別途必要。[Chromium の変換](https://github.com/chromium/chromium/blob/main/ui/ozone/platform/wayland/host/zwp_text_input_v3.cc)・[fcitx5 の受信](https://github.com/fcitx/fcitx5/blob/master/src/frontend/waylandim/waylandimserverv2.cpp)
+- macOS のフロントが使う `IsSecureEventInputEnabled()` はセキュア入力の状態を示す。InputMethodKit の公開 API で、一般の入力を続けたまま学習だけを止める欄の通知は確認できなかった。ウィンドウ名による判定は、アプリや言語によって取りこぼすため採らない。[Apple の InputMethodKit](https://developer.apple.com/documentation/inputmethodkit)
+- Rust の接続を通して `normal`・`nolearn`・`secret`・`plain` で候補を選び、保存した履歴が通常の入力欄でだけ変わることを確かめる試験を足した。Linux は本物の fcitx5 の D-Bus 入力欄で `Sensitive` を付け外しし、候補を確定できることと終了後の学習ファイルを確かめる。

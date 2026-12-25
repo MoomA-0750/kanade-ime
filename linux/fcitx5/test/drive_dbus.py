@@ -19,6 +19,7 @@ ctx = GLib.MainContext.default()
 # 候補の窓は、GNOME の Wayland と同じく kimpanel（org.kde.impanel を名乗る窓の役）で受ける。
 # （ClientSideInputPanel=1<<39 は D-Bus の口では落とされる。試したら cap:12 になった）
 CAPS = (1 << 1) | (1 << 4)
+SENSITIVE = 1 << 36
 XK = {" ": 0x20, "Return": 0xFF0D, "BackSpace": 0xFF08, "Escape": 0xFF1B, "Down": 0xFF54}
 
 import os
@@ -177,13 +178,15 @@ check("Space で候補の窓", len(cands) >= 2, repr(cands[:5]))
 key(" ")
 pump(0.4)
 check("2 回目の Space で 2 番目の候補へ", state["preedit"] == (cands[1] if len(cands) >= 2 else None), repr(state["preedit"]))
+# zenz の結果で候補が更新されることがあるので、押す直前に表示されている順を使う。
+cands = list(state["cands"])
 if len(cands) >= 3:
+    want = cands[2].split(" ")[0]
     key("3")
     pump(0.4)
     if not state["commits"]:
         key("Return")
         pump(0.4)
-    want = cands[2].split(" ")[0]
     check("数字の 3 で 3 番目の候補を確定", state["commits"] == [want], f"{state['commits']!r} 期待 {want!r}")
 
 # 場面 3: BackSpace で 1 文字消す（「ai」と打ったときと同じ入力中の文字になる）・Escape で取り消す（何も確定しない）
@@ -204,6 +207,24 @@ check("BackSpace で 1 文字消えた", state["preedit"] == want and before != 
 key("Escape")
 pump(0.3)
 check("最後も確定なし", not state["commits"], repr(state["commits"]))
+
+# 場面 4: 同じ入力欄で Sensitive の印が変わったとき、候補は選べても学習されない。
+# fcitx5 は Wayland の sensitive_data などをこの印で伝える。
+if os.environ.get("KANADE_TEST_LEARNING") == "1":
+    for flags, reading, label in [(CAPS, "kanji", "通常"), (CAPS | SENSITIVE, "tenki", "機微"), (CAPS, "kaigi", "通常に戻る")]:
+        ic.SetCapability(dbus.UInt64(flags))
+        pump(0.2)
+        state["commits"].clear()
+        typed(reading)
+        key(" ")
+        pump(0.2)
+        first = state["preedit"]
+        key(" ")
+        pump(0.2)
+        second = state["preedit"]
+        key("Return")
+        pump(0.2)
+        check(f"{label}の欄で別の候補を確定", first != second and state["commits"] == [second], repr(state["commits"]))
 
 ic.DestroyIC()
 print("結果:", "すべて通った" if not fails else f"落ちた {len(fails)}: {fails}")

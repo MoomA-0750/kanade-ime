@@ -1,4 +1,18 @@
-# 引き継ぎ（今の状態、2026-12-11 昼。REQ-357 の Android 0.4.3 まで）
+# 引き継ぎ（今の状態、2026-12-24 再開途中→2026-12-25 agy へ引き継ぎ／前: 2026-12-11 昼）
+
+## 2026-12-24 REQ-430・468・482 再開（REQ-141・269 確認途中、Codex 上限で中断→agy へ引き継ぎ）
+
+- **経過（前 Codex セッション `t1c`）**:
+  - Rust 版で候補選択・確定時に非学習欄では学習ファイルが増えないことを確認。
+  - Linux の fcitx5 試験で入力欄を「通常 → 機微 → 通常」と切り替え、どの欄でも変換でき、通常の欄のみ学習が保存されることを確認（ログは `.cache/req430-fcitx.log`・`.cache/req430-fcitx-final.log`・`.cache/req430-mac-build.log`）。
+  - Linux 配布先の cramgent（aarch64）はオフラインだった。
+  - 強化した Rust 試験（`rust/crates/kanade-server/tests/app.rs`）と `docs/decisions.md`・`SPEC.md`・`docs/FCITX5-TEST.md`・`linux/fcitx5/test/{drive_dbus.py,inside.sh}` の変更を確認して引き継ぎを書く直前で Codex 利用制限により中断。
+- **未コミット差分**: 上記 6 ファイルが作業ツリーに保持されている（`.claude/` と `__pycache__` は未追跡のまま保持）。
+- **残り**: 未コミット 6 ファイルのテスト最終確認・区切り commit、cramgent オンライン時の REQ-141 Linux 配布、REQ-269・REQ-430・468・482 の整理と完了印。push は本人の確認後。
+
+---
+
+# 引き継ぎ（2026-12-11 昼。REQ-357 の Android 0.4.3 まで）
 
 前の経過の日誌（各セッションの詳しい結果・仮決定）は git の `25946be` の `docs/HANDOFF.md` にある。
 
@@ -48,7 +62,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 
 ## 次のセッションが最初にやること
 1. `git status` と下の REQ ごとの節を見る（別のセッションが同じ作業ツリーや worktree で動いていることがある。動いていれば触らない）
-2. `tailscale status` で cramgent が起きていれば、REQ-141 の Linux の版（「残っていること」の 3）
+2. `tailscale status` で cramgent が起きていれば、REQ-141 の Linux の版（aarch64。「残っていること」の 3）
 3. 本人が試した結果（Android 0.4.3 の変換の精度と速さ・アプリごとの打ち始め・画面の直し）があれば聞く
 
 ## 本人の判断待ち（確認一覧）
@@ -56,6 +70,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 未 push の commit がある（Windows の直し dcf8eaf 以降すべて。push は本人の確認のあと。アプリごとの打ち始めは change-reviewer を 12-09 に通して指摘を直した。TSF の DLL は全アプリに読み込まれる）。
 
 ## 触ってはいけないもの・注意
+- **to-fu の OS 移行（REQ-501、2026-12-24 夜）**: to-fu は Windows 11 Pro から **Arch Linux（x86_64, Hyprland）** へ完全移行済み。旧 Windows 環境（PowerShell・WSL・`claude-lab --on tofu` の旧 WSL ビルド前提・Windows ビルド環境・Windows 画面操作）はもう存在せず使えない。以下の過去記述にある to-fu の Windows ビルド手順は履歴として読むこと
 - GitHub への push は事前に本人の確認（CLAUDE.md。12-08 の了承はそのとき溜まっていた分）。push の前に change-reviewer（Android の共有の受け口はほかのアプリから開ける）。Vault はふだん commit と push を一緒に
 - general-console では手元の `./gradlew` を使わず claude-lab で組む
 - to-fu・mac は `device-lease` で借りる。**借りたあと長く使わないと次の待ち手へ回る**ので、使う直前に状態を確かめる
