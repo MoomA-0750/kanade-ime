@@ -1,4 +1,23 @@
-# 引き継ぎ（今の状態、2026-12-24 再開途中→2026-12-25 agy へ引き継ぎ／前: 2026-12-11 昼）
+# 引き継ぎ（今の状態、2026-12-25 REQ-507 Linux Release 公開準備完了・push 判断待ち）
+
+## 2026-12-25 REQ-507（Linux x86_64 GitHub Releases 公開準備）— push/Release だけ本人判断待ち
+
+- **済み（commit `8838e63`, `0ba643b`）**:
+  - REQ-430/468/482 の未コミット 6 ファイルを検証（Rust `private_fields_do_not_save_learning`・`linux/fcitx5/test/run.sh` 通過）し `8838e63` で commit。REQ-501（to-fu Arch Linux 移行）を反映・`relay.py done REQ-501` 済み。
+  - 最新 Kotlin `linux-x64` エンジンを `claude-lab job build --mem 2G` でビルド（REQ-141・263・357 を含む）。
+  - `linux/build.sh` に `KANADE_PORTABLE=1`（既定 `v3` = AVX2/FMA/F16C/BMI2、AVX-512 不使用、`aarch64` は `armv8-a`）・キャッシュ分離・`LICENSE` 同梱・tar 原子更新後の `.version` 出力を追加。`v2`（SSE4.2、中央値 628.1 ms）と `v3`（中央値 238.1 ms、`host-zenz` 297.4 ms）を比較し `v3` を採用。
+  - `linux/settings/qt/CMakeLists.txt` に `NO_CACHEGEN` を追加し、`qmlcachegen` による `Qt_6_PRIVATE_API` 依存を除去（`Qt_6` / `Qt_6.8` のみ）。
+  - `linux/Containerfile.build`（Debian 13 / `sha256:44d30903...` ピン留め）で `dist/Kanade-linux-x64.tar.gz`（91MB、版 `2026.12.25.1616`、SHA-256 `58d2c92a7e65866a0d45a20d077f511b4ed43476a94d4d76028526fa834d2c0f`）を組み立て。
+  - `README.md`・`docs/LINUX-USAGE.md` にインストール手順・依存（Fedora は `fcitx5-qt6`）・要件（AVX2 / glibc 2.38+ / `GLIBCXX_3.4.32` / Qt 6.8+ for `--qt` / `aarch64` はソースビルド）を明記し、`cramgent` 言及を除去。`scripts/linux-release.sh`（`--dry-run`・引数検証・`gzip -t`・未コミット/未 push チェック・同版 `aarch64` 判定）と `scripts/linux.sh` の `.version` fetch・`KANADE_PORTABLE` 受け渡し・`mozc-dictionary-license.txt`/`LICENSE` 同梱を整備。
+  - 検証済み: `linux/fcitx5/test/run.sh`（`--reconv`・`--apps` 含む）、Fedora 44（Qt 6.11.2）で展開後 `install.sh`（`--add-im`・`--qt`・`--voice` スキップ・`profile` 不在時案内）・Xvfb 上の `kanade-settings-qt` 起動・実 `fcitx5` + 同梱 JRE + `v3` `libkanade_zenz.so`（84ms ロード）・`uninstall.sh`（`--qt`/通常/`--all`）、Arch Linux（`tofu`・Qt 6.12.1）での `kanade-settings-qt` の `ldd`（一時ファイル即削除）、音声モデル HF URL 10 件 HTTP 200、`change-reviewer` 独立レビュー指摘の解消。
+  - 配布物混入検査: 0 件（OpenJDK `runtime/conf/sdp/sdp.conf.template` の例示コメント `192.168.1.0/1` のみ）。
+  - **appshelf 掲載済み**: `kanade linux x86_64 2026.12.25.1616`（ID: `20261225-161647-x86_64`、commit `0ba643b`）。戻すとき: `appshelf remove -app kanade -os linux -id 20261225-161647-x86_64`。
+- **残り（REQ-507）**:
+  - `origin/main..HEAD`（66 commits）のうち未 push コミット **`151a898`**（`docs/HANDOFF.md`）に Tailscale IP が残っている（現 HEAD のツリーからは `8838e63` で除去済み。`to-fu`/`tofu`/`cramgent`/`lpve` も `docs/HANDOFF.md`・`docs/decisions.md`・`scripts/m3e-shots.sh`・`scripts/win-rust-package.sh` にあり）。
+  - 依頼条件 4(a) に従い **`git push origin main` と `gh release create` は実行せず本人判断待ち**（`~/.local/state/agent-mode/queue/2026-12-25/kanade-ime-59e3f3df.md`）。方針確定後に push → `scripts/linux-release.sh` → 公開 URL ダウンロード・展開確認 → `relay.py done REQ-507`。
+  - `aarch64` は `cramgent` オフラインのため未ビルド・未同梱（`README.md`・Release notes に明記済み）。REQ-141 は `aarch64` が未配布のため未完了のまま。
+
+---
 
 ## 2026-12-24 REQ-430・468・482 再開（REQ-141・269 確認途中、Codex 上限で中断→agy へ引き継ぎ）
 
@@ -6,9 +25,8 @@
   - Rust 版で候補選択・確定時に非学習欄では学習ファイルが増えないことを確認。
   - Linux の fcitx5 試験で入力欄を「通常 → 機微 → 通常」と切り替え、どの欄でも変換でき、通常の欄のみ学習が保存されることを確認（ログは `.cache/req430-fcitx.log`・`.cache/req430-fcitx-final.log`・`.cache/req430-mac-build.log`）。
   - Linux 配布先の cramgent（aarch64）はオフラインだった。
-  - 強化した Rust 試験（`rust/crates/kanade-server/tests/app.rs`）と `docs/decisions.md`・`SPEC.md`・`docs/FCITX5-TEST.md`・`linux/fcitx5/test/{drive_dbus.py,inside.sh}` の変更を確認して引き継ぎを書く直前で Codex 利用制限により中断。
-- **未コミット差分**: 上記 6 ファイルが作業ツリーに保持されている（`.claude/` と `__pycache__` は未追跡のまま保持）。
-- **残り**: 未コミット 6 ファイルのテスト最終確認・区切り commit、cramgent オンライン時の REQ-141 Linux 配布、REQ-269・REQ-430・468・482 の整理と完了印。push は本人の確認後。
+  - 上記 6 ファイルは 2026-12-25 に `8838e63` で検証・commit 済み（`.claude/` と `__pycache__` は未追跡のまま保持）。
+- **残り**: cramgent オンライン時の REQ-141 Linux aarch64 配布（x86_64 は appshelf 掲載済み）、REQ-269・REQ-430・468・482 の整理と完了印。
 
 ---
 
