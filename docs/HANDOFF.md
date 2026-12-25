@@ -88,6 +88,7 @@ Kanade（日本語 IME。Android・Windows・Linux・macOS）。直近の本人�
 未 push の commit がある（Windows の直し dcf8eaf 以降すべて。push は本人の確認のあと。アプリごとの打ち始めは change-reviewer を 12-09 に通して指摘を直した。TSF の DLL は全アプリに読み込まれる）。
 
 ## 触ってはいけないもの・注意
+- **to-fu ホスト環境への書き込み全面禁止（REQ-509、2026-12-25）**: to-fu（`tofu`）のホスト環境本体は開発・ビルド用途に使わず、本人の明示依頼がない限り書き込み（ビルド作業場・`/tmp` 等への一時ファイル配置・スクリプト生成）を一切行わない（読み取り確認のみ可）。ビルド・検証は general-console / コンテナ側で行う
 - **to-fu の OS 移行（REQ-501、2026-12-24 夜）**: to-fu は Windows 11 Pro から **Arch Linux（x86_64, Hyprland）** へ完全移行済み。旧 Windows 環境（PowerShell・WSL・`claude-lab --on tofu` の旧 WSL ビルド前提・Windows ビルド環境・Windows 画面操作）はもう存在せず使えない。以下の過去記述にある to-fu の Windows ビルド手順は履歴として読むこと
 - GitHub への push は事前に本人の確認（CLAUDE.md。12-08 の了承はそのとき溜まっていた分）。push の前に change-reviewer（Android の共有の受け口はほかのアプリから開ける）。Vault はふだん commit と push を一緒に
 - general-console では手元の `./gradlew` を使わず claude-lab で組む
