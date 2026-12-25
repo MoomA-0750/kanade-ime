@@ -1,9 +1,11 @@
 #!/bin/bash
 # Linux 版の配布物を、使う機械（aarch64 / x86_64）の上で組み立てる。scripts/linux.sh bundle で作った束を展開した中で動かす。
-# ネイティブ（zenz・whisper・fcitx5 のアドオン）はこの機械向けにビルドする（-mcpu=native。別の CPU の機械では遅いか動かない）。
+# zenz・whisper（llama.cpp / whisper.cpp）は、既定ではこの機械向けにビルドする（x86_64 は -march=native、aarch64 は -mcpu=native。別の CPU の機械では遅いか動かないことがある）。
+# 配布向け（KANADE_PORTABLE=1）では -DGGML_NATIVE=OFF で組む（x86_64 は KANADE_CPU_LEVEL=v2|v3、既定 v3［AVX2 等、非 AVX2 CPU では SIGILL］。aarch64 は armv8-a）。
+# KANADE_VERSION で版（既定は YYYY.MM.DD.HHMM）を指定でき、tar.gz 作成後に dist/Kanade-linux-<arch>.version へ書き出す。
 # 要るもの: cmake・C/C++ のコンパイラ・fcitx5 の開発用のヘッダー（Arch は fcitx5 に入っている）・gettext（msgfmt。画面の日本語の訳）・curl。JDK はなければ落とす
 # 設定の画面の QML 版（qt/kanade-settings-qt）は、Qt 6.5 以上（qt6-base・qt6-declarative・訳の道具 lrelease）と libxkbcommon の開発用のファイルがあるときだけ組む
-# 出力: dist/Kanade-linux-<arch>/ と dist/Kanade-linux-<arch>.tar.gz
+# 出力: dist/Kanade-linux-<arch>/ と dist/Kanade-linux-<arch>.tar.gz と dist/Kanade-linux-<arch>.version
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -18,8 +20,30 @@ mkdir -p "$CACHE"
 # エンジン: kotlin（既定）か rust。rust は cargo と ALSA の開発用のファイル（pkg-config の alsa）も要る
 FLAVOR=${KANADE_FLAVOR:-kotlin}
 case "$FLAVOR" in kotlin|rust) ;; *) echo "KANADE_FLAVOR は kotlin か rust"; exit 2 ;; esac
-# CMake の中間物はソースの場所を覚える。Rust 版は組む場所（~/kanade-build-rust）が違うので、置き場も分ける
-BUILD=$CACHE; [ "$FLAVOR" = rust ] && BUILD=$CACHE/rust
+PORTABLE=${KANADE_PORTABLE:-0}
+case "$PORTABLE" in 0|1) ;; *) echo "KANADE_PORTABLE は 0 か 1"; exit 2 ;; esac
+CPU_LEVEL=${KANADE_CPU_LEVEL:-v3}
+case "$CPU_LEVEL" in v2|v3) ;; *) echo "KANADE_CPU_LEVEL は v2 か v3"; exit 2 ;; esac
+VERSION=${KANADE_VERSION:-$(date +%Y.%m.%d.%H%M)}
+# CMake の中間物はソースの場所とフラグを覚える。Rust 版・配布向けは置き場を分ける
+BUILD=$CACHE
+if [ "$FLAVOR" = rust ] && [ "$PORTABLE" = 1 ]; then BUILD=$CACHE/rust-portable-$CPU_LEVEL
+elif [ "$FLAVOR" = rust ]; then BUILD=$CACHE/rust
+elif [ "$PORTABLE" = 1 ]; then BUILD=$CACHE/portable-$CPU_LEVEL
+fi
+
+GGML_ARGS=()
+if [ "$PORTABLE" = 1 ]; then
+  GGML_ARGS+=(-DGGML_NATIVE=OFF)
+  if [ "$ARCH" = aarch64 ]; then
+    GGML_ARGS+=(-DGGML_CPU_ARM_ARCH=armv8-a)
+  elif [ "$CPU_LEVEL" = v2 ]; then
+    GGML_ARGS+=(-DGGML_SSE42=ON -DGGML_AVX=OFF -DGGML_AVX2=OFF -DGGML_FMA=OFF -DGGML_F16C=OFF -DGGML_BMI2=OFF)
+  else
+    GGML_ARGS+=(-DGGML_SSE42=ON -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON)
+  fi
+  echo "配布向けビルドを有効化（ARCH=$ARCH, CPU_LEVEL=$CPU_LEVEL, VERSION=$VERSION）"
+fi
 
 # JNI のヘッダーと jlink に使う JDK（Temurin 21）。JAVA_HOME に jlink があればそれを使う
 if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/jlink" ]; then
@@ -41,7 +65,7 @@ fi
 echo "zenz・whisper のネイティブをビルドする"
 for lib in zenz whisper; do
   src=native; [ "$lib" = whisper ] && src=native/whisper
-  cmake -S "$src" -B "$BUILD/build-$lib" -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" >/dev/null
+  cmake -S "$src" -B "$BUILD/build-$lib" -DCMAKE_BUILD_TYPE=Release -DJAVA_HOME="$JAVA_HOME" "${GGML_ARGS[@]}" >/dev/null
   cmake --build "$BUILD/build-$lib" --target "kanade_$lib" -j"$JOBS" 2>&1 | grep -E "error|Built target kanade" || true
   test -f "$BUILD/build-$lib/libkanade_$lib.so"
 done
@@ -98,6 +122,7 @@ if [ "$QT_BUILT" = 1 ]; then
 fi
 cp data/* "$D/data/"
 cp linux/install.sh linux/uninstall.sh docs/THIRD-PARTY.md "$D/"
+[ -f LICENSE ] && cp LICENSE "$D/"
 [ -f docs/LINUX-USAGE.md ] && cp docs/LINUX-USAGE.md "$D/"
 # Rust 版は実行ファイルそのものが bin/kanade-engine（ネイティブ・設定の画面は自分の場所から見つける）
 [ "$FLAVOR" = rust ] || cat > "$D/bin/kanade-engine" <<'SH'
@@ -115,5 +140,10 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 exec python3 "$ROOT/settings/kanade-settings-gtk.py" "$@"
 SH
 chmod +x "$D/bin/kanade-engine" "$D/bin/kanade-settings" "$D/bin/kanade-settings-gtk" "$D/install.sh" "$D/uninstall.sh"
-tar -C "$ROOT/dist" -czf "$ROOT/dist/$NAME.tar.gz" "$NAME"
+TAR_TMP="$ROOT/dist/.$NAME.tar.gz.tmp"
+rm -f "$TAR_TMP"
+tar -C "$ROOT/dist" -czf "$TAR_TMP" "$NAME"
+mv -f "$TAR_TMP" "$ROOT/dist/$NAME.tar.gz"
+printf '%s\n' "$VERSION" > "$ROOT/dist/$NAME.version"
 du -sh "$D" "$ROOT/dist/$NAME.tar.gz"
+echo "版: $VERSION"

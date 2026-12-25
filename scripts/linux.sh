@@ -42,14 +42,15 @@ bundle() { # <kanade.target>
     mkdir -p "$tmp/b/engine"
     cp -r "$engine/lib" "$tmp/b/engine/lib"
   fi
-  cp $A/system.kdic.kgz $A/reverse.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf "$tmp/b/data/"
+  cp $A/system.kdic.kgz $A/reverse.kdic.kgz $A/connection.kcon.kgz $A/pos.kpos $A/symbol.ksym $A/emoji.ksym $A/english.ksym $A/zenz.gguf $A/mozc-dictionary-license.txt "$tmp/b/data/"
   cp docs/THIRD-PARTY.md "$tmp/b/docs/"
+  [ -f LICENSE ] && cp LICENSE "$tmp/b/"
   [ -f docs/LINUX-USAGE.md ] && cp docs/LINUX-USAGE.md "$tmp/b/docs/"
   tar -czf .cache/linux-bundle.tgz --exclude=.git \
     --exclude='third_party/llama.cpp/models' --exclude='third_party/llama.cpp/docs' \
     --exclude='third_party/whisper.cpp/models' --exclude='third_party/whisper.cpp/examples' \
     --exclude='third_party/whisper.cpp/bindings' --exclude='third_party/whisper.cpp/samples' \
-    native third_party/llama.cpp third_party/whisper.cpp linux ${extra[@]+"${extra[@]}"} -C "$tmp/b" ${parts[@]+"${parts[@]}"} data docs
+    native third_party/llama.cpp third_party/whisper.cpp linux ${extra[@]+"${extra[@]}"} -C "$tmp/b" ${parts[@]+"${parts[@]}"} data docs $([ -f LICENSE ] && echo LICENSE)
   ls -la .cache/linux-bundle.tgz
 }
 
@@ -71,13 +72,13 @@ case "${1:-}" in
     fi
     ssh -o BatchMode=yes "$HOST" "mkdir -p ~/$REMOTE && cd ~/$REMOTE && rm -rf native third_party linux engine data docs rust resources core scripts"
     scp -q -o BatchMode=yes .cache/linux-bundle.tgz "$HOST:$REMOTE/bundle.tgz"
-    ssh -o BatchMode=yes "$HOST" "cd ~/$REMOTE && tar -xzf bundle.tgz && rm bundle.tgz && KANADE_FLAVOR=$FLAVOR bash linux/build.sh" ;;
+    ssh -o BatchMode=yes "$HOST" "cd ~/$REMOTE && tar -xzf bundle.tgz && rm bundle.tgz && KANADE_FLAVOR=$FLAVOR KANADE_PORTABLE=${KANADE_PORTABLE:-0} KANADE_CPU_LEVEL=${KANADE_CPU_LEVEL:-v3} KANADE_VERSION='${KANADE_VERSION:-}' bash linux/build.sh" ;;
   install)
     HOST=$2; shift 2
     ssh -o BatchMode=yes "$HOST" "bash -c 'cd ~/$REMOTE/dist/Kanade-linux-*/ && ./install.sh $*'" ;;
   fetch)
     mkdir -p $DIST
-    scp -o BatchMode=yes "$2:$REMOTE/dist/Kanade-linux-*.tar.gz" $DIST/ ;;
+    scp -o BatchMode=yes "$2:$REMOTE/dist/Kanade-linux-*.tar.gz" "$2:$REMOTE/dist/Kanade-linux-*.version" $DIST/ ;;
   log)
     ssh -o BatchMode=yes "$2" "tail -n ${3:-40} \${XDG_STATE_HOME:-\$HOME/.local/state}/kanade/engine.log" ;;
   *)

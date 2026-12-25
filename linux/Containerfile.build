@@ -1,0 +1,13 @@
+# Kanade Linux 配布物ビルド用コンテナ（Debian 13 / trixie、Kotlin 版向け）
+# Debian 13 基準（glibc 2.38+ / GLIBCXX_3.4.32 / Qt 6.8+ 要求）。
+# JDK は実行時にマウント（JAVA_HOME）するか、linux/build.sh が取得する。
+# Rust 版（KANADE_FLAVOR=rust）をここで組むには cargo・libasound2-dev が別途必要。
+FROM docker.io/library/debian@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929b545126f6dc320b02f
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential cmake pkg-config git curl ca-certificates python3 gettext \
+      fcitx5-modules-dev libfcitx5core-dev libfcitx5config-dev libfcitx5utils-dev \
+      qt6-base-dev qt6-declarative-dev qt6-l10n-tools qt6-tools-dev libxkbcommon-dev \
+      libgl1-mesa-dev \
+    && rm -rf /var/lib/apt/lists/*

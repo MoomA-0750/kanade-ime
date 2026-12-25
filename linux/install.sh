@@ -35,7 +35,7 @@ if [ "$QT" = 1 ]; then
   install -m755 qt/kanade-settings-qt "$DEST/qt/kanade-settings-qt"
   echo "設定の画面の QML 版 -> $DEST/qt/kanade-settings-qt"
   if ldd "$DEST/qt/kanade-settings-qt" 2>/dev/null | grep -q "not found"; then
-    echo "QML 版には Qt 6（6.5 以上）の Qt Quick が要ります（Arch: pacman -S qt6-base qt6-declarative qt6-wayland）"
+    echo "QML 版には Qt 6（配布バイナリは 6.8 以上、ソースビルドは 6.5 以上）の Qt Quick が要ります（Arch: pacman -S qt6-base qt6-declarative qt6-wayland）"
   fi
   exit 0
 fi
@@ -135,6 +135,8 @@ else
   fi
   if [ -f "$PROFILE" ] && grep -q '^Name=kanade$' "$PROFILE"; then
     echo "fcitx5 の入力方式の一覧に Kanade はもうあります"
+  elif [ ! -f "$PROFILE" ]; then
+    echo "fcitx5 のプロファイル（$PROFILE）がまだありません。fcitx5 を一度起動してから、fcitx5-configtool で「Kanade」を足すか ./install.sh --add-im を再実行してください"
   else
     echo "fcitx5 の設定（fcitx5-configtool）で、入力方式に「Kanade」を足してください（または install.sh --add-im）"
   fi

@@ -37,10 +37,12 @@ foreach(name ${QML})
   list(APPEND QML_FILES qml/${name}.qml)
 endforeach()
 set_source_files_properties(qml/Pal.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+# qmlcachegen による Qt_6_PRIVATE_API 依存を避け、Qt 6.8〜6.12 等の他ディストロでも動くようにする
 qt_add_qml_module(kanade-settings-qt
   URI Kanade
   VERSION 1.0
   QML_FILES ${QML_FILES}
+  NO_CACHEGEN
 )
 target_link_libraries(kanade-settings-qt PRIVATE kanade_backend Qt6::Quick Qt6::QuickControls2 Qt6::Qml)
 
